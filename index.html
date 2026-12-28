@@ -1928,19 +1928,39 @@ function getOutgoingOrderUidSet() {
 }
 
 function renderAll(){
-  const firms=[...new Set(records.map(r=>r.FIRMA).filter(Boolean))].sort(); const fSel=document.getElementById('fFirma'); const curF=fSel.value;
+  const firms=[...new Set(records.map(r=>r.FIRMA).filter(Boolean))].sort();
+  const fSel=document.getElementById('fFirma');
+  const curF=fSel.value;
   fSel.innerHTML='<option value="">Firma: Tümü</option>'+firms.map(f=>`<option ${f===curF?'selected':''}>${f}</option>`).join('');
-  const list=filteredRecords(); const inside=records.filter(r=>!r.GIDEN_TARIH).length; const exited=records.length-inside;
-  const avgStay=records.length?Math.round(records.reduce((a,r)=>a+calcStayDays(r),0)/records.length):0;
-  document.getElementById('kpiTotal').textContent=records.length; document.getElementById('kpiInside').textContent=inside; document.getElementById('kpiExited').textContent=exited; document.getElementById('kpiAvgStay').textContent=avgStay+' gün';
 
-  const outgoingOrderList = list.filter(r => !r.GIDEN_TARIH && selectedOutgoingOrderIds.has(r._uid));
-  const normalList = list.filter(r => !(!r.GIDEN_TARIH && getOutgoingOrderUidSet().has(r._uid)));
+  const list=filteredRecords();
+  const inside=records.filter(r=>!r.GIDEN_TARIH).length;
+  const exited=records.length-inside;
+  const avgStay=records.length?Math.round(records.reduce((a,r)=>a+calcStayDays(r),0)/records.length):0;
+
+  document.getElementById('kpiTotal').textContent=records.length;
+  document.getElementById('kpiInside').textContent=inside;
+  document.getElementById('kpiExited').textContent=exited;
+  document.getElementById('kpiAvgStay').textContent=avgStay+' gün';
+
+  const outSet = (typeof getOutgoingOrderUidSet === 'function')
+    ? getOutgoingOrderUidSet()
+    : new Set([...(selectedOutgoingOrderIds instanceof Set ? selectedOutgoingOrderIds : [])].map(v => String(v ?? '').trim()).filter(Boolean));
+
+  const hasOutId = (r) => {
+    const ids = [r._uid, r.uid, r.UID, r.id].map(v => String(v ?? '').trim()).filter(Boolean);
+    return ids.some(id => outSet.has(id));
+  };
+
+  const outgoingOrderList = list.filter(r => !r.GIDEN_TARIH && hasOutId(r));
+  const normalList = list.filter(r => !(!r.GIDEN_TARIH && hasOutId(r)));
 
   document.getElementById('tblOutgoingOrdersBody').innerHTML = outgoingOrderList.map(r => `<tr><td style="display:flex;gap:4px;">${hasPerm('exit')?`<button class="warn" onclick="openExitModal('${r._uid}')">Çıkış Yap</button>`:''}${isAdmin()?`<button class="ghost" onclick="openEntryModal('${r._uid}')">Düzenle</button>`:''}<button class="ghost" onclick="toggleOutgoingOrder('${r._uid}',false)">Emri Kaldır</button></td><td>${r.GELEN_TARIH||'-'}</td><td>${r.SAAT||'-'}</td><td><strong>${r.FIRMA||'-'}</strong></td><td>${r.GELEN_ARAC||'-'}</td><td>${r.NEVI||'-'}</td><td>${r.CESIT||'-'}</td><td>${r.KONTEYNER||'-'}</td><td>${r.MUHUR||'-'}</td><td>${calcStayDays(r)} gün</td></tr>`).join('') || '<tr><td colspan="10">Çıkış iş emri girilmiş kayıt yok.</td></tr>';
 
   document.getElementById('tblBody').innerHTML=normalList.map(r=>{const days=calcStayDays(r);const bekleTutar=calcStayTotal(r);const grand=formatTotalsText(calcGrandTotals(r));return`<tr><td style="display:flex;gap:4px;">${(!r.GIDEN_TARIH&&hasPerm('exit'))?`<button class="warn" onclick="openExitModal('${r._uid}')">Çıkış Yap</button>`:''}${isAdmin()?`<button class="ghost" onclick="openEntryModal('${r._uid}')">Düzenle</button>`:''}${isAdmin()?`<button class="ghost" onclick="openRecordHistory('${r._uid}')">Geçmiş</button>`:''}<button class="danger admin-only" onclick="deleteRecord('${r._uid}')">Sil</button></td><td>${r.GELEN_TARIH||'-'}</td><td>${r.SAAT||'-'}</td><td>${r.FIRMA||'-'}</td><td>${r.GELEN_ARAC||'-'}</td><td>${r.GELEN_DORSE||'-'}</td><td>${r.NEVI||'-'}</td><td>${r.CESIT||'-'}</td><td>${r.KONTEYNER||'-'}</td><td>${r.MUHUR||'-'}</td><td>${r.ISLEM||'-'}</td><td class="price-col"><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.INDIRME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','INDIRME_FIYAT',this.value)" /> ${sym(r.INDIRME_DOVIZ)}</td><td class="price-col"><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.YUKLEME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','YUKLEME_FIYAT',this.value)" /> ${sym(r.YUKLEME_DOVIZ)}</td><td class="price-col"><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.BEKLEME_GUN_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','BEKLEME_GUN_FIYAT',this.value)" /> ${sym(r.BEKLEME_DOVIZ)}</td><td class="price-col">${fmtMoney(bekleTutar,r.BEKLEME_DOVIZ)}</td><td class="price-col"><strong>${grand}</strong></td><td>${r.GIDEN_TARIH||'-'}</td><td>${r.SAAT1||'-'}</td><td>${r.GIDEN_ARAC||'-'}</td><td>${days} gün</td><td>${r.VCM||'-'}</td><td><button class="ghost" onclick="openPhotos('${r._uid}')">📷</button></td><td>${r.ACTOR||'-'}</td></tr>`;}).join('');
+
   document.getElementById('cardList').innerHTML=normalList.map(r=>{const days=calcStayDays(r);const bekleTutar=calcStayTotal(r);const grand=formatTotalsText(calcGrandTotals(r));return`<div class="m-card"><div class="m-top"><span>${r.FIRMA}</span><span>${r.GIDEN_TARIH?'Çıktı':'Depoda'}</span></div><div class="m-actions">${(!r.GIDEN_TARIH&&hasPerm('exit'))?`<button class="warn" onclick="openExitModal('${r._uid}')">Çıkış Yap</button>`:''}${isAdmin()?`<button class="primary" onclick="openEntryModal('${r._uid}')">Düzenle</button>`:''}${isAdmin()?`<button class="ghost" onclick="openRecordHistory('${r._uid}')">Geçmiş</button>`:''}<button class="danger admin-only" onclick="deleteRecord('${r._uid}')">Sil</button><button class="ghost" onclick="openPhotos('${r._uid}')">Fotoğraflar</button></div><div class="m-meta"><div>${noLabelForNevi(r.NEVI)}: ${r.KONTEYNER||'-'} · Araç: ${r.GELEN_ARAC} → ${r.GIDEN_ARAC||'-'}</div><div>${r.NEVI} (${r.CESIT||'-'}) · ${r.ISLEM||'-'}</div><div>Bekleme: <strong>${days} gün</strong> · VCM: ${r.VCM||'-'}</div><div class="price-row">İndirme: ${fmtMoney(r.INDIRME_FIYAT,r.INDIRME_DOVIZ)} · Yükleme: ${fmtMoney(r.YUKLEME_FIYAT,r.YUKLEME_DOVIZ)}</div><div class="price-row">Bekleme: ${fmtMoney(bekleTutar,r.BEKLEME_DOVIZ)} · <strong>Genel: ${grand}</strong></div><div>Son İşlem: ${r.ACTOR||'-'}</div></div></div>`;}).join('');
+
   applyRoleUI();
 }
 
