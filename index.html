@@ -1333,44 +1333,84 @@ function playVcmAlert() {
 function dismissVcmAlert() { document.getElementById('vcmAlert').style.display = 'none'; }
 
 function switchTab(tab) {
-  if (isSecurity()) { openSecurityEntryModal(); return; }
-  if ((tab==='raporlar'||tab==='denetim'||tab==='personel') && !isAdmin()) { alert('Bu ekran yalnızca Yönetici içindir.'); return; }
+  if (typeof isSecurity === 'function' && isSecurity()) { openSecurityEntryModal(); return; }
+  if ((tab === 'raporlar' || tab === 'denetim' || tab === 'personel') && !isAdmin()) {
+    alert('Bu ekran yalnızca Yönetici içindir.');
+    return;
+  }
   activeTabName = tab;
-  document.getElementById('viewAnasayfa').style.display = tab==='anasayfa' ? '' : 'none';
-  document.getElementById('viewIsEmirleri').style.display = tab==='isemirleri' ? '' : 'none';
-  document.getElementById('viewKayitlar').style.display = tab==='kayitlar' ? '' : 'none';
-  document.getElementById('viewRaporlar').style.display = tab==='raporlar' ? '' : 'none';
-  document.getElementById('viewDenetim').style.display = tab==='denetim' ? '' : 'none';
-  document.getElementById('viewPersonel').style.display = tab==='personel' ? '' : 'none';
 
-  document.getElementById('tabAnasayfa').classList.toggle('active', tab==='anasayfa');
-  document.getElementById('tabIsEmirleri').classList.toggle('active', tab==='isemirleri');
-  document.getElementById('tabKayitlar').classList.toggle('active', tab==='kayitlar');
-  document.getElementById('tabRaporlar').classList.toggle('active', tab==='raporlar');
-  document.getElementById('tabDenetim').classList.toggle('active', tab==='denetim');
-  document.getElementById('tabPersonel').classList.toggle('active', tab==='personel');
+  const views = {
+    anasayfa: 'viewAnasayfa',
+    isemirleri: 'viewIsEmirleri',
+    kayitlar: 'viewKayitlar',
+    raporlar: 'viewRaporlar',
+    denetim: 'viewDenetim',
+    personel: 'viewPersonel'
+  };
+  Object.entries(views).forEach(([key, id]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove('hidden-role');
+    el.style.display = (key === tab) ? '' : 'none';
+  });
 
-  if (tab==='anasayfa') renderHome();
-  if (tab==='isemirleri') renderWorkOrdersView();
-  if (tab==='kayitlar') renderAll();
-  if (tab==='raporlar') renderReports();
-  if (tab==='denetim') renderAudit();
-  if (tab==='personel') renderStaff();
+  const tabs = {
+    anasayfa: 'tabAnasayfa',
+    isemirleri: 'tabIsEmirleri',
+    kayitlar: 'tabKayitlar',
+    raporlar: 'tabRaporlar',
+    denetim: 'tabDenetim',
+    personel: 'tabPersonel'
+  };
+  Object.entries(tabs).forEach(([key, id]) => {
+    const btn = document.getElementById(id);
+    if (btn) btn.classList.toggle('active', key === tab);
+  });
+
+  try {
+    if (tab === 'anasayfa' && typeof renderHome === 'function') renderHome();
+    if (tab === 'isemirleri' && typeof renderWorkOrdersView === 'function') renderWorkOrdersView();
+    if (tab === 'kayitlar' && typeof renderAll === 'function') renderAll();
+    if (tab === 'raporlar' && typeof renderReports === 'function') renderReports();
+    if (tab === 'denetim' && typeof renderAudit === 'function') renderAudit();
+    if (tab === 'personel' && typeof renderStaff === 'function') renderStaff();
+  } catch (err) {
+    if (typeof showSyncErrorBanner === 'function') {
+      showSyncErrorBanner(`Sekme çizim hatası (${tab}): ${err?.message || err}`);
+    }
+  }
 }
 
 function applyRoleUI() {
   if (!isLoggedIn()) return;
-  if (isSecurity()) { openSecurityEntryModal(); return; }
+  if (typeof isSecurity === 'function' && isSecurity()) { openSecurityEntryModal(); return; }
   const badge = document.getElementById('roleBadge');
-  badge.textContent = isAdmin() ? `Yönetici (${session.user})` : `Operatör (${session.user} · ${session.phone})`;
-  document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden-role', !isAdmin()));
-  document.querySelectorAll('.price-col, .price-row').forEach(el => el.classList.toggle('hidden-role', !isAdmin()));
-  const canEntry = hasPerm('entry'); const canExit = hasPerm('exit');
-  document.getElementById('btnNewEntry').style.display = canEntry ? '' : 'none'; document.getElementById('fabEntry').style.display = canEntry ? '' : 'none';
-  document.getElementById('btnNewExit').style.display = canExit ? '' : 'none'; document.getElementById('fabExit').style.display = canExit ? '' : 'none';
-  document.getElementById('btnImportWrap').style.display = isAdmin() ? '' : 'none';
-  document.getElementById('btnExport').style.display = hasPerm('export') ? '' : 'none';
-  if (!isAdmin() && ['raporlar','denetim','personel'].includes(activeTabName)) switchTab('anasayfa');
+  const admin = isAdmin();
+  if (badge) {
+    badge.textContent = admin
+      ? `Yönetici (${session.user})`
+      : `Operatör (${session.user} · ${session.phone})`;
+  }
+  document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden-role', !admin));
+  document.querySelectorAll('.price-col, .price-row').forEach(el => el.classList.toggle('hidden-role', !admin));
+
+  const canEntry = hasPerm('entry');
+  const canExit = hasPerm('exit');
+  const setDisp = (id, show) => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = show ? '' : 'none';
+  };
+  setDisp('btnNewEntry', canEntry);
+  setDisp('fabEntry', canEntry);
+  setDisp('btnNewExit', canExit);
+  setDisp('fabExit', canExit);
+  setDisp('btnImportWrap', admin);
+  setDisp('btnExport', hasPerm('export'));
+
+  if (!admin && ['raporlar', 'denetim', 'personel'].includes(activeTabName)) {
+    switchTab('anasayfa');
+  }
 }
 
 /* Ana Sayfa Dağılımları */
