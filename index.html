@@ -279,7 +279,7 @@
     <div class="report-grid">
       <div class="panel">
         <h3>Nev'ine Göre Dağılım</h3>
-        <div class="table-wrap" style="margin-top:8px;display:block;overflow-x:auto;min-height:80px;">
+        <div class="table-wrap" style="margin-top:8px;">
           <table>
             <thead><tr><th>Nevi</th><th>Gelecek</th><th>Depoda</th><th>Gidecek (Emir)</th><th>Çıkan</th></tr></thead>
             <tbody id="homeNeviBody"></tbody>
@@ -288,7 +288,7 @@
       </div>
       <div class="panel">
         <h3>Firmaya Göre Dağılım</h3>
-        <div class="table-wrap" style="margin-top:8px;display:block;overflow-x:auto;min-height:80px;">
+        <div class="table-wrap" style="margin-top:8px;">
           <table>
             <thead><tr><th>Firma</th><th>Gelecek</th><th>Depoda</th><th>Gidecek (Emir)</th><th>Çıkan</th></tr></thead>
             <tbody id="homeFirmaBody"></tbody>
@@ -441,7 +441,7 @@
 
     <div class="panel" style="margin-bottom:12px;">
       <h3>Firma Kırılımı (Firma Adına Tıklayarak Tüm İşlemleri ve Fatura Durumunu Görüntüleyin)</h3>
-      <div class="table-wrap" style="margin-top:8px;display:block;overflow-x:auto;min-height:80px;">
+      <div class="table-wrap" style="margin-top:8px;">
         <table>
           <thead>
             <tr>
@@ -467,7 +467,7 @@
           <button class="ghost" onclick="document.getElementById('firmDetailPanel').style.display='none'">Kapat</button>
         </div>
       </div>
-      <div class="table-wrap" style="margin-top:8px;display:block;overflow-x:auto;min-height:80px;">
+      <div class="table-wrap" style="margin-top:8px;">
         <table>
           <thead>
             <tr>
@@ -485,13 +485,13 @@
       <div class="panel">
         <h3>Firma Seçimli Çıkış Bekleme Günleri</h3>
         <div id="staySummary" style="font-size:13px;color:var(--muted);margin-bottom:8px;"></div>
-        <div class="table-wrap" style="max-height:320px;display:block;overflow:auto;min-height:80px;">
+        <div class="table-wrap" style="max-height:320px;">
           <table><thead><tr><th>Firma</th><th>Giriş</th><th>Çıkış</th><th>Bekleme Gün</th><th>Bekleme Tutar</th><th>İşlemi Yapan</th></tr></thead><tbody id="stayBody"></tbody></table>
         </div>
       </div>
       <div class="panel">
         <h3>Kullanıcı İşlem Özeti</h3>
-        <div class="table-wrap" style="max-height:320px;display:block;overflow:auto;min-height:80px;">
+        <div class="table-wrap" style="max-height:320px;">
           <table><thead><tr><th>Kullanıcı (Tel)</th><th>Rol</th><th>İşlem</th><th>Çıkış</th><th>Son İşlem</th></tr></thead><tbody id="actorBody"></tbody></table>
         </div>
       </div>
@@ -502,7 +502,7 @@
   <section id="viewDenetim" style="display:none;">
     <div class="panel">
       <h3>Denetim Kayıtları (Giriş/Çıkış Oturumları & Değişiklik Kayıtları)</h3>
-      <div class="table-wrap" style="margin-top:10px;display:block;overflow-x:auto;min-height:80px;">
+      <div class="table-wrap" style="margin-top:10px;">
         <table><thead><tr><th>Tarih / Saat</th><th>Kullanıcı</th><th>Rol</th><th>İşlem</th><th>Kayıt</th><th>Değişiklikler</th></tr></thead><tbody id="auditBody"></tbody></table>
       </div>
     </div>
@@ -513,7 +513,7 @@
     <div class="panel">
       <h3>Personel Onay, Rol (Operatör / Güvenlik / Yönetici), Bilgi Düzenleme, Yetki ve Şifre Talepleri</h3>
       <div class="hint">Yönetici rolüne sahip kişilere tüm yetkiler otomatik tanımlanır. Güvenlik rolü yalnızca ARAÇ GİRİŞ KAYDI ekranını görür.</div>
-      <div class="table-wrap" style="margin-top:10px;display:block;overflow-x:auto;min-height:80px;">
+      <div class="table-wrap" style="margin-top:10px;">
         <table>
           <thead><tr><th>Ad Soyad</th><th>Telefon</th><th>Rol</th><th>Durum</th><th>Şifre Talebi</th><th>Yetkiler</th><th>İşlemler</th></tr></thead>
           <tbody id="staffBody"></tbody>
@@ -866,18 +866,7 @@ const fromDbRecord = (row) => ({
   UPDATED_AT: Number(row.updated_at || Date.now())
 });
 const toDbAudit = (a) => ({ id:a.id, ts:a.ts, user_name:a.user, phone:a.phone, role:a.role, action:a.action, record_uid:a.recordUid, record_label:a.recordLabel, summary:a.summary });
-
-const fromDbAudit = (row = {}) => ({
-  id: row.id ?? '',
-  ts: row.ts ?? row.created_at ?? '',
-  user: row.user_name ?? row.user ?? '',
-  phone: row.phone ?? '',
-  role: row.role ?? '',
-  action: row.action ?? '',
-  recordUid: row.record_uid ?? row.recordUid ?? '',
-  recordLabel: row.record_label ?? row.recordLabel ?? row.record_uid ?? '',
-  summary: row.summary ?? row.detail ?? row.details ?? ''
-});
+const fromDbAudit = (row) => ({ id:row.id, ts:row.ts, user:row.user_name, phone:row.phone, role:row.role, action:row.action, recordUid:row.record_uid, recordLabel:row.record_label, summary:row.summary });
 const permsForRole = (role, custom) => role === 'ADMIN' ? ADMIN_PERMS : (role === 'SECURITY' ? SECURITY_PERMS : (custom || DEFAULT_PERMS));
 const toDbStaff = (s) => ({ phone:s.phone, name:s.name, pass_hash:s.passHash, role:s.role||'OPERATOR', status:s.status||'PENDING', pending_reset_hash:s.pendingResetHash||'', perms:permsForRole(s.role, s.perms), created_at:s.createdAt||new Date().toISOString() });
 const fromDbStaff = (row) => ({ phone:row.phone, name:row.name, passHash:row.pass_hash, role:row.role||'OPERATOR', status:row.status||'PENDING', pendingResetHash:row.pending_reset_hash||'', perms:permsForRole(row.role, row.perms), createdAt:row.created_at });
@@ -1037,6 +1026,18 @@ async function initSupabaseSync() {
   const epoch = ++syncEpoch;
 
   try {
+    const savedOut = JSON.parse(localStorage.getItem('depo_wo_out_ids') || '[]');
+    if (Array.isArray(savedOut)) {
+      const current = selectedOutgoingOrderIds instanceof Set ? selectedOutgoingOrderIds : new Set();
+      savedOut.forEach(id => {
+        const k = String(id ?? '').trim();
+        if (k) current.add(k);
+      });
+      selectedOutgoingOrderIds = current;
+    }
+  } catch (_) {}
+
+  try {
     const [rRes, aRes, sRes, wRes] = await Promise.all([
       sb.from('depo_kayitlari').select('*').order('updated_at', { ascending: false }),
       sb.from('denetim_kayitlari').select('*').order('ts', { ascending: false }).limit(200),
@@ -1121,9 +1122,15 @@ window.addEventListener('online', () => {
 });
 
 function saveAll() {
+  const outArr = selectedOutgoingOrderIds instanceof Set
+    ? [...selectedOutgoingOrderIds].map(String)
+    : Array.isArray(selectedOutgoingOrderIds)
+      ? selectedOutgoingOrderIds.map(String)
+      : [];
+
   localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
   localStorage.setItem(WO_KEY, JSON.stringify(workOrders));
-  localStorage.setItem('depo_wo_out_ids', JSON.stringify([...selectedOutgoingOrderIds]));
+  localStorage.setItem('depo_wo_out_ids', JSON.stringify(outArr));
   localStorage.setItem(AUDIT_KEY, JSON.stringify(auditLogs));
   localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
   localStorage.setItem(PRICE_KEY, JSON.stringify(prices));
@@ -1333,113 +1340,60 @@ function playVcmAlert() {
 function dismissVcmAlert() { document.getElementById('vcmAlert').style.display = 'none'; }
 
 function switchTab(tab) {
-  if (typeof isSecurity === 'function' && isSecurity()) { openSecurityEntryModal(); return; }
-  if ((tab === 'raporlar' || tab === 'denetim' || tab === 'personel') && !isAdmin()) {
-    alert('Bu ekran yalnızca Yönetici içindir.');
-    return;
-  }
+  if (isSecurity()) { openSecurityEntryModal(); return; }
+  if ((tab==='raporlar'||tab==='denetim'||tab==='personel') && !isAdmin()) { alert('Bu ekran yalnızca Yönetici içindir.'); return; }
   activeTabName = tab;
+  document.getElementById('viewAnasayfa').style.display = tab==='anasayfa' ? '' : 'none';
+  document.getElementById('viewIsEmirleri').style.display = tab==='isemirleri' ? '' : 'none';
+  document.getElementById('viewKayitlar').style.display = tab==='kayitlar' ? '' : 'none';
+  document.getElementById('viewRaporlar').style.display = tab==='raporlar' ? '' : 'none';
+  document.getElementById('viewDenetim').style.display = tab==='denetim' ? '' : 'none';
+  document.getElementById('viewPersonel').style.display = tab==='personel' ? '' : 'none';
 
-  const views = {
-    anasayfa: 'viewAnasayfa',
-    isemirleri: 'viewIsEmirleri',
-    kayitlar: 'viewKayitlar',
-    raporlar: 'viewRaporlar',
-    denetim: 'viewDenetim',
-    personel: 'viewPersonel'
-  };
-  Object.entries(views).forEach(([key, id]) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.classList.remove('hidden-role');
-    el.style.display = (key === tab) ? '' : 'none';
-  });
+  document.getElementById('tabAnasayfa').classList.toggle('active', tab==='anasayfa');
+  document.getElementById('tabIsEmirleri').classList.toggle('active', tab==='isemirleri');
+  document.getElementById('tabKayitlar').classList.toggle('active', tab==='kayitlar');
+  document.getElementById('tabRaporlar').classList.toggle('active', tab==='raporlar');
+  document.getElementById('tabDenetim').classList.toggle('active', tab==='denetim');
+  document.getElementById('tabPersonel').classList.toggle('active', tab==='personel');
 
-  const tabs = {
-    anasayfa: 'tabAnasayfa',
-    isemirleri: 'tabIsEmirleri',
-    kayitlar: 'tabKayitlar',
-    raporlar: 'tabRaporlar',
-    denetim: 'tabDenetim',
-    personel: 'tabPersonel'
-  };
-  Object.entries(tabs).forEach(([key, id]) => {
-    const btn = document.getElementById(id);
-    if (btn) btn.classList.toggle('active', key === tab);
-  });
-
-  try {
-    if (tab === 'anasayfa' && typeof renderHome === 'function') renderHome();
-    if (tab === 'isemirleri' && typeof renderWorkOrdersView === 'function') renderWorkOrdersView();
-    if (tab === 'kayitlar' && typeof renderAll === 'function') renderAll();
-    if (tab === 'raporlar' && typeof renderReports === 'function') renderReports();
-    if (tab === 'denetim' && typeof renderAudit === 'function') renderAudit();
-    if (tab === 'personel' && typeof renderStaff === 'function') renderStaff();
-  } catch (err) {
-    if (typeof showSyncErrorBanner === 'function') {
-      showSyncErrorBanner(`Sekme çizim hatası (${tab}): ${err?.message || err}`);
-    }
-  }
+  if (tab==='anasayfa') renderHome();
+  if (tab==='isemirleri') renderWorkOrdersView();
+  if (tab==='kayitlar') renderAll();
+  if (tab==='raporlar') renderReports();
+  if (tab==='denetim') renderAudit();
+  if (tab==='personel') renderStaff();
 }
 
 function applyRoleUI() {
   if (!isLoggedIn()) return;
-  if (typeof isSecurity === 'function' && isSecurity()) { openSecurityEntryModal(); return; }
+  if (isSecurity()) { openSecurityEntryModal(); return; }
   const badge = document.getElementById('roleBadge');
-  const admin = isAdmin();
-  if (badge) {
-    badge.textContent = admin
-      ? `Yönetici (${session.user})`
-      : `Operatör (${session.user} · ${session.phone})`;
-  }
-  document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden-role', !admin));
-  document.querySelectorAll('.price-col, .price-row').forEach(el => el.classList.toggle('hidden-role', !admin));
-
-  const canEntry = hasPerm('entry');
-  const canExit = hasPerm('exit');
-  const setDisp = (id, show) => {
-    const el = document.getElementById(id);
-    if (el) el.style.display = show ? '' : 'none';
-  };
-  setDisp('btnNewEntry', canEntry);
-  setDisp('fabEntry', canEntry);
-  setDisp('btnNewExit', canExit);
-  setDisp('fabExit', canExit);
-  setDisp('btnImportWrap', admin);
-  setDisp('btnExport', hasPerm('export'));
-
-  if (!admin && ['raporlar', 'denetim', 'personel'].includes(activeTabName)) {
-    switchTab('anasayfa');
-  }
+  badge.textContent = isAdmin() ? `Yönetici (${session.user})` : `Operatör (${session.user} · ${session.phone})`;
+  document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden-role', !isAdmin()));
+  document.querySelectorAll('.price-col, .price-row').forEach(el => el.classList.toggle('hidden-role', !isAdmin()));
+  const canEntry = hasPerm('entry'); const canExit = hasPerm('exit');
+  document.getElementById('btnNewEntry').style.display = canEntry ? '' : 'none'; document.getElementById('fabEntry').style.display = canEntry ? '' : 'none';
+  document.getElementById('btnNewExit').style.display = canExit ? '' : 'none'; document.getElementById('fabExit').style.display = canExit ? '' : 'none';
+  document.getElementById('btnImportWrap').style.display = isAdmin() ? '' : 'none';
+  document.getElementById('btnExport').style.display = hasPerm('export') ? '' : 'none';
+  if (!isAdmin() && ['raporlar','denetim','personel'].includes(activeTabName)) switchTab('anasayfa');
 }
 
 /* Ana Sayfa Dağılımları */
 function renderHome() {
-  const wList = Array.isArray(workOrders) ? workOrders.filter(Boolean) : [];
-  const rList = Array.isArray(records) ? records.filter(Boolean) : [];
-  const outSet = (typeof selectedOutgoingOrderIds !== 'undefined' && selectedOutgoingOrderIds && typeof selectedOutgoingOrderIds.has === 'function')
-    ? selectedOutgoingOrderIds
-    : new Set();
+  const incomingOpen = workOrders.filter(w => w.type === 'GELECEK' && w.status !== 'CONVERTED');
+  const insideRecs = records.filter(r => !r.GIDEN_TARIH);
+  const outgoingCount = insideRecs.filter(r => selectedOutgoingOrderIds.has(r._uid)).length;
 
-  const incomingOpen = wList.filter(w => w.type === 'GELECEK' && w.status !== 'CONVERTED');
-  const insideRecs = rList.filter(r => !r.GIDEN_TARIH);
-  const outgoingCount = insideRecs.filter(r => outSet.has(r._uid)).length;
-
-  const setText = (id, val) => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = val;
-  };
-  setText('homeIncomingCount', incomingOpen.length);
-  setText('homeOutgoingCount', outgoingCount);
-  setText('homeInsideCount', insideRecs.length);
-  setText('homeTotalCount', rList.length);
+  document.getElementById('homeIncomingCount').textContent = incomingOpen.length;
+  document.getElementById('homeOutgoingCount').textContent = outgoingCount;
+  document.getElementById('homeInsideCount').textContent = insideRecs.length;
+  document.getElementById('homeTotalCount').textContent = records.length;
 
   const neviMap = {};
   const firmaMap = {};
-  const ensure = (map, k) => {
-    if (!map[k]) map[k] = { incoming: 0, inside: 0, outgoing: 0, exited: 0 };
-    return map[k];
-  };
+  const ensure = (map, k) => { if (!map[k]) map[k] = { incoming:0, inside:0, outgoing:0, exited:0 }; return map[k]; };
 
   incomingOpen.forEach(w => {
     const n = w.NEVI || 'BELİRSİZ';
@@ -1448,39 +1402,26 @@ function renderHome() {
     ensure(firmaMap, f).incoming++;
   });
 
-  rList.forEach(r => {
+  records.forEach(r => {
     const n = r.NEVI || 'BELİRSİZ';
     const f = r.FIRMA || 'BELİRSİZ';
     const nm = ensure(neviMap, n);
     const fm = ensure(firmaMap, f);
     if (r.GIDEN_TARIH) {
-      nm.exited++;
-      fm.exited++;
+      nm.exited++; fm.exited++;
     } else {
-      nm.inside++;
-      fm.inside++;
-      if (outSet.has(r._uid)) {
-        nm.outgoing++;
-        fm.outgoing++;
-      }
+      nm.inside++; fm.inside++;
+      if (selectedOutgoingOrderIds.has(r._uid)) { nm.outgoing++; fm.outgoing++; }
     }
   });
 
-  const neviBody = document.getElementById('homeNeviBody');
-  if (neviBody) {
-    neviBody.innerHTML = Object.entries(neviMap)
-      .sort((a, b) => a[0].localeCompare(b[0], 'tr'))
-      .map(([k, v]) => `<tr><td><strong>${k}</strong></td><td>${v.incoming}</td><td>${v.inside}</td><td>${v.outgoing}</td><td>${v.exited}</td></tr>`)
-      .join('') || '<tr><td colspan="5">Veri yok</td></tr>';
-  }
+  document.getElementById('homeNeviBody').innerHTML = Object.entries(neviMap).sort((a,b)=>a[0].localeCompare(b[0],'tr')).map(([k,v]) =>
+    `<tr><td><strong>${k}</strong></td><td>${v.incoming}</td><td>${v.inside}</td><td>${v.outgoing}</td><td>${v.exited}</td></tr>`
+  ).join('') || '<tr><td colspan="5">Veri yok</td></tr>';
 
-  const firmaBody = document.getElementById('homeFirmaBody');
-  if (firmaBody) {
-    firmaBody.innerHTML = Object.entries(firmaMap)
-      .sort((a, b) => a[0].localeCompare(b[0], 'tr'))
-      .map(([k, v]) => `<tr><td><strong>${k}</strong></td><td>${v.incoming}</td><td>${v.inside}</td><td>${v.outgoing}</td><td>${v.exited}</td></tr>`)
-      .join('') || '<tr><td colspan="5">Veri yok</td></tr>';
-  }
+  document.getElementById('homeFirmaBody').innerHTML = Object.entries(firmaMap).sort((a,b)=>a[0].localeCompare(b[0],'tr')).map(([k,v]) =>
+    `<tr><td><strong>${k}</strong></td><td>${v.incoming}</td><td>${v.inside}</td><td>${v.outgoing}</td><td>${v.exited}</td></tr>`
+  ).join('') || '<tr><td colspan="5">Veri yok</td></tr>';
 }
 
 /* İş Emirleri */
@@ -1821,10 +1762,7 @@ function saveExit(ev) {
 /* Personel */
 function renderStaff() {
   if (!isAdmin()) return;
-  const el = document.getElementById('staffBody');
-  if (!el) return;
-  const list = Array.isArray(staffList) ? staffList : [];
-  el.innerHTML = list.map((s, idx) => {
+  document.getElementById('staffBody').innerHTML = staffList.map((s,idx)=>{
     const role = s.role || 'OPERATOR';
     const isAdminRole = role === 'ADMIN';
     const isSecRole = role === 'SECURITY';
@@ -1841,7 +1779,8 @@ function renderStaff() {
       <td style="display:flex;gap:4px;flex-wrap:wrap;">${s.status!=='APPROVED'?`<button class="ok" onclick="approveStaff(${idx})">Onayla</button>`:`<button class="ghost" ${isSelf?'disabled':''} onclick="suspendStaff(${idx})">Askıya Al</button>`}<button class="ghost" onclick="setStaffPassword(${idx})">Şifre Belirle</button></td>
     </tr>`;
   }).join('') || '<tr><td colspan="7">Henüz personel kaydı yok.</td></tr>';
-}function editStaffField(idx, field, val) { if (!isAdmin()) return; const s = staffList[idx]; if (!s) return; const oldVal = s[field]; if (field === 'phone') { const clean = normPhone(val); if (clean.length < 10) { alert('Geçerli telefon numarası girin.'); renderStaff(); return; } if (staffList.some((other, i) => i !== idx && other.phone === clean)) { alert('Bu telefon numarası başka bir personelde kayıtlı.'); renderStaff(); return; } s.phone = clean; if (session?.phone === oldVal) session.phone = clean; } else { const cleanName = String(val || '').trim(); if (!cleanName) { alert('Ad soyad boş bırakılamaz.'); renderStaff(); return; } s.name = cleanName; if (session?.phone === s.phone) session.user = cleanName; } pushStaffRemote(s); appendAudit('PERSONEL GÜNCELLEME', s.phone, s.name, null, null); saveAll(); applyRoleUI(); renderStaff(); }
+}
+function editStaffField(idx, field, val) { if (!isAdmin()) return; const s = staffList[idx]; if (!s) return; const oldVal = s[field]; if (field === 'phone') { const clean = normPhone(val); if (clean.length < 10) { alert('Geçerli telefon numarası girin.'); renderStaff(); return; } if (staffList.some((other, i) => i !== idx && other.phone === clean)) { alert('Bu telefon numarası başka bir personelde kayıtlı.'); renderStaff(); return; } s.phone = clean; if (session?.phone === oldVal) session.phone = clean; } else { const cleanName = String(val || '').trim(); if (!cleanName) { alert('Ad soyad boş bırakılamaz.'); renderStaff(); return; } s.name = cleanName; if (session?.phone === s.phone) session.user = cleanName; } pushStaffRemote(s); appendAudit('PERSONEL GÜNCELLEME', s.phone, s.name, null, null); saveAll(); applyRoleUI(); renderStaff(); }
 function changeStaffRole(idx,role){ if (!isAdmin()) return; const s = staffList[idx]; if (!s) return; s.role=['ADMIN','SECURITY','OPERATOR'].includes(role)?role:'OPERATOR'; s.perms = permsForRole(s.role, s.perms); if (session?.phone === s.phone) { session.role = s.role; session.perms = { ...s.perms }; } pushStaffRemote(s); appendAudit('ROL DEĞİŞİKLİĞİ', s.phone, s.name, null, null); saveAll(); applyRoleUI(); renderStaff(); }
 function approveStaff(idx){ if(!isAdmin())return; staffList[idx].status='APPROVED'; pushStaffRemote(staffList[idx]); saveAll(); renderStaff(); }
 function suspendStaff(idx){ if(!isAdmin())return; if(session?.phone===staffList[idx].phone){alert('Kendi aktif hesabınızı askıya alamazsınız.');return;} staffList[idx].status='PENDING'; pushStaffRemote(staffList[idx]); saveAll(); renderStaff(); }
@@ -1874,160 +1813,32 @@ function renderAll(){
 }
 
 function setQuickRange(days){const to=new Date();const from=new Date(Date.now()-days*86400000);document.getElementById('rTo').value=to.toISOString().slice(0,10);document.getElementById('rFrom').value=from.toISOString().slice(0,10);renderReports();}
-function getReportRecords() {
-  const fromEl = document.getElementById('rFrom');
-  const toEl = document.getElementById('rTo');
-  const from = fromEl ? String(fromEl.value || '').trim() : '';
-  const to = toEl ? String(toEl.value || '').trim() : '';
-  const list = Array.isArray(records) ? records.filter(Boolean) : [];
-
-  const toIso = (val) => {
-    const s = String(val || '').trim();
-    if (!s) return '';
-    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-    const m = s.match(/^(\d{2})[./-](\d{2})[./-](\d{4})$/);
-    return m ? `${m[3]}-${m[2]}-${m[1]}` : s;
-  };
-
-  const fIso = toIso(from);
-  const tIso = toIso(to);
-
-  return list.filter(r => {
-    const gIso = toIso(r.GELEN_TARIH);
-    if (fIso && (!gIso || gIso < fIso)) return false;
-    if (tIso && (!gIso || gIso > tIso)) return false;
-    return true;
-  });
+function getReportRecords(){const from=document.getElementById('rFrom').value;const to=document.getElementById('rTo').value;return records.filter(r=>(!from||r.GELEN_TARIH>=from)&&(!to||r.GELEN_TARIH<=to));}
+function openFirmReport(firmName){activeFirmReportName=firmName;document.getElementById('firmInvoiceFilter').value='UNINVOICED';refreshActiveFirmReport();}
+function refreshActiveFirmReport(){
+  if(!activeFirmReportName)return;
+  const invFilter=document.getElementById('firmInvoiceFilter').value;
+  const allFirmRows=getReportRecords().filter(r=>(r.FIRMA||'Belirsiz')===activeFirmReportName);
+  const rows=allFirmRows.filter(r=>invFilter==='UNINVOICED'?!r.FATURALANDI:(invFilter==='INVOICED'?Boolean(r.FATURALANDI):true));
+  document.getElementById('firmDetailTitle').textContent=`${activeFirmReportName} — Tüm İşlemler (${rows.length} / ${allFirmRows.length} kayıt)`;
+  document.getElementById('firmDetailBody').innerHTML=rows.map(r=>`<tr><td><input type="checkbox" ${r.FATURALANDI?'checked':''} onchange="toggleInvoice('${r._uid}',this.checked)" /></td><td>${r.FATURA_TARIHI||'-'}</td><td>${r.GELEN_TARIH||'-'} ${r.SAAT||''}</td><td>${r.GIDEN_TARIH||'-'} ${r.SAAT1||''}</td><td>${r.NEVI||'-'}</td><td>${r.KONTEYNER||'-'}</td><td>${r.ISLEM||'-'}</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.INDIRME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','INDIRME_FIYAT',this.value)" /> ${sym(r.INDIRME_DOVIZ)}</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.YUKLEME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','YUKLEME_FIYAT',this.value)" /> ${sym(r.YUKLEME_DOVIZ)}</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.BEKLEME_GUN_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','BEKLEME_GUN_FIYAT',this.value)" /> ${sym(r.BEKLEME_DOVIZ)}</td><td>${r.GIDEN_TARIH?'Çıktı':'Depoda'}</td></tr>`).join('')||'<tr><td colspan="11">Bu filtrede kayıt yok.</td></tr>';
+  document.getElementById('firmDetailPanel').style.display='';
 }
-
-function openFirmReport(firmName) {
-  activeFirmReportName = firmName;
-  const sel = document.getElementById('firmInvoiceFilter');
-  if (sel) sel.value = 'UNINVOICED';
-  refreshActiveFirmReport();
+function renderReports(){
+  if(!isAdmin())return; const rows=getReportRecords(); const firms=[...new Set(records.map(r=>r.FIRMA).filter(Boolean))].sort(); const rSel=document.getElementById('rFirma');const cur=rSel.value;
+  rSel.innerHTML='<option value="">Bekleme Firma: Tümü</option>'+firms.map(f=>`<option ${f===cur?'selected':''}>${f}</option>`).join('');
+  const exited=rows.filter(r=>r.GIDEN_TARIH&&(!cur||r.FIRMA===cur)); const stays=exited.map(r=>calcStayDays(r));
+  const avg=stays.length?Math.round(stays.reduce((a,b)=>a+b,0)/stays.length):0; const min=stays.length?Math.min(...stays):0;const max=stays.length?Math.max(...stays):0;
+  document.getElementById('staySummary').textContent=`Kayıt: ${exited.length} | Ort: ${avg} gün | Min: ${min} gün | Max: ${max} gün`;
+  document.getElementById('stayBody').innerHTML=exited.map(r=>`<tr><td>${r.FIRMA}</td><td>${r.GELEN_TARIH}</td><td>${r.GIDEN_TARIH}</td><td>${calcStayDays(r)} gün</td><td>${fmtMoney(calcStayTotal(r),r.BEKLEME_DOVIZ)}</td><td>${r.ACTOR||'-'}</td></tr>`).join('');
+  const actors={};rows.forEach(r=>{const k=r.ACTOR||'Bilinmiyor';if(!actors[k])actors[k]={actor:k,role:r.ROLE||'-',count:0,exited:0,last:r.UPDATED_AT||0};actors[k].count++;if(r.GIDEN_TARIH)actors[k].exited++;if((r.UPDATED_AT||0)>actors[k].last)actors[k].last=r.UPDATED_AT||0;});
+  document.getElementById('actorBody').innerHTML=Object.values(actors).map(a=>`<tr><td>${a.actor}</td><td>${a.role}</td><td>${a.count}</td><td>${a.exited}</td><td>${a.last?new Date(a.last).toLocaleString('tr-TR'):'-'}</td></tr>`).join('');
+  const firmMap={};rows.forEach(r=>{const f=r.FIRMA||'Belirsiz';if(!firmMap[f])firmMap[f]={firm:f,total:0,inside:0,out:0,staySum:0,indir:{TRY:0,USD:0},yukle:{TRY:0,USD:0},bekle:{TRY:0,USD:0}};const m=firmMap[f];m.total++;if(r.GIDEN_TARIH)m.out++;else m.inside++;m.staySum+=calcStayDays(r);m.indir[r.INDIRME_DOVIZ==='USD'?'USD':'TRY']+=Number(r.INDIRME_FIYAT||0);m.yukle[r.YUKLEME_DOVIZ==='USD'?'USD':'TRY']+=Number(r.YUKLEME_FIYAT||0);m.bekle[r.BEKLEME_DOVIZ==='USD'?'USD':'TRY']+=calcStayTotal(r);});
+  document.getElementById('firmBody').innerHTML=Object.values(firmMap).map(f=>{const gTry=f.indir.TRY+f.yukle.TRY+f.bekle.TRY;const gUsd=f.indir.USD+f.yukle.USD+f.bekle.USD;return`<tr><td><button class="link-btn" onclick="openFirmReport('${f.firm.replace(/'/g,"\\'")}')">${f.firm}</button></td><td>${f.total}</td><td>${f.inside}</td><td>${f.out}</td><td>${Math.round(f.staySum/f.total)} gün</td><td class="price-col">${formatTotalsText(f.indir)}</td><td class="price-col">${formatTotalsText(f.yukle)}</td><td class="price-col">${formatTotalsText(f.bekle)}</td><td class="price-col">${gTry.toFixed(2)} ₺</td><td class="price-col">${gUsd.toFixed(2)} $</td></tr>`;}).join('');
+  applyRoleUI();
 }
+function renderAudit(){if(!isAdmin())return;document.getElementById('auditBody').innerHTML=auditLogs.slice(0,300).map(a=>`<tr><td>${new Date(a.ts).toLocaleString('tr-TR')}</td><td>${a.user} (${a.phone})</td><td>${a.role}</td><td>${a.action}</td><td>${a.recordLabel}</td><td style="white-space:normal;max-width:460px;">${a.summary}</td></tr>`).join('')||'<tr><td colspan="6">Henüz değişiklik kaydı yok.</td></tr>';}
 
-function refreshActiveFirmReport() {
-  if (!activeFirmReportName) return;
-  const sel = document.getElementById('firmInvoiceFilter');
-  const titleEl = document.getElementById('firmDetailTitle');
-  const bodyEl = document.getElementById('firmDetailBody');
-  const panelEl = document.getElementById('firmDetailPanel');
-  if (!titleEl || !bodyEl || !panelEl) return;
-
-  const invFilter = sel ? sel.value : 'ALL';
-  const allFirmRows = getReportRecords().filter(r => (r.FIRMA || 'Belirsiz') === activeFirmReportName);
-  const rows = allFirmRows.filter(r =>
-    invFilter === 'UNINVOICED' ? !r.FATURALANDI :
-    invFilter === 'INVOICED' ? Boolean(r.FATURALANDI) : true
-  );
-
-  titleEl.textContent = `${activeFirmReportName} — Tüm İşlemler (${rows.length} / ${allFirmRows.length} kayıt)`;
-  bodyEl.innerHTML = rows.map(r => `<tr>
-    <td><input type="checkbox" ${r.FATURALANDI ? 'checked' : ''} onchange="toggleInvoice('${r._uid}',this.checked)" /></td>
-    <td>${r.FATURA_TARIHI || '-'}</td>
-    <td>${r.GELEN_TARIH || '-'} ${r.SAAT || ''}</td>
-    <td>${r.GIDEN_TARIH || '-'} ${r.SAAT1 || ''}</td>
-    <td>${r.NEVI || '-'}</td>
-    <td>${r.KONTEYNER || '-'}</td>
-    <td>${r.ISLEM || '-'}</td>
-    <td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.INDIRME_FIYAT || 0)}" onchange="updateRecordPriceInline('${r._uid}','INDIRME_FIYAT',this.value)" /> ${sym(r.INDIRME_DOVIZ)}</td>
-    <td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.YUKLEME_FIYAT || 0)}" onchange="updateRecordPriceInline('${r._uid}','YUKLEME_FIYAT',this.value)" /> ${sym(r.YUKLEME_DOVIZ)}</td>
-    <td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.BEKLEME_GUN_FIYAT || 0)}" onchange="updateRecordPriceInline('${r._uid}','BEKLEME_GUN_FIYAT',this.value)" /> ${sym(r.BEKLEME_DOVIZ)}</td>
-    <td>${r.GIDEN_TARIH ? 'Çıktı' : 'Depoda'}</td>
-  </tr>`).join('') || '<tr><td colspan="11">Bu filtrede kayıt yok.</td></tr>';
-  panelEl.style.display = '';
-}
-function renderReports() {
-  if (!isAdmin()) return;
-
-  const rSel = document.getElementById('rFirma');
-  const staySummaryEl = document.getElementById('staySummary');
-  const stayBodyEl = document.getElementById('stayBody');
-  const actorBodyEl = document.getElementById('actorBody');
-  const firmBodyEl = document.getElementById('firmBody');
-  if (!rSel || !staySummaryEl || !stayBodyEl || !actorBodyEl || !firmBodyEl) return;
-
-  const safeRecords = Array.isArray(records) ? records.filter(Boolean) : [];
-  const rows = typeof getReportRecords === 'function' ? (getReportRecords() || []).filter(Boolean) : safeRecords;
-
-  const firms = [...new Set(safeRecords.map(r => r.FIRMA).filter(Boolean))].sort();
-  const cur = rSel.value || '';
-  rSel.innerHTML =
-    '<option value="">Bekleme Firma: Tümü</option>' +
-    firms.map(f => `<option value="${String(f).replace(/"/g, '&quot;')}" ${f === cur ? 'selected' : ''}>${f}</option>`).join('');
-  rSel.value = cur;
-
-  const exited = rows.filter(r => r.GIDEN_TARIH && (!cur || r.FIRMA === cur));
-  const stays = exited.map(r => Number(calcStayDays(r) || 0));
-  const avg = stays.length ? Math.round(stays.reduce((a, b) => a + b, 0) / stays.length) : 0;
-  const min = stays.length ? Math.min(...stays) : 0;
-  const max = stays.length ? Math.max(...stays) : 0;
-
-  staySummaryEl.textContent = `Kayıt: ${exited.length} | Ort: ${avg} gün | Min: ${min} gün | Max: ${max} gün`;
-  stayBodyEl.innerHTML = exited.map(r => {
-    const stay = Number(calcStayDays(r) || 0);
-    const total = Number(calcStayTotal(r) || 0);
-    return `<tr><td>${r.FIRMA || '-'}</td><td>${r.GELEN_TARIH || '-'}</td><td>${r.GIDEN_TARIH || '-'}</td><td>${stay} gün</td><td>${fmtMoney(total, r.BEKLEME_DOVIZ)}</td><td>${r.ACTOR || '-'}</td></tr>`;
-  }).join('') || '<tr><td colspan="6">Kayıt yok.</td></tr>';
-
-  const actors = {};
-  rows.forEach(r => {
-    const k = r.ACTOR || 'Bilinmiyor';
-    if (!actors[k]) actors[k] = { actor: k, role: r.ROLE || '-', count: 0, exited: 0, last: 0 };
-    actors[k].count++;
-    if (r.GIDEN_TARIH) actors[k].exited++;
-    const ts = Number(r.UPDATED_AT || 0);
-    if (Number.isFinite(ts) && ts > actors[k].last) actors[k].last = ts;
-  });
-  actorBodyEl.innerHTML = Object.values(actors).map(a => {
-    const d = a.last ? new Date(a.last) : null;
-    const dtText = (d && !Number.isNaN(d.getTime())) ? d.toLocaleString('tr-TR') : '-';
-    return `<tr><td>${a.actor}</td><td>${a.role}</td><td>${a.count}</td><td>${a.exited}</td><td>${dtText}</td></tr>`;
-  }).join('') || '<tr><td colspan="5">Kayıt yok.</td></tr>';
-
-  const firmMap = {};
-  rows.forEach(r => {
-    const f = r.FIRMA || 'Belirsiz';
-    if (!firmMap[f]) {
-      firmMap[f] = { firm: f, total: 0, inside: 0, out: 0, staySum: 0, indir: { TRY: 0, USD: 0 }, yukle: { TRY: 0, USD: 0 }, bekle: { TRY: 0, USD: 0 } };
-    }
-    const m = firmMap[f];
-    m.total++;
-    if (r.GIDEN_TARIH) m.out++; else m.inside++;
-    m.staySum += Number(calcStayDays(r) || 0);
-    m.indir[r.INDIRME_DOVIZ === 'USD' ? 'USD' : 'TRY'] += Number(r.INDIRME_FIYAT || 0) || 0;
-    m.yukle[r.YUKLEME_DOVIZ === 'USD' ? 'USD' : 'TRY'] += Number(r.YUKLEME_FIYAT || 0) || 0;
-    m.bekle[r.BEKLEME_DOVIZ === 'USD' ? 'USD' : 'TRY'] += Number(calcStayTotal(r) || 0) || 0;
-  });
-
-  firmBodyEl.innerHTML = Object.values(firmMap).map(f => {
-    const gTry = f.indir.TRY + f.yukle.TRY + f.bekle.TRY;
-    const gUsd = f.indir.USD + f.yukle.USD + f.bekle.USD;
-    const avgStay = f.total ? Math.round(f.staySum / f.total) : 0;
-    const safeFirm = String(f.firm).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-    return `<tr><td><button class="link-btn" onclick="openFirmReport('${safeFirm}')">${f.firm}</button></td><td>${f.total}</td><td>${f.inside}</td><td>${f.out}</td><td>${avgStay} gün</td><td class="price-col">${formatTotalsText(f.indir)}</td><td class="price-col">${formatTotalsText(f.yukle)}</td><td class="price-col">${formatTotalsText(f.bekle)}</td><td class="price-col">${gTry.toFixed(2)} ₺</td><td class="price-col">${gUsd.toFixed(2)} $</td></tr>`;
-  }).join('') || '<tr><td colspan="10">Kayıt yok.</td></tr>';
-}
-function renderAudit() {
-  if (!isAdmin()) return;
-  const el = document.getElementById('auditBody');
-  if (!el) return;
-  const list = Array.isArray(auditLogs) ? auditLogs.filter(Boolean) : [];
-  const rows = list.slice(0, 300).map(a => {
-    const rawTs = a.ts ?? a.created_at ?? '';
-    const dt = rawTs ? new Date(rawTs) : null;
-    const tarih = dt && !Number.isNaN(dt.getTime()) ? dt.toLocaleString('tr-TR') : String(rawTs || '-');
-    const user = a.user ?? a.user_name ?? '-';
-    const phone = a.phone ?? '-';
-    const role = a.role ?? '-';
-    const action = a.action ?? '-';
-    const kayit = a.recordLabel ?? a.record_label ?? a.recordUid ?? a.record_uid ?? '-';
-    const ozet = a.summary ?? a.detail ?? a.details ?? '';
-    return `<tr><td>${tarih}</td><td>${user} (${phone})</td><td>${role}</td><td>${action}</td><td>${kayit}</td><td style="white-space:normal;max-width:460px;">${ozet}</td></tr>`;
-  }).join('');
-  el.innerHTML = rows || `<tr><td colspan="6">Henüz değişiklik kaydı yok. (Toplam: ${list.length})</td></tr>`;
-}
 function importExcel(ev){if(!isAdmin()||typeof XLSX==='undefined')return;const file=ev.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{const wb=XLSX.read(reader.result,{type:'array'});const json=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});if(!json.length)return;records=json.map((row,i)=>{const d=row['PARA BİRİMİ']==='USD'?'USD':'TRY';const indir=Number(row['İNDİRME FİYAT']??row['FİYAT']??0);const yukle=Number(row['YÜKLEME FİYAT']??0);const gunF=Number(row['GÜNLÜK BEKLEME FİYAT']??0);const faturaTarihi=String(row['FATURA TARİHİ']||'').slice(0,10);const faturalandi=Boolean(faturaTarihi||row['FATURALANDI']==='EVET'||row['FATURALANDI']===true);const r={_uid:'xl_'+i+'_'+Date.now().toString(36),BATCH_ID:'xl_batch',FATURALANDI:faturalandi,FATURA_TARIHI:faturaTarihi,GELEN_TARIH:String(row['GELEN TARİH']||'').slice(0,10),SAAT:String(row['SAAT']||'').slice(0,5),FIRMA:String(row['FİRMA']||''),GELEN_ARAC:String(row['GELEN ARAÇ PLAKA']||''),GELEN_DORSE:String(row['GELEN DORSE PLAKA']||''),NEVI:String(row['NEVİ']||'MERMER'),CESIT:String(row['ÇEŞİT']||'-'),KONTEYNER:String(row['KONTEYNER NO']||''),MUHUR:String(row['MÜHÜR NO']||''),ISLEM:String(row['YAPILAN İŞLEM']||'İNDİRME'),INDIRME_FIYAT:indir,INDIRME_DOVIZ:d,YUKLEME_FIYAT:yukle,YUKLEME_DOVIZ:d,BEKLEME_GUN_FIYAT:gunF,BEKLEME_DOVIZ:d,GIDEN_TARIH:String(row['GİDEN TARİH']||'').slice(0,10),SAAT1:String(row['SAAT.1']||'').slice(0,5),GIDEN_ARAC:String(row['GİDEN ARAÇ PLAKA']||''),GIDEN_DORSE:String(row['GİDEN DORSE PLAKA']||''),VCM:String(row['VCM DURUMU']||'HAYIR'),VCM_KANTAR:String(row['VCM KANTAR']||''),VCM_FIRMA:String(row['VCM FİRMA']||''),ACIKLAMA1:String(row['AÇIKLAMA 1']||''),ACIKLAMA2:String(row['AÇIKLAMA 2 ']||row['AÇIKLAMA 2']||''),FOTOS:{},ACTOR:`${session.user} (Excel)`,ROLE:session.role,UPDATED_AT:Date.now()};pushRecordRemote(r);return r;});appendAudit('EXCEL İÇE AKTAR','bulk',`${records.length} kayıt`,null,null);saveAll();renderAll();renderHome();};reader.readAsArrayBuffer(file);}
 function toExcelRows(list){return list.map(r=>{const days=calcStayDays(r);const bekleT=calcStayTotal(r);const grand=calcGrandTotals(r);const base={'FATURALANDI':r.FATURALANDI?'EVET':'HAYIR','FATURA TARİHİ':r.FATURA_TARIHI,'GELEN TARİH':r.GELEN_TARIH,'SAAT':r.SAAT,'FİRMA':r.FIRMA,'GELEN ARAÇ PLAKA':r.GELEN_ARAC,'GELEN DORSE PLAKA':r.GELEN_DORSE,'NEVİ':r.NEVI,'ÇEŞİT':r.CESIT,'MERMER / KONTEYNER / TANK NO':r.KONTEYNER,'MÜHÜR NO':r.MUHUR,'YAPILAN İŞLEM':r.ISLEM};if(isAdmin()){base['İNDİRME FİYAT']=r.INDIRME_FIYAT??0;base['İNDİRME DÖVİZ']=r.INDIRME_DOVIZ||'TRY';base['YÜKLEME FİYAT']=r.YUKLEME_FIYAT??0;base['YÜKLEME DÖVİZ']=r.YUKLEME_DOVIZ||'TRY';base['GÜNLÜK BEKLEME FİYAT']=r.BEKLEME_GUN_FIYAT??0;base['BEKLEME TUTAR']=bekleT;base['BEKLEME DÖVİZ']=r.BEKLEME_DOVIZ||'TRY';base['GENEL TOPLAM TRY']=grand.TRY;base['GENEL TOPLAM USD']=grand.USD;}return{...base,'GİDEN TARİH':r.GIDEN_TARIH,'SAAT.1':r.SAAT1,'GİDEN ARAÇ PLAKA':r.GIDEN_ARAC,'GİDEN DORSE PLAKA':r.GIDEN_DORSE,'BEKLEME GÜN':days,'VCM DURUMU':r.VCM,'VCM KANTAR':r.VCM_KANTAR,'VCM FİRMA':r.VCM_FIRMA,'SON İŞLEMİ YAPAN':r.ACTOR,'AÇIKLAMA 1':r.ACIKLAMA1,'AÇIKLAMA 2 ':r.ACIKLAMA2};});}
 function exportMainExcel(){if(!hasPerm('export')||typeof XLSX==='undefined')return;const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(toExcelRows(records)),'Sayfa1');XLSX.writeFile(wb,'GELEN_GIDEN_DEPO_TAKIP_GUNCELL.xlsx');}
