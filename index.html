@@ -1849,38 +1849,30 @@ function renderReports(){
   const exited=rows.filter(r=>r.GIDEN_TARIH&&(!cur||r.FIRMA===cur)); const stays=exited.map(r=>calcStayDays(r));
   const avg=stays.length?Math.round(stays.reduce((a,b)=>a+b,0)/stays.length):0; const min=stays.length?Math.min(...stays):0;const max=stays.length?Math.max(...stays):0;
   document.getElementById('staySummary').textContent=`Kayıt: ${exited.length} | Ort: ${avg} gün | Min: ${min} gün | Max: ${max} gün`;
-  document.getElementById('stayBody').innerHTML=exited.map(r=>`<tr><td>${r.FIRMA}</td><td>${r.GELEN_TARİH}</td><td>${r.GIDEN_TARİH}</td><td>${calcStayDays(r)} gün</td><td>${fmtMoney(calcStayTotal(r),r.BEKLEME_DOVIZ)}</td><td>${r.ACTOR||'-'}</td></tr>`).join('');
-  const actors={};rows.forEach(r=>{const k=r.ACTOR||'Bilinmiyor';if(!actors[k])actors[k]={actor:k,role:r.ROLE||'-',count:0,exited:0,last:r.UPDATED_AT||0};actors[k].count++;if(r.GIDEN_TARİH)actors[k].exited++;if((r.UPDATED_AT||0)>actors[k].last)actors[k].last=r.UPDATED_AT||0;});
+  document.getElementById('stayBody').innerHTML=exited.map(r=>`<tr><td>${r.FIRMA}</td><td>${r.GELEN_TARIH}</td><td>${r.GIDEN_TARIH}</td><td>${calcStayDays(r)} gün</td><td>${fmtMoney(calcStayTotal(r),r.BEKLEME_DOVIZ)}</td><td>${r.ACTOR||'-'}</td></tr>`).join('');
+  const actors={};rows.forEach(r=>{const k=r.ACTOR||'Bilinmiyor';if(!actors[k])actors[k]={actor:k,role:r.ROLE||'-',count:0,exited:0,last:r.UPDATED_AT||0};actors[k].count++;if(r.GIDEN_TARIH)actors[k].exited++;if((r.UPDATED_AT||0)>actors[k].last)actors[k].last=r.UPDATED_AT||0;});
   document.getElementById('actorBody').innerHTML=Object.values(actors).map(a=>`<tr><td>${a.actor}</td><td>${a.role}</td><td>${a.count}</td><td>${a.exited}</td><td>${a.last?new Date(a.last).toLocaleString('tr-TR'):'-'}</td></tr>`).join('');
   const firmMap={};rows.forEach(r=>{const f=r.FIRMA||'Belirsiz';if(!firmMap[f])firmMap[f]={firm:f,total:0,inside:0,out:0,staySum:0,indir:{TRY:0,USD:0},yukle:{TRY:0,USD:0},bekle:{TRY:0,USD:0}};const m=firmMap[f];m.total++;if(r.GIDEN_TARIH)m.out++;else m.inside++;m.staySum+=calcStayDays(r);m.indir[r.INDIRME_DOVIZ==='USD'?'USD':'TRY']+=Number(r.INDIRME_FIYAT||0);m.yukle[r.YUKLEME_DOVIZ==='USD'?'USD':'TRY']+=Number(r.YUKLEME_FIYAT||0);m.bekle[r.BEKLEME_DOVIZ==='USD'?'USD':'TRY']+=calcStayTotal(r);});
   document.getElementById('firmBody').innerHTML=Object.values(firmMap).map(f=>{const gTry=f.indir.TRY+f.yukle.TRY+f.bekle.TRY;const gUsd=f.indir.USD+f.yukle.USD+f.bekle.USD;return`<tr><td><button class="link-btn" onclick="openFirmReport('${f.firm.replace(/'/g,"\\'")}')">${f.firm}</button></td><td>${f.total}</td><td>${f.inside}</td><td>${f.out}</td><td>${Math.round(f.staySum/f.total)} gün</td><td class="price-col">${formatTotalsText(f.indir)}</td><td class="price-col">${formatTotalsText(f.yukle)}</td><td class="price-col">${formatTotalsText(f.bekle)}</td><td class="price-col">${gTry.toFixed(2)} ₺</td><td class="price-col">${gUsd.toFixed(2)} $</td></tr>`;}).join('');
   applyRoleUI();
-}
 function renderAudit() {
   if (!isAdmin()) return;
   const el = document.getElementById('auditBody');
   if (!el) return;
-  const rows = (auditLogs || []).slice(0, 300).map(a => {
-    const dt = a.ts ? new Date(a.ts) : null;
-    const tarih = dt && !Number.isNaN(dt.getTime()) ? dt.toLocaleString('tr-TR') : '-';
-    const kayit = a.recordLabel ?? a.recordUid ?? '-';
-    const ozet = a.summary ?? a.detail ?? '';
-    return `<tr><td>${tarih}</td><td>${a.user || '-'} (${a.phone || '-'})</td><td>${a.role || '-'}</td><td>${a.action || '-'}</td><td>${kayit}</td><td style="white-space:normal;max-width:460px;">${ozet}</td></tr>`;
+  const list = Array.isArray(auditLogs) ? auditLogs : [];
+  const rows = list.slice(0, 300).map(a => {
+    const rawTs = a.ts ?? a.created_at ?? '';
+    const dt = rawTs ? new Date(rawTs) : null;
+    const tarih = dt && !Number.isNaN(dt.getTime()) ? dt.toLocaleString('tr-TR') : String(rawTs || '-');
+    const user = a.user ?? a.user_name ?? '-';
+    const phone = a.phone ?? '-';
+    const role = a.role ?? '-';
+    const action = a.action ?? '-';
+    const kayit = a.recordLabel ?? a.record_label ?? a.recordUid ?? a.record_uid ?? '-';
+    const ozet = a.summary ?? a.detail ?? a.details ?? '';
+    return `<tr><td>${tarih}</td><td>${user} (${phone})</td><td>${role}</td><td>${action}</td><td>${kayit}</td><td style="white-space:normal;max-width:460px;">${ozet}</td></tr>`;
   }).join('');
-  el.innerHTML = rows || '<tr><td colspan="6">Henüz değişiklik kaydı yok.</td></tr>';
-}
-function renderAudit() {
-  if (!isAdmin()) return;
-  const el = document.getElementById('auditBody');
-  if (!el) return;
-  const rows = (auditLogs || []).slice(0, 300).map(a => {
-    const dt = a.ts ? new Date(a.ts) : null;
-    const tarih = dt && !Number.isNaN(dt.getTime()) ? dt.toLocaleString('tr-TR') : '-';
-    const kayit = a.recordLabel ?? a.recordUid ?? '-';
-    const ozet = a.summary ?? a.detail ?? '';
-    return `<tr><td>${tarih}</td><td>${a.user || '-'} (${a.phone || '-'})</td><td>${a.role || '-'}</td><td>${a.action || '-'}</td><td>${kayit}</td><td style="white-space:normal;max-width:460px;">${ozet}</td></tr>`;
-  }).join('');
-  el.innerHTML = rows || '<tr><td colspan="6">Henüz değişiklik kaydı yok.</td></tr>';
+  el.innerHTML = rows || `<tr><td colspan="6">Henüz değişiklik kaydı yok. (Toplam: ${list.length})</td></tr>`;
 }
 function importExcel(ev){if(!isAdmin()||typeof XLSX==='undefined')return;const file=ev.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{const wb=XLSX.read(reader.result,{type:'array'});const json=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});if(!json.length)return;records=json.map((row,i)=>{const d=row['PARA BİRİMİ']==='USD'?'USD':'TRY';const indir=Number(row['İNDİRME FİYAT']??row['FİYAT']??0);const yukle=Number(row['YÜKLEME FİYAT']??0);const gunF=Number(row['GÜNLÜK BEKLEME FİYAT']??0);const faturaTarihi=String(row['FATURA TARİHİ']||'').slice(0,10);const faturalandi=Boolean(faturaTarihi||row['FATURALANDI']==='EVET'||row['FATURALANDI']===true);const r={_uid:'xl_'+i+'_'+Date.now().toString(36),BATCH_ID:'xl_batch',FATURALANDI:faturalandi,FATURA_TARIHI:faturaTarihi,GELEN_TARIH:String(row['GELEN TARİH']||'').slice(0,10),SAAT:String(row['SAAT']||'').slice(0,5),FIRMA:String(row['FİRMA']||''),GELEN_ARAC:String(row['GELEN ARAÇ PLAKA']||''),GELEN_DORSE:String(row['GELEN DORSE PLAKA']||''),NEVI:String(row['NEVİ']||'MERMER'),CESIT:String(row['ÇEŞİT']||'-'),KONTEYNER:String(row['KONTEYNER NO']||''),MUHUR:String(row['MÜHÜR NO']||''),ISLEM:String(row['YAPILAN İŞLEM']||'İNDİRME'),INDIRME_FIYAT:indir,INDIRME_DOVIZ:d,YUKLEME_FIYAT:yukle,YUKLEME_DOVIZ:d,BEKLEME_GUN_FIYAT:gunF,BEKLEME_DOVIZ:d,GIDEN_TARIH:String(row['GİDEN TARİH']||'').slice(0,10),SAAT1:String(row['SAAT.1']||'').slice(0,5),GIDEN_ARAC:String(row['GİDEN ARAÇ PLAKA']||''),GIDEN_DORSE:String(row['GİDEN DORSE PLAKA']||''),VCM:String(row['VCM DURUMU']||'HAYIR'),VCM_KANTAR:String(row['VCM KANTAR']||''),VCM_FIRMA:String(row['VCM FİRMA']||''),ACIKLAMA1:String(row['AÇIKLAMA 1']||''),ACIKLAMA2:String(row['AÇIKLAMA 2 ']||row['AÇIKLAMA 2']||''),FOTOS:{},ACTOR:`${session.user} (Excel)`,ROLE:session.role,UPDATED_AT:Date.now()};pushRecordRemote(r);return r;});appendAudit('EXCEL İÇE AKTAR','bulk',`${records.length} kayıt`,null,null);saveAll();renderAll();renderHome();};reader.readAsArrayBuffer(file);}
 function toExcelRows(list){return list.map(r=>{const days=calcStayDays(r);const bekleT=calcStayTotal(r);const grand=calcGrandTotals(r);const base={'FATURALANDI':r.FATURALANDI?'EVET':'HAYIR','FATURA TARİHİ':r.FATURA_TARIHI,'GELEN TARİH':r.GELEN_TARIH,'SAAT':r.SAAT,'FİRMA':r.FIRMA,'GELEN ARAÇ PLAKA':r.GELEN_ARAC,'GELEN DORSE PLAKA':r.GELEN_DORSE,'NEVİ':r.NEVI,'ÇEŞİT':r.CESIT,'MERMER / KONTEYNER / TANK NO':r.KONTEYNER,'MÜHÜR NO':r.MUHUR,'YAPILAN İŞLEM':r.ISLEM};if(isAdmin()){base['İNDİRME FİYAT']=r.INDIRME_FIYAT??0;base['İNDİRME DÖVİZ']=r.INDIRME_DOVIZ||'TRY';base['YÜKLEME FİYAT']=r.YUKLEME_FIYAT??0;base['YÜKLEME DÖVİZ']=r.YUKLEME_DOVIZ||'TRY';base['GÜNLÜK BEKLEME FİYAT']=r.BEKLEME_GUN_FIYAT??0;base['BEKLEME TUTAR']=bekleT;base['BEKLEME DÖVİZ']=r.BEKLEME_DOVIZ||'TRY';base['GENEL TOPLAM TRY']=grand.TRY;base['GENEL TOPLAM USD']=grand.USD;}return{...base,'GİDEN TARİH':r.GIDEN_TARIH,'SAAT.1':r.SAAT1,'GİDEN ARAÇ PLAKA':r.GIDEN_ARAC,'GİDEN DORSE PLAKA':r.GIDEN_DORSE,'BEKLEME GÜN':days,'VCM DURUMU':r.VCM,'VCM KANTAR':r.VCM_KANTAR,'VCM FİRMA':r.VCM_FIRMA,'SON İŞLEMİ YAPAN':r.ACTOR,'AÇIKLAMA 1':r.ACIKLAMA1,'AÇIKLAMA 2 ':r.ACIKLAMA2};});}
