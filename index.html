@@ -1045,10 +1045,10 @@ async function initSupabaseSync() {
   else if (rRes.data) await mergeRecordsSafe(rRes.data, epoch);
 
   if (aRes.error) showSyncErrorBanner(`Denetim alınamadı: ${aRes.error.message}`);
-  else if (aRes.data) auditLogs = aRes.data.map(fromDbAudit);
+  else if (aRes.data) auditLogs = aRes.data.filter(Boolean).map(fromDbAudit);
 
   if (sRes.error) showSyncErrorBanner(`Personel alınamadı: ${sRes.error.message}`);
-  else if (sRes.data) staffList = sRes.data.map(fromDbStaff);
+  else if (sRes.data) staffList = sRes.data.filter(Boolean).map(fromDbStaff);
 
   if (wRes.error) showSyncErrorBanner(`İş emirleri alınamadı: ${wRes.error.message}`);
   else if (wRes.data) {
@@ -1061,7 +1061,7 @@ async function initSupabaseSync() {
         byId.set(mapped.id, mapped);
       }
     });
-workOrders = [...byId.values()].sort((a, b) => Number(b.UPDATED_AT || 0) - Number(a.UPDATED_AT || 0));
+    workOrders = [...byId.values()].sort((a, b) => Number(b.UPDATED_AT || 0) - Number(a.UPDATED_AT || 0));
     if (typeof saveWorkOrdersLocal === 'function') saveWorkOrdersLocal();
   }
 
@@ -1095,8 +1095,6 @@ workOrders = [...byId.values()].sort((a, b) => Number(b.UPDATED_AT || 0) - Numbe
       });
     })
     .subscribe();
-}
-    });
 }
 
 window.addEventListener('online', () => {
