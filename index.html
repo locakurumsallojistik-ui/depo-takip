@@ -1103,6 +1103,20 @@ async function initSupabaseSync() {
 
   await flushPendingRecordsRemote();
   await flushPendingWorkOrdersRemote();
+const outSet = (typeof selectedOutgoingOrderIds !== 'undefined' && selectedOutgoingOrderIds instanceof Set)
+    ? selectedOutgoingOrderIds
+    : (selectedOutgoingOrderIds = new Set());
+  if (Array.isArray(workOrders)) {
+    workOrders.forEach(w => {
+      if (w && w.type === 'GIDEN' && w.status !== 'CONVERTED' && Array.isArray(w.targetUids)) {
+        w.targetUids.forEach(u => { if (u) outSet.add(String(u).trim()); });
+      }
+    });
+  }
+  try { localStorage.setItem('depo_wo_out_ids', JSON.stringify([...outSet])); } catch (_) {}
+
+  await flushPendingRecordsRemote();
+  await flushPendingWorkOrdersRemote();
   saveAll();
 
   if (typeof renderAll === 'function') renderAll();
@@ -1891,6 +1905,28 @@ function openRecordHistory(uid){ if(!isAdmin())return; const logs=auditLogs.filt
 function closeModal(id){ if (id === 'securityModal' && isSecurity()) return; closeAllSuggestMenus(); document.getElementById(id).classList.remove('open'); }
 
 function filteredRecords(){ const q=(document.getElementById('qSearch').value||'').toLowerCase().trim(); const st=document.getElementById('fStatus').value; const nevi=document.getElementById('fNevi').value; const firma=document.getElementById('fFirma').value; return records.filter(r=>{const exited=Boolean(r.GIDEN_TARIH);if(st==='DEPODA'&&exited)return false;if(st==='CIKTI'&&!exited)return false;if(nevi&&r.NEVI!==nevi)return false;if(firma&&r.FIRMA!==firma)return false;if(q){const hay=[r.FIRMA,r.GELEN_ARAC,r.GIDEN_ARAC,r.KONTEYNER,r.MUHUR,r.NEVI,r.CESIT,r.ISLEM,r.ACTOR].join(' ').toLowerCase();if(!hay.includes(q))return false;}return true;}); }
+function getOutgoingOrderUidSet() {
+  const set = new Set();
+  if (typeof selectedOutgoingOrderIds !== 'undefined' && selectedOutgoingOrderIds) {
+    [...selectedOutgoingOrderIds].forEach(id => {
+      const k = String(id ?? '').trim();
+      if (k) set.add(k);
+    });
+  }
+  if (Array.isArray(workOrders)) {
+    workOrders.forEach(w => {
+      if (!w || w.status === 'CONVERTED') return;
+      if (w.type === 'GIDEN' && Array.isArray(w.targetUids)) {
+        w.targetUids.forEach(u => {
+          const k = String(u ?? '').trim();
+          if (k) set.add(k);
+        });
+      }
+    });
+  }
+  return set;
+}
+
 function renderAll(){
   const firms=[...new Set(records.map(r=>r.FIRMA).filter(Boolean))].sort(); const fSel=document.getElementById('fFirma'); const curF=fSel.value;
   fSel.innerHTML='<option value="">Firma: Tümü</option>'+firms.map(f=>`<option ${f===curF?'selected':''}>${f}</option>`).join('');
@@ -1899,7 +1935,7 @@ function renderAll(){
   document.getElementById('kpiTotal').textContent=records.length; document.getElementById('kpiInside').textContent=inside; document.getElementById('kpiExited').textContent=exited; document.getElementById('kpiAvgStay').textContent=avgStay+' gün';
 
   const outgoingOrderList = list.filter(r => !r.GIDEN_TARIH && selectedOutgoingOrderIds.has(r._uid));
-  const normalList = list.filter(r => !(!r.GIDEN_TARIH && selectedOutgoingOrderIds.has(r._uid)));
+  const normalList = list.filter(r => !(!r.GIDEN_TARIH && getOutgoingOrderUidSet().has(r._uid)));
 
   document.getElementById('tblOutgoingOrdersBody').innerHTML = outgoingOrderList.map(r => `<tr><td style="display:flex;gap:4px;">${hasPerm('exit')?`<button class="warn" onclick="openExitModal('${r._uid}')">Çıkış Yap</button>`:''}${isAdmin()?`<button class="ghost" onclick="openEntryModal('${r._uid}')">Düzenle</button>`:''}<button class="ghost" onclick="toggleOutgoingOrder('${r._uid}',false)">Emri Kaldır</button></td><td>${r.GELEN_TARIH||'-'}</td><td>${r.SAAT||'-'}</td><td><strong>${r.FIRMA||'-'}</strong></td><td>${r.GELEN_ARAC||'-'}</td><td>${r.NEVI||'-'}</td><td>${r.CESIT||'-'}</td><td>${r.KONTEYNER||'-'}</td><td>${r.MUHUR||'-'}</td><td>${calcStayDays(r)} gün</td></tr>`).join('') || '<tr><td colspan="10">Çıkış iş emri girilmiş kayıt yok.</td></tr>';
 
