@@ -1855,6 +1855,7 @@ function renderReports(){
   const firmMap={};rows.forEach(r=>{const f=r.FIRMA||'Belirsiz';if(!firmMap[f])firmMap[f]={firm:f,total:0,inside:0,out:0,staySum:0,indir:{TRY:0,USD:0},yukle:{TRY:0,USD:0},bekle:{TRY:0,USD:0}};const m=firmMap[f];m.total++;if(r.GIDEN_TARIH)m.out++;else m.inside++;m.staySum+=calcStayDays(r);m.indir[r.INDIRME_DOVIZ==='USD'?'USD':'TRY']+=Number(r.INDIRME_FIYAT||0);m.yukle[r.YUKLEME_DOVIZ==='USD'?'USD':'TRY']+=Number(r.YUKLEME_FIYAT||0);m.bekle[r.BEKLEME_DOVIZ==='USD'?'USD':'TRY']+=calcStayTotal(r);});
   document.getElementById('firmBody').innerHTML=Object.values(firmMap).map(f=>{const gTry=f.indir.TRY+f.yukle.TRY+f.bekle.TRY;const gUsd=f.indir.USD+f.yukle.USD+f.bekle.USD;return`<tr><td><button class="link-btn" onclick="openFirmReport('${f.firm.replace(/'/g,"\\'")}')">${f.firm}</button></td><td>${f.total}</td><td>${f.inside}</td><td>${f.out}</td><td>${Math.round(f.staySum/f.total)} gün</td><td class="price-col">${formatTotalsText(f.indir)}</td><td class="price-col">${formatTotalsText(f.yukle)}</td><td class="price-col">${formatTotalsText(f.bekle)}</td><td class="price-col">${gTry.toFixed(2)} ₺</td><td class="price-col">${gUsd.toFixed(2)} $</td></tr>`;}).join('');
   applyRoleUI();
+}
 function renderAudit() {
   if (!isAdmin()) return;
   const el = document.getElementById('auditBody');
