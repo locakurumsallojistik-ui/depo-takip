@@ -1061,10 +1061,18 @@ async function initSupabaseSync() {
         byId.set(mapped.id, mapped);
       }
     });
-    workOrders = [...byId.values()].sort((a, b) => Number(b.UPDATED_AT || 0) - Number(a.UPDATED_AT || 0));
+workOrders = [...byId.values()].sort((a, b) => Number(b.UPDATED_AT || 0) - Number(a.UPDATED_AT || 0));
     if (typeof saveWorkOrdersLocal === 'function') saveWorkOrdersLocal();
-
   }
+
+  if (epoch !== syncEpoch) return;
+  if (typeof saveAll === 'function') saveAll();
+  if (typeof renderAudit === 'function' && isAdmin()) renderAudit();
+  if (typeof renderStaff === 'function' && isAdmin()) renderStaff();
+  if (typeof renderReports === 'function' && isAdmin()) renderReports();
+  if (typeof renderAll === 'function') renderAll();
+  updateSyncBadge('Senkron', true);
+}
 
   await flushPendingRecordsRemote();
   await flushPendingWorkOrdersRemote();
