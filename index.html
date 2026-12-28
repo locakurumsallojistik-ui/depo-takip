@@ -1033,9 +1033,14 @@ async function initSupabaseSync() {
   if (rRes.error) showSyncErrorBanner(`Kayıtlar alınamadı: ${rRes.error.message}`);
   else if (rRes.data) await mergeRecordsSafe(rRes.data, epoch);
 
-  if (!aRes.error && aRes.data) auditLogs = aRes.data.map(fromDbAudit);
-  if (!sRes.error && sRes.data) staffList = sRes.data.map(fromDbStaff);
-  if (!wRes.error && wRes.data) {
+  if (aRes.error) showSyncErrorBanner(`Denetim alınamadı: ${aRes.error.message}`);
+  else if (aRes.data) auditLogs = aRes.data.map(fromDbAudit);
+
+  if (sRes.error) showSyncErrorBanner(`Personel alınamadı: ${sRes.error.message}`);
+  else if (sRes.data) staffList = sRes.data.map(fromDbStaff);
+
+  if (wRes.error) showSyncErrorBanner(`İş emirleri alınamadı: ${wRes.error.message}`);
+  else if (wRes.data) {
     const byId = new Map(workOrders.map(w => [w.id, w]));
     wRes.data.forEach(row => {
       const mapped = fromDbWorkOrder(row);
@@ -1046,6 +1051,11 @@ async function initSupabaseSync() {
       }
     });
     workOrders = [...byId.values()].sort((a, b) => Number(b.UPDATED_AT || 0) - Number(a.UPDATED_AT || 0));
+    if (typeof saveWorkOrdersLocal === 'function') saveWorkOrdersLocal();
+  }
+
+  if (typeof renderHome === 'function') renderHome();
+  if (typeof renderWorkOrdersView === 'function') renderWorkOrdersView();
   }
 
   await flushPendingRecordsRemote();
