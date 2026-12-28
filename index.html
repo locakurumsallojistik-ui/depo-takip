@@ -310,6 +310,24 @@
       </div>
     </div>
 
+<!-- YENİ EKLENEN: GÜVENLİK TARAFINDAN KAYDEDİLEN ARAÇLAR -->
+    <div id="woSecurityPanel" class="panel" style="margin-bottom:12px;border-color:#bfdbfe;background:#eff6ff;">
+      <h3 style="margin-top:0;color:#1e3a8a;">Giriş Yapan Araçlar Listesi (Güvenlik Kayıtları)</h3>
+      <div class="hint" style="margin-bottom:8px;">Güvenlik kapı girişi olarak kaydedilen ve henüz firma/işlem girişi tamamlanmamış araçlar burada listelenir.</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tarih</th><th>Saat</th><th>Araç Plaka</th><th>Dorse Plaka</th>
+              <th>Nevi</th><th>Çeşit</th><th>No</th><th>Mühür</th>
+              <th>Fotoğraflar</th><th>Kaydeden</th><th>İşlemler</th>
+            </tr>
+          </thead>
+          <tbody id="woSecurityBody"></tbody>
+        </table>
+      </div>
+    </div>
+
     <div id="woIncomingPanel" class="panel">
       <h3>GELECEK İş Emirleri (Zorunlu Alan ve Fotoğraf Gerektirmez)</h3>
       <div class="table-wrap" style="margin-top:8px;">
@@ -1177,9 +1195,33 @@ function syncWorkOrderCesitOptions() {
 }
 function renderWorkOrdersView() {
   const type = document.getElementById('woType').value;
+  document.getElementById('woSecurityPanel').style.display = type === 'GELECEK' ? '' : 'none';
   document.getElementById('woIncomingPanel').style.display = type === 'GELECEK' ? '' : 'none';
   document.getElementById('woOutgoingPanel').style.display = type === 'GİDECEK' ? '' : 'none';
   document.getElementById('btnNewWorkOrder').style.display = type === 'GELECEK' ? '' : 'none';
+
+  // Güvenlik tarafından kaydedilen araçları listele (Çıkış yapmamış ve henüz firma girilmemiş)
+  const securityEntries = records.filter(r =>
+    !r.GIDEN_TARIH && (r.ROLE === 'SECURITY' || r.FIRMA === 'GÜVENLİK GİRİŞİ')
+  );
+  document.getElementById('woSecurityBody').innerHTML = securityEntries.map(r => `
+    <tr>
+      <td>${r.GELEN_TARIH || '-'}</td>
+      <td>${r.SAAT || '-'}</td>
+      <td><strong>${r.GELEN_ARAC || '-'}</strong></td>
+      <td>${r.GELEN_DORSE || '-'}</td>
+      <td>${r.NEVI || '-'}</td>
+      <td>${r.CESIT || '-'}</td>
+      <td>${r.KONTEYNER || '-'}</td>
+      <td>${r.MUHUR || '-'}</td>
+      <td><button type="button" class="ghost" onclick="openPhotos('${r._uid}')">📷 Görüntüle</button></td>
+      <td>${r.ACTOR || '-'}</td>
+      <td style="display:flex;gap:4px;">
+        <button type="button" class="ok" onclick="openEntryModal('${r._uid}')">Girişe Al / Tamamla</button>
+        ${isAdmin() ? `<button type="button" class="danger" onclick="deleteRecord('${r._uid}')">Sil</button>` : ''}
+      </td>
+    </tr>
+  `).join('') || '<tr><td colspan="11">Güvenlik tarafından kaydedilmiş bekleyen araç yok.</td></tr>';
 
   const openIncoming = workOrders.filter(w => w.type === 'GELECEK' && w.status !== 'CONVERTED');
   document.getElementById('woIncomingBody').innerHTML = openIncoming.map(w => `
