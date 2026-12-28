@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LOCA KURUMSAL — Gelen Giden Depo Takip</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root { --bg:#f1f5f9; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --pri:#0f172a; --acc:#2563eb; --warn:#d97706; --ok:#16a34a; --err:#dc2626; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+    body.locked header, body.locked main, body.locked .fab-group { display:none !important; }
+    body.security-mode header, body.security-mode main, body.security-mode .fab-group { display:none !important; }
+
+    #loginGate { display:none; position:fixed; inset:0; z-index:100; background:linear-gradient(135deg,#0f172a 0%,#1e293b 55%,#334155 100%); align-items:center; justify-content:center; padding:18px; }
+    body.locked #loginGate { display:flex; }
+    .gate-card { width:min(440px,100%); background:#fff; border-radius:18px; padding:24px; box-shadow:0 24px 60px rgba(0,0,0,.38); display:grid; gap:12px; }
+    .gate-logo { width:100%; max-height:140px; object-fit:contain; border-radius:12px; background:#0f172a; padding:10px; }
+    .gate-sub { font-size:13px; color:var(--muted); text-align:center; margin:-4px 0 4px; }
+
+    header { position:sticky; top:0; z-index:20; background:var(--pri); color:#fff; padding:12px 16px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
+    .brand { font-weight:700; font-size:16px; display:flex; align-items:center; gap:10px; }
+    .brand img { height:32px; width:auto; border-radius:6px; background:#fff; padding:2px; }
+    .badge { font-size:12px; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,.15); }
+    .badge.live { background:rgba(22,163,74,.28); color:#bbf7d0; }
+    .badge.local { background:rgba(217,119,6,.28); color:#fde68a; }
+    .actions, .tabs { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+    button, select, input, textarea { font:inherit; }
+    button { border:1px solid transparent; border-radius:8px; padding:7px 11px; cursor:pointer; background:#334155; color:#fff; font-size:13px; }
+    button.primary { background:var(--acc); }
+    button.ok { background:var(--ok); }
+    button.warn { background:var(--warn); }
+    button.danger { background:var(--err); }
+    button.ghost { background:#fff; color:var(--ink); border-color:var(--line); }
+    button.active { background:#fff; color:var(--pri); font-weight:600; }
+    button.link-btn { background:none; border:0; padding:0; color:#1d4ed8; font-weight:700; text-decoration:underline; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    main { max-width:1640px; margin:16px auto; padding:0 12px 80px; }
+    .alert-banner { display:none; background:#fef2f2; border:1px solid #fecaca; color:#991b1b; padding:10px 14px; border-radius:10px; margin-bottom:12px; justify-content:space-between; align-items:center; gap:8px; }
+    .toolbar { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:8px; margin-bottom:12px; }
+    input, select, textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:#fff; color:var(--ink); font-size:13px; }
+    input[type="checkbox"] { width:auto; }
+    input:disabled, select:disabled { background:#f1f5f9; color:#64748b; cursor:not-allowed; }
+    .suggest-wrap { position:relative; }
+    .suggest-menu { display:none; position:absolute; left:0; right:0; top:calc(100% + 4px); z-index:80; background:#fff; border:1px solid var(--line); border-radius:10px; box-shadow:0 12px 28px rgba(15,23,42,.16); max-height:210px; overflow:auto; }
+    .suggest-menu.open { display:block; }
+    .suggest-item { width:100%; text-align:left; background:#fff; color:var(--ink); border:0; border-bottom:1px solid #f1f5f9; border-radius:0; padding:8px 10px; font-size:12.5px; display:flex; justify-content:space-between; gap:8px; }
+    .suggest-item:last-child { border-bottom:0; }
+    .suggest-item:hover, .suggest-item.active { background:#eff6ff; color:#1d4ed8; font-weight:600; }
+    .suggest-meta { font-size:11px; color:var(--muted); }
+    .suggest-new { font-size:11px; color:#0f766e; font-weight:600; padding:6px 10px; background:#f0fdfa; border-top:1px solid #ccfbf1; }
+    .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-bottom:12px; }
+    .kpi { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+    .kpi .lbl { font-size:12px; color:var(--muted); }
+    .kpi .val { font-size:24px; font-weight:700; margin-top:4px; }
+    .table-wrap { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:auto; }
+    table { width:100%; border-collapse:collapse; font-size:12.5px; }
+    th, td { border-bottom:1px solid var(--line); padding:8px; text-align:left; white-space:nowrap; }
+    th { background:#f8fafc; position:sticky; top:0; z-index:2; }
+    .cards { display:none; gap:10px; }
+    .m-card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; }
+    .m-top { display:flex; justify-content:space-between; font-weight:700; margin-bottom:6px; }
+    .m-meta { font-size:12.5px; color:var(--muted); display:grid; gap:3px; }
+    .m-actions { display:flex; flex-wrap:wrap; justify-content:flex-start; gap:6px; margin-bottom:10px; }
+    .fab-group { position:fixed; right:18px; bottom:18px; z-index:25; display:flex; gap:8px; }
+    .fab { border-radius:999px; padding:13px 17px; font-weight:700; box-shadow:0 8px 24px rgba(15,23,42,.25); }
+    .modal-bg { display:none; position:fixed; inset:0; background:rgba(15,23,42,.55); z-index:50; align-items:center; justify-content:center; padding:12px; }
+    .modal-bg.open { display:flex; }
+    #securityModal { z-index:110; background:linear-gradient(135deg,#0f172a 0%,#1e293b 55%,#334155 100%); }
+    .modal { background:#fff; border-radius:14px; width:min(1100px,100%); max-height:92vh; overflow:auto; padding:18px; }
+    .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; }
+    .item-card { border:1px solid var(--line); border-radius:12px; padding:12px; background:#f8fafc; margin-top:10px; }
+    .item-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; font-weight:700; }
+    .photo-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; margin-top:8px; }
+    .photo-box { border:1px dashed var(--line); border-radius:10px; padding:8px; background:#fff; }
+    .photo-btns { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+    .photo-btns button { padding:5px 8px; font-size:12px; }
+    .photo-box img { width:100%; height:110px; object-fit:cover; border-radius:8px; margin-top:6px; display:none; }
+    .photo-box img.show { display:block; }
+    .exit-list { display:grid; gap:8px; margin-bottom:12px; max-height:280px; overflow:auto; }
+    .exit-row { border:1px solid var(--line); border-radius:10px; padding:10px; background:#f8fafc; display:grid; gap:8px; }
+    .exit-row-top { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+    .exit-fill-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:8px; margin-top:6px; }
+    .hidden-role { display:none !important; }
+    .report-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:12px; margin-top:12px; }
+    .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+    .hint { font-size:12px; color:var(--muted); margin-top:4px; }
+    .err-msg { font-size:12.5px; color:#991b1b; background:#fef2f2; border:1px solid #fecaca; padding:8px 10px; border-radius:8px; display:none; }
+    .notice { font-size:12.5px; color:#1d4ed8; background:#eff6ff; border:1px solid #bfdbfe; padding:8px 10px; border-radius:8px; display:none; }
+    .sec-title { font-size:13px; font-weight:700; color:var(--muted); margin:14px 0 6px; text-transform:uppercase; letter-spacing:.04em; display:flex; justify-content:space-between; align-items:center; }
+    .perm-row { display:flex; flex-wrap:wrap; gap:8px; font-size:12px; }
+    .perm-row label { display:flex; align-items:center; gap:4px; width:auto; }
+    .total-box { background:#eff6ff; border:1px solid #bfdbfe; color:#1e3a8a; border-radius:10px; padding:10px 12px; margin-top:10px; font-size:13px; font-weight:600; }
+    .mini-input { min-width:120px; padding:5px 8px; font-size:12px; }
+    .price-edit { width:92px; padding:4px 6px; font-size:12px; }
+    @media (max-width:860px) { .table-wrap { display:none; } .cards { display:grid; } }
+    @media print { header, .toolbar, .fab-group, .no-print, #loginGate, #securityModal { display:none !important; } body { background:#fff; } }
+  </style>
+</head>
+<body class="locked">
+
+<!-- TAM EKRAN GİRİŞ EKRANI -->
+<div id="loginGate">
+  <div class="gate-card">
+    <img class="gate-logo" src="ChatGPT-Image-19-Mar-2026-23_18_3755.png" alt="LOCA KURUMSAL" />
+    <div class="gate-sub">Gelen Giden Depo Takip Sistemi</div>
+
+    <div id="gateLoginPane" style="display:grid;gap:10px;">
+      <label>Kullanıcı Adı (Telefon Numarası)
+        <input id="gatePhone" placeholder="05xx xxx xx xx" autocomplete="username" />
+      </label>
+      <label>Şifre
+        <input id="gatePass" type="password" placeholder="Şifreniz" autocomplete="current-password" />
+      </label>
+      <div id="gateError" class="err-msg"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button id="gateForgotBtn" type="button" class="warn" style="display:none;" disabled onclick="openGateForgot()">Şifremi Unuttum</button>
+        <button type="button" class="primary" style="flex:1;" onclick="gateLoginStaff()">Giriş Yap</button>
+      </div>
+      <button type="button" class="ghost" onclick="switchGatePane('register')">Yeni Personel Kaydı</button>
+    </div>
+
+    <div id="gateRegisterPane" style="display:none;gap:10px;">
+      <div id="gateRegNotice" class="notice"></div>
+      <label>Ad Soyad <input id="gateRegName" placeholder="Örn: Ahmet Yılmaz" /></label>
+      <label>Telefon Numarası (Kullanıcı Adı) <input id="gateRegPhone" placeholder="05xx xxx xx xx" /></label>
+      <label>Şifreniz (En az 4 karakter) <input id="gateRegPass" type="password" /></label>
+      <div class="hint">Kayıt sonrası yönetici onaylayıp rol tanımladığında giriş yapabilirsiniz.</div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="ghost" onclick="switchGatePane('login')">Girişe Dön</button>
+        <button type="button" class="ok" style="flex:1;" onclick="gateRegisterStaff()">Kayıt Ol</button>
+      </div>
+    </div>
+
+    <div id="gateForgotPane" style="display:none;gap:10px;">
+      <label>Telefon Numarası <input id="gateForgotPhone" placeholder="05xx xxx xx xx" /></label>
+      <label>Yeni Şifre Talebi <input id="gateForgotPass" type="password" /></label>
+      <div class="hint">Yönetici onaylayana kadar eski şifreniz geçerli kalır.</div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="ghost" onclick="switchGatePane('login')">Girişe Dön</button>
+        <button type="button" class="warn" style="flex:1;" onclick="gateRequestReset()">Onaya Gönder</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- GÜVENLİK ROLÜ: İZOLE ARAÇ GİRİŞ KAYDI MODALI -->
+<div id="securityModal" class="modal-bg">
+  <div class="modal" style="max-width:820px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <h3 style="margin:0;">ARAÇ GİRİŞ KAYDI</h3>
+      <button type="button" class="danger" onclick="logoutUser()">Oturumu Kapat</button>
+    </div>
+    <div class="hint">Güvenlik rolü yalnızca araç giriş kaydı yapabilir; diğer menüler kapalıdır.</div>
+    <form id="securityForm" onsubmit="saveSecurityEntry(event)" style="margin-top:12px;">
+      <div class="grid-2">
+        <div><label>Tarih *</label><input id="sec_TARIH" type="date" required /></div>
+        <div><label>Saat *</label><input id="sec_SAAT" type="time" required /></div>
+        <div class="suggest-wrap"><label>Araç Plakası *</label><input id="sec_ARAC" data-suggest-field="GELEN_ARAC" autocomplete="off" required /><div class="suggest-menu"></div></div>
+        <div class="suggest-wrap"><label>Dorse Plakası *</label><input id="sec_DORSE" data-suggest-field="GELEN_DORSE" autocomplete="off" required /><div class="suggest-menu"></div></div>
+        <div>
+          <label>Nevi *</label>
+          <select id="sec_NEVI" required onchange="syncSecurityNeviFields()">
+            <option value="">Seçiniz</option>
+            <option value="MERMER">MERMER</option>
+            <option value="KONTEYNER">KONTEYNER</option>
+            <option value="TANK">TANK</option>
+            <option value="DOLUM İÇİN GELEN ÜRÜN">DOLUM İÇİN GELEN ÜRÜN</option>
+          </select>
+        </div>
+        <div>
+          <label>Çeşit *</label>
+          <select id="sec_CESIT" required>
+            <option value="">Önce Nevi Seçiniz</option>
+          </select>
+        </div>
+        <div id="secContainerWrap" class="suggest-wrap" style="display:none;">
+          <label id="secContainerLabel">Konteyner No (Opsiyonel)</label>
+          <input id="sec_KONTEYNER" data-suggest-field="KONTEYNER" autocomplete="off" />
+          <div class="suggest-menu"></div>
+        </div>
+        <div id="secMuhurWrap" class="suggest-wrap" style="display:none;">
+          <label>Mühür No (Opsiyonel)</label>
+          <input id="sec_MUHUR" data-suggest-field="MUHUR" autocomplete="off" />
+          <div class="suggest-menu"></div>
+        </div>
+      </div>
+
+      <div class="photo-grid" style="margin-top:14px;">
+        <div class="photo-box">
+          <strong>Araç Fotoğrafı *</strong>
+          <input id="sec_file_arac" type="file" accept="image/*" hidden onchange="onSecurityPhotoSelected(event,'arac','upload')" />
+          <input id="sec_cam_arac" type="file" accept="image/*" capture="environment" hidden onchange="onSecurityPhotoSelected(event,'arac','camera')" />
+          <div class="photo-btns">
+            <button type="button" class="ghost" onclick="triggerPhotoPicker('sec_file_arac')">Dosyadan Yükle</button>
+            <button type="button" class="primary" onclick="triggerPhotoPicker('sec_cam_arac')">Fotoğraf Çek</button>
+          </div>
+          <img id="sec_prev_arac" />
+        </div>
+        <div class="photo-box">
+          <strong>Dorse Fotoğrafı *</strong>
+          <input id="sec_file_dorse" type="file" accept="image/*" hidden onchange="onSecurityPhotoSelected(event,'dorse','upload')" />
+          <input id="sec_cam_dorse" type="file" accept="image/*" capture="environment" hidden onchange="onSecurityPhotoSelected(event,'dorse','camera')" />
+          <div class="photo-btns">
+            <button type="button" class="ghost" onclick="triggerPhotoPicker('sec_file_dorse')">Dosyadan Yükle</button>
+            <button type="button" class="primary" onclick="triggerPhotoPicker('sec_cam_dorse')">Fotoğraf Çek</button>
+          </div>
+          <img id="sec_prev_dorse" />
+        </div>
+        <div class="photo-box">
+          <strong>Ürün Fotoğrafı *</strong>
+          <input id="sec_file_urun" type="file" accept="image/*" hidden onchange="onSecurityPhotoSelected(event,'urun','upload')" />
+          <input id="sec_cam_urun" type="file" accept="image/*" capture="environment" hidden onchange="onSecurityPhotoSelected(event,'urun','camera')" />
+          <div class="photo-btns">
+            <button type="button" class="ghost" onclick="triggerPhotoPicker('sec_file_urun')">Dosyadan Yükle</button>
+            <button type="button" class="primary" onclick="triggerPhotoPicker('sec_cam_urun')">Fotoğraf Çek</button>
+          </div>
+          <img id="sec_prev_urun" />
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+        <button type="submit" class="ok">Araç Girişini Kaydet</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<header>
+  <div class="brand">
+    <img src="ChatGPT-Image-19-Mar-2026-23_18_3755.png" alt="LOCA KURUMSAL" />
+    <span>Gelen Giden Depo Takip</span>
+    <span id="roleBadge" class="badge">Oturum Kapalı</span>
+    <span id="syncBadge" class="badge local">Yerel Mod</span>
+  </div>
+  <div class="tabs no-print">
+    <button id="tabAnasayfa" class="active" onclick="switchTab('anasayfa')">Ana Sayfa</button>
+    <button id="tabIsEmirleri" onclick="switchTab('isemirleri')">İş Emirleri</button>
+    <button id="tabKayitlar" onclick="switchTab('kayitlar')">Kayıtlar</button>
+    <button id="tabRaporlar" class="admin-only" onclick="switchTab('raporlar')">Raporlar</button>
+    <button id="tabDenetim" class="admin-only" onclick="switchTab('denetim')">Denetim</button>
+    <button id="tabPersonel" class="admin-only" onclick="switchTab('personel')">Personel & Yetki</button>
+  </div>
+  <div class="actions no-print">
+    <button class="danger" onclick="logoutUser()">Oturumu Kapat</button>
+    <label id="btnImportWrap" class="ghost" style="padding:7px 11px;border-radius:8px;cursor:pointer;font-size:13px;">
+      Excel İçe Aktar <input type="file" accept=".xlsx,.xls" hidden onchange="importExcel(event)" />
+    </label>
+    <button id="btnExport" class="ok" onclick="exportMainExcel()">Excel İndir</button>
+  </div>
+</header>
+
+<main>
+  <div id="errBanner" class="alert-banner" style="background:#fffbeb;border-color:#fde68a;color:#92400e;">
+    <div id="errBannerText"></div>
+    <div style="display:flex;gap:6px;">
+      <button class="warn" onclick="flushPendingRecordsRemote()">Tekrar Dene</button>
+      <button class="ghost" onclick="document.getElementById('errBanner').style.display='none'">Kapat</button>
+    </div>
+  </div>
+
+  <div id="vcmAlert" class="alert-banner">
+    <div id="vcmAlertText">VCM BİLMİYORUM uyarısı!</div>
+    <div style="display:flex;gap:6px;">
+      <button class="danger" onclick="playVcmAlert()">Tekrar Çal</button>
+      <button class="ghost" onclick="dismissVcmAlert()">Kapat</button>
+    </div>
+  </div>
+
+  <!-- ANA SAYFA -->
+  <section id="viewAnasayfa">
+    <div class="kpis">
+      <div class="kpi"><div class="lbl">Gelecek Ürün Sayısı</div><div class="val" id="homeIncomingCount">0</div></div>
+      <div class="kpi"><div class="lbl">Gidecek Ürün Sayısı</div><div class="val" id="homeOutgoingCount">0</div></div>
+      <div class="kpi"><div class="lbl">Depoda Bekleyen Sayısı</div><div class="val" id="homeInsideCount">0</div></div>
+      <div class="kpi"><div class="lbl">Toplam Kayıt</div><div class="val" id="homeTotalCount">0</div></div>
+    </div>
+    <div class="report-grid">
+      <div class="panel">
+        <h3>Nev'ine Göre Dağılım</h3>
+        <div class="table-wrap" style="margin-top:8px;">
+          <table>
+            <thead><tr><th>Nevi</th><th>Gelecek</th><th>Depoda</th><th>Gidecek (Emir)</th><th>Çıkan</th></tr></thead>
+            <tbody id="homeNeviBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Firmaya Göre Dağılım</h3>
+        <div class="table-wrap" style="margin-top:8px;">
+          <table>
+            <thead><tr><th>Firma</th><th>Gelecek</th><th>Depoda</th><th>Gidecek (Emir)</th><th>Çıkan</th></tr></thead>
+            <tbody id="homeFirmaBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- İŞ EMİRLERİ -->
+  <section id="viewIsEmirleri" style="display:none;">
+    <div class="toolbar">
+      <div>
+        <label style="font-size:12px;color:var(--muted);">İŞ EMRİ TÜRÜ</label>
+        <select id="woType" onchange="renderWorkOrdersView()">
+          <option value="GELECEK">GELECEK</option>
+          <option value="GİDECEK">GİDECEK</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:flex-end;gap:8px;">
+        <button id="btnNewWorkOrder" class="primary" onclick="openWorkOrderModal()">+ Yeni İş Emri</button>
+      </div>
+    </div>
+
+<!-- YENİ EKLENEN: GÜVENLİK TARAFINDAN KAYDEDİLEN ARAÇLAR -->
+    <div id="woSecurityPanel" class="panel" style="margin-bottom:12px;border-color:#bfdbfe;background:#eff6ff;">
+      <h3 style="margin-top:0;color:#1e3a8a;">Giriş Yapan Araçlar Listesi (Güvenlik Kayıtları)</h3>
+      <div class="hint" style="margin-bottom:8px;">Güvenlik kapı girişi olarak kaydedilen ve henüz firma/işlem girişi tamamlanmamış araçlar burada listelenir.</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tarih</th><th>Saat</th><th>Araç Plaka</th><th>Dorse Plaka</th>
+              <th>Nevi</th><th>Çeşit</th><th>No</th><th>Mühür</th>
+              <th>Fotoğraflar</th><th>Kaydeden</th><th>İşlemler</th>
+            </tr>
+          </thead>
+          <tbody id="woSecurityBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="woIncomingPanel" class="panel">
+      <h3>GELECEK İş Emirleri (Zorunlu Alan ve Fotoğraf Gerektirmez)</h3>
+      <div class="table-wrap" style="margin-top:8px;">
+        <table>
+          <thead><tr><th>Tarih</th><th>Saat</th><th>Firma</th><th>Araç</th><th>Dorse</th><th>Nevi</th><th>Çeşit</th><th>No</th><th>İşlem</th><th>Açıklama</th><th>İşlemler</th></tr></thead>
+          <tbody id="woIncomingBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="woOutgoingPanel" class="panel" style="display:none;">
+      <h3>GİDECEK Ürünler — İş Emri Girilmiş Olanlar</h3>
+      <div class="table-wrap" style="margin-top:8px;">
+        <table>
+          <thead><tr><th>Giriş Tarihi</th><th>Firma</th><th>Gelen Araç</th><th>Nevi</th><th>Çeşit</th><th>No</th><th>Mühür</th><th>Bekleme</th><th>İşlemler</th></tr></thead>
+          <tbody id="woOutgoingAssignedBody"></tbody>
+        </table>
+      </div>
+
+      <h3 style="margin-top:16px;">Gidecek İş Emri Girilmemiş Bekleyen Ürünler (Seçim Havuzu)</h3>
+      <div class="table-wrap" style="margin-top:8px;">
+        <table>
+          <thead><tr><th>Giriş Tarihi</th><th>Firma</th><th>Gelen Araç</th><th>Nevi</th><th>Çeşit</th><th>No</th><th>Mühür</th><th>Bekleme</th><th>İşlem</th></tr></thead>
+          <tbody id="woOutgoingPoolBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- KAYITLAR -->
+  <section id="viewKayitlar" style="display:none;">
+    <div class="kpis">
+      <div class="kpi"><div class="lbl">Toplam Kayıt</div><div class="val" id="kpiTotal">0</div></div>
+      <div class="kpi"><div class="lbl">Depoda Bekleyen</div><div class="val" id="kpiInside">0</div></div>
+      <div class="kpi"><div class="lbl">Çıkış Tamamlanan</div><div class="val" id="kpiExited">0</div></div>
+      <div class="kpi"><div class="lbl">Ort. Bekleme (Tam Gün)</div><div class="val" id="kpiAvgStay">0 gün</div></div>
+    </div>
+
+    <div class="toolbar">
+      <input id="qSearch" placeholder="Firma, Plaka, No, Mühür..." oninput="renderAll()" />
+      <select id="fStatus" onchange="renderAll()">
+        <option value="">Durum: Tümü</option>
+        <option value="DEPODA">Depoda Bekleyen</option>
+        <option value="CIKTI">Çıkış Yaptı</option>
+      </select>
+      <select id="fNevi" onchange="renderAll()">
+        <option value="">Nevi: Tümü</option>
+        <option value="MERMER">MERMER</option>
+        <option value="KONTEYNER">KONTEYNER</option>
+        <option value="TANK">TANK</option>
+        <option value="DOLUM İÇİN GELEN ÜRÜN">DOLUM İÇİN GELEN ÜRÜN</option>
+      </select>
+      <select id="fFirma" onchange="renderAll()"><option value="">Firma: Tümü</option></select>
+      <button id="btnNewEntry" class="primary" onclick="openEntryModal()">+ Yeni Giriş</button>
+      <button id="btnNewExit" class="warn" onclick="openExitModal()">Çıkış Yap</button>
+    </div>
+
+    <div id="recordsOutgoingOrdersPanel" class="panel" style="margin-bottom:12px;border-color:#fde68a;background:#fffbeb;">
+      <h3 style="margin-top:0;">Çıkış Yapılacak İş Emri Girilmiş Kayıtlar</h3>
+      <div class="table-wrap" style="margin-top:8px;">
+        <table>
+          <thead>
+            <tr>
+              <th>İşlemler</th>
+              <th>Gelen Tarih</th><th>Saat</th><th>Firma</th><th>Gelen Araç</th><th>Nevi</th><th>Çeşit</th><th>No</th><th>Mühür</th><th>Bekleme Gün</th>
+            </tr>
+          </thead>
+          <tbody id="tblOutgoingOrdersBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel" style="padding:0;border:0;background:transparent;">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>İşlemler</th>
+              <th>Gelen Tarih</th><th>Saat</th><th>Firma</th><th>Gelen Araç</th><th>Dorse</th>
+              <th>Nevi</th><th>Çeşit</th><th>Mermer / Konteyner / Tank No</th><th>Mühür</th><th>İşlem</th>
+              <th class="price-col">İndirme Fiyat</th>
+              <th class="price-col">Yükleme Fiyat</th>
+              <th class="price-col">Günlük Bekleme</th>
+              <th class="price-col">Bekleme Tutar</th>
+              <th class="price-col">Genel Toplam</th>
+              <th>Giden Tarih</th><th>Saat</th><th>Giden Araç</th>
+              <th>Bekleme Gün</th><th>VCM</th><th>Foto</th><th>Son İşlemi Yapan</th>
+            </tr>
+          </thead>
+          <tbody id="tblBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="cards" id="cardList"></div>
+  </section>
+
+  <!-- RAPORLAR -->
+  <section id="viewRaporlar" style="display:none;">
+    <div class="toolbar">
+      <input id="rFrom" type="date" onchange="renderReports()" />
+      <input id="rTo" type="date" onchange="renderReports()" />
+      <select id="rFirma" onchange="renderReports()"><option value="">Bekleme Firma: Tümü</option></select>
+      <button class="ghost" onclick="setQuickRange(7)">Son 7 Gün</button>
+      <button class="ghost" onclick="setQuickRange(30)">Son 30 Gün</button>
+      <button class="ok" onclick="exportReportExcel()">Rapor Excel</button>
+      <button class="primary" onclick="window.print()">Yazdır / PDF</button>
+    </div>
+
+    <div class="panel" style="margin-bottom:12px;">
+      <h3>Firma Kırılımı (Firma Adına Tıklayarak Tüm İşlemleri ve Fatura Durumunu Görüntüleyin)</h3>
+      <div class="table-wrap" style="margin-top:8px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Firma</th><th>Toplam</th><th>Depoda</th><th>Çıkan</th><th>Ort. Gün</th>
+              <th class="price-col">İndirme</th><th class="price-col">Yükleme</th><th class="price-col">Bekleme</th>
+              <th class="price-col">Genel TRY</th><th class="price-col">Genel USD</th>
+            </tr>
+          </thead>
+          <tbody id="firmBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="firmDetailPanel" class="panel" style="display:none;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <h3 id="firmDetailTitle" style="margin:0;">Firma İşlem Raporu</h3>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <select id="firmInvoiceFilter" style="width:auto;" onchange="refreshActiveFirmReport()">
+            <option value="UNINVOICED" selected>Faturalanmadı (Boş)</option>
+            <option value="INVOICED">Faturalandı</option>
+            <option value="ALL">Tümü</option>
+          </select>
+          <button class="ghost" onclick="document.getElementById('firmDetailPanel').style.display='none'">Kapat</button>
+        </div>
+      </div>
+      <div class="table-wrap" style="margin-top:8px;">
+        <table>
+          <thead>
+            <tr>
+              <th>FATURALANDI</th><th>FATURA TARİHİ</th>
+              <th>Giriş</th><th>Çıkış</th><th>Nevi</th><th>No</th><th>İşlem</th>
+              <th>İndirme Fiyat</th><th>Yükleme Fiyat</th><th>Günlük Bekleme</th><th>Durum</th>
+            </tr>
+          </thead>
+          <tbody id="firmDetailBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="report-grid">
+      <div class="panel">
+        <h3>Firma Seçimli Çıkış Bekleme Günleri</h3>
+        <div id="staySummary" style="font-size:13px;color:var(--muted);margin-bottom:8px;"></div>
+        <div class="table-wrap" style="max-height:320px;">
+          <table><thead><tr><th>Firma</th><th>Giriş</th><th>Çıkış</th><th>Bekleme Gün</th><th>Bekleme Tutar</th><th>İşlemi Yapan</th></tr></thead><tbody id="stayBody"></tbody></table>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Kullanıcı İşlem Özeti</h3>
+        <div class="table-wrap" style="max-height:320px;">
+          <table><thead><tr><th>Kullanıcı (Tel)</th><th>Rol</th><th>İşlem</th><th>Çıkış</th><th>Son İşlem</th></tr></thead><tbody id="actorBody"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DENETİM -->
+  <section id="viewDenetim" style="display:none;">
+    <div class="panel">
+      <h3>Denetim Kayıtları (Giriş/Çıkış Oturumları & Değişiklik Kayıtları)</h3>
+      <div class="table-wrap" style="margin-top:10px;">
+        <table><thead><tr><th>Tarih / Saat</th><th>Kullanıcı</th><th>Rol</th><th>İşlem</th><th>Kayıt</th><th>Değişiklikler</th></tr></thead><tbody id="auditBody"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- PERSONEL -->
+  <section id="viewPersonel" style="display:none;">
+    <div class="panel">
+      <h3>Personel Onay, Rol (Operatör / Güvenlik / Yönetici), Bilgi Düzenleme, Yetki ve Şifre Talepleri</h3>
+      <div class="hint">Yönetici rolüne sahip kişilere tüm yetkiler otomatik tanımlanır. Güvenlik rolü yalnızca ARAÇ GİRİŞ KAYDI ekranını görür.</div>
+      <div class="table-wrap" style="margin-top:10px;">
+        <table>
+          <thead><tr><th>Ad Soyad</th><th>Telefon</th><th>Rol</th><th>Durum</th><th>Şifre Talebi</th><th>Yetkiler</th><th>İşlemler</th></tr></thead>
+          <tbody id="staffBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="fab-group no-print">
+  <button id="fabExit" class="fab warn" onclick="openExitModal()">Çıkış Yap</button>
+  <button id="fabEntry" class="fab primary" onclick="openEntryModal()">+ Yeni Giriş</button>
+</div>
+
+<!-- GELECEK İŞ EMRİ MODAL -->
+<div id="woModal" class="modal-bg">
+  <div class="modal" style="max-width:780px;">
+    <h3 style="margin-top:0;">Yeni GELECEK İş Emri</h3>
+    <form id="woForm" onsubmit="saveWorkOrder(event)">
+      <div class="grid-2">
+        <div><label>Tarih</label><input id="wo_TARIH" type="date" /></div>
+        <div><label>Saat</label><input id="wo_SAAT" type="time" /></div>
+        <div class="suggest-wrap"><label>Firma</label><input id="wo_FIRMA" data-suggest-field="FIRMA" autocomplete="off" /><div class="suggest-menu"></div></div>
+        <div class="suggest-wrap"><label>Araç Plaka</label><input id="wo_ARAC" data-suggest-field="GELEN_ARAC" autocomplete="off" /><div class="suggest-menu"></div></div>
+        <div class="suggest-wrap"><label>Dorse Plaka</label><input id="wo_DORSE" data-suggest-field="GELEN_DORSE" autocomplete="off" /><div class="suggest-menu"></div></div>
+        <div>
+          <label>Nevi</label>
+          <select id="wo_NEVI" onchange="syncWorkOrderCesitOptions()">
+            <option value="">Seçiniz</option>
+            <option value="MERMER">MERMER</option>
+            <option value="KONTEYNER">KONTEYNER</option>
+            <option value="TANK">TANK</option>
+            <option value="DOLUM İÇİN GELEN ÜRÜN">DOLUM İÇİN GELEN ÜRÜN</option>
+          </select>
+        </div>
+        <div id="woCesitWrap">
+          <label>Çeşit</label>
+          <select id="wo_CESIT">
+            <option value="">Önce Nevi Seçiniz</option>
+          </select>
+        </div>
+        <div class="suggest-wrap"><label>No</label><input id="wo_NO" data-suggest-field="KONTEYNER" autocomplete="off" /><div class="suggest-menu"></div></div>
+        <div>
+          <label>İşlem</label>
+          <select id="wo_ISLEM">
+            <option value="İNDİRME">İNDİRME</option>
+            <option value="BİNDİRME">BİNDİRME</option>
+            <option value="KONTEYNER DOLUM">KONTEYNER DOLUM</option>
+            <option value="KONTEYNER BOŞALTMA">KONTEYNER BOŞALTMA</option>
+          </select>
+        </div>
+        <div><label>Açıklama</label><input id="wo_ACIKLAMA" /></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+        <button type="button" class="ghost" onclick="closeModal('woModal')">İptal</button>
+        <button type="submit" class="ok">İş Emrini Kaydet</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- GELEN / ÇOKLU ÜRÜN / YÖNETİCİ TAM DÜZENLEME MODAL -->
+<div id="entryModal" class="modal-bg">
+  <div class="modal">
+    <h3 id="entryTitle" style="margin-top:0;">Yeni Giriş (Çoklu Ürün Destekli)</h3>
+    <form id="entryForm" onsubmit="saveEntry(event)">
+      <input type="hidden" id="entryUid" />
+      <div class="sec-title">Araç & Firma Bilgileri (Aynı Plakaya Birden Fazla Ürün Eklenebilir)</div>
+      <div class="grid-2">
+        <div><label>Gelen Tarih *</label><input id="e_GELEN_TARIH" type="date" required oninput="updateEntryTotalPreview()" /></div>
+        <div><label>Gelen Saat *</label><input id="e_SAAT" type="time" required oninput="updateEntryTotalPreview()" /></div>
+        <div class="suggest-wrap"><label>Firma *</label><input id="e_FIRMA" data-suggest-field="FIRMA" autocomplete="off" required /><div class="suggest-menu"></div></div>
+        <div class="suggest-wrap"><label>Gelen Araç Plaka *</label><input id="e_GELEN_ARAC" data-suggest-field="GELEN_ARAC" autocomplete="off" required /><div class="suggest-menu"></div></div>
+        <div class="suggest-wrap"><label>Gelen Dorse Plaka</label><input id="e_GELEN_DORSE" data-suggest-field="GELEN_DORSE" autocomplete="off" /><div class="suggest-menu"></div></div>
+      </div>
+
+      <div class="sec-title">
+        <span>Ürünler ve Her Ürün İçin Ayrı Fotoğraflar</span>
+        <button id="btnAddEntryItem" type="button" class="primary" onclick="addEntryItemRow()">+ Ürün Ekle</button>
+      </div>
+      <div id="entryItemsContainer"></div>
+
+      <div id="adminExitSection" style="display:none;">
+        <div class="sec-title">Çıkış, Fatura, Yükleme Fiyatı & VCM Bilgileri (Yönetici Tam Düzenleme)</div>
+        <div class="grid-2">
+          <div><label>Giden Tarih</label><input id="e_GIDEN_TARIH" type="date" oninput="updateEntryTotalPreview()" /></div>
+          <div><label>Giden Saat</label><input id="e_SAAT1" type="time" oninput="updateEntryTotalPreview()" /></div>
+          <div class="suggest-wrap"><label>Giden Araç Plaka</label><input id="e_GIDEN_ARAC" data-suggest-field="GIDEN_ARAC" autocomplete="off" /><div class="suggest-menu"></div></div>
+          <div class="suggest-wrap"><label>Giden Dorse Plaka</label><input id="e_GIDEN_DORSE" data-suggest-field="GIDEN_DORSE" autocomplete="off" /><div class="suggest-menu"></div></div>
+          <div><label>Fatura Tarihi</label><input id="e_FATURA_TARIHI" type="date" /></div>
+          <div class="price-row">
+            <label>Yükleme Fiyatı (Çıkış)</label>
+            <div style="display:flex;gap:6px;">
+              <input id="e_YUKLEME_FIYAT" type="number" step="0.01" min="0" oninput="updateEntryTotalPreview()" />
+              <select id="e_YUKLEME_DOVIZ" style="width:92px;" onchange="updateEntryTotalPreview()"><option value="TRY">₺ TRY</option><option value="USD">$ USD</option></select>
+            </div>
+          </div>
+          <div><label>VCM Durumu</label><select id="e_VCM"><option value="HAYIR">HAYIR</option><option value="EVET">EVET</option><option value="BİLMİYORUM">BİLMİYORUM</option></select></div>
+          <div class="suggest-wrap"><label>VCM Kantar</label><input id="e_VCM_KANTAR" data-suggest-field="VCM_KANTAR" autocomplete="off" /><div class="suggest-menu"></div></div>
+          <div class="suggest-wrap"><label>VCM Firma</label><input id="e_VCM_FIRMA" data-suggest-field="VCM_FIRMA" autocomplete="off" /><div class="suggest-menu"></div></div>
+        </div>
+      </div>
+
+      <div id="entryTotalPreview" class="total-box price-row">Genel Toplam Önizleme: 0.00 ₺</div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+        <button type="button" class="ghost" onclick="closeModal('entryModal')">İptal</button>
+        <button type="submit" class="ok">Kaydet</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ÇIKIŞ YAP MODAL -->
+<div id="exitModal" class="modal-bg">
+  <div class="modal">
+    <h3 style="margin-top:0;">Çıkış Yap (Bekleyen No Seçimli)</h3>
+    <form id="exitForm" onsubmit="saveExit(event)">
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div>
+          <label>Nevi Filtresi</label>
+          <select id="exitNeviFilter" onchange="renderExitCandidateList()">
+            <option value="">Tümü (Mermer / Konteyner / Tank / Dolum)</option>
+            <option value="MERMER">MERMER</option>
+            <option value="KONTEYNER">KONTEYNER</option>
+            <option value="TANK">TANK</option>
+            <option value="DOLUM İÇİN GELEN ÜRÜN">DOLUM İÇİN GELEN ÜRÜN</option>
+          </select>
+        </div>
+        <div style="display:flex;align-items:flex-end;gap:8px;">
+          <button type="button" class="ghost" onclick="toggleAllExitCandidates(true)">Tümünü Seç</button>
+          <button type="button" class="ghost" onclick="toggleAllExitCandidates(false)">Seçimi Temizle</button>
+        </div>
+      </div>
+      <div id="exitCandidateList" class="exit-list"></div>
+
+      <div class="grid-2">
+        <div><label>Giden Tarih *</label><input id="x_GIDEN_TARIH" type="date" required oninput="updateExitTotalPreview()" /></div>
+        <div><label>Giden Saat *</label><input id="x_SAAT1" type="time" required oninput="updateExitTotalPreview()" /></div>
+        <div class="suggest-wrap"><label>Giden Araç Plaka *</label><input id="x_GIDEN_ARAC" data-suggest-field="GIDEN_ARAC" autocomplete="off" required /><div class="suggest-menu"></div></div>
+        <div class="suggest-wrap"><label>Giden Dorse Plaka</label><input id="x_GIDEN_DORSE" data-suggest-field="GIDEN_DORSE" autocomplete="off" /><div class="suggest-menu"></div></div>
+        <div class="price-row">
+          <label>Varsayılan Yükleme Fiyatı (Çıkış)</label>
+          <div style="display:flex;gap:6px;">
+            <input id="x_YUKLEME_FIYAT" type="number" step="0.01" min="0" oninput="updateExitTotalPreview()" />
+            <select id="x_YUKLEME_DOVIZ" style="width:92px;" onchange="updateExitTotalPreview()"><option value="TRY">₺ TRY</option><option value="USD">$ USD</option></select>
+          </div>
+        </div>
+        <div><label>VCM Durumu *</label><select id="x_VCM" required onchange="syncVcmFields()"><option value="HAYIR">HAYIR</option><option value="EVET">EVET</option><option value="BİLMİYORUM">BİLMİYORUM</option></select></div>
+        <div id="vcmExtra" class="suggest-wrap" style="display:none;"><label>VCM Kantar *</label><input id="x_VCM_KANTAR" data-suggest-field="VCM_KANTAR" autocomplete="off" /><div class="suggest-menu"></div></div>
+        <div id="vcmFirmaWrap" class="suggest-wrap" style="display:none;"><label>VCM Firma *</label><input id="x_VCM_FIRMA" data-suggest-field="VCM_FIRMA" autocomplete="off" /><div class="suggest-menu"></div></div>
+      </div>
+
+      <div class="sec-title">Seçili Her Ürün İçin Konteyner/Mühür & Ayrı Çıkış Fotoğrafları</div>
+      <div id="exitPhotosContainer"></div>
+
+      <div id="exitTotalPreview" class="total-box price-row">Genel Toplam Önizleme: 0.00 ₺</div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+        <button type="button" class="ghost" onclick="closeModal('exitModal')">İptal</button>
+        <button type="submit" class="warn">Seçili Ürünlerin Çıkışını Tamamla</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="photoModal" class="modal-bg" onclick="closeModal('photoModal')">
+  <div class="modal" style="max-width:780px;" onclick="event.stopPropagation()">
+    <h3 style="margin-top:0;">Kayıt Fotoğrafları</h3>
+    <div id="photoGallery" class="photo-grid"></div>
+    <div style="text-align:right;margin-top:12px;"><button class="ghost" onclick="closeModal('photoModal')">Kapat</button></div>
+  </div>
+</div>
+
+<div id="historyModal" class="modal-bg" onclick="closeModal('historyModal')">
+  <div class="modal" style="max-width:860px;" onclick="event.stopPropagation()">
+    <h3 style="margin-top:0;">Kayıt Değişiklik Geçmişi</h3>
+    <div class="table-wrap"><table><thead><tr><th>Tarih / Saat</th><th>Kullanıcı</th><th>İşlem</th><th>Değişiklikler</th></tr></thead><tbody id="recHistoryBody"></tbody></table></div>
+    <div style="text-align:right;margin-top:12px;"><button class="ghost" onclick="closeModal('historyModal')">Kapat</button></div>
+  </div>
+</div>
+
+<script>
+function showSyncErrorBanner(msg) {
+  const b = document.getElementById('errBanner');
+  const t = document.getElementById('errBannerText');
+  if (b && t) {
+    b.style.display = 'flex';
+    t.textContent = msg;
+  }
+}
+
+window.addEventListener('error', (e) => {
+  showSyncErrorBanner('Sayfa Hatası: ' + (e.message || 'Bilinmeyen hata'));
+});
+
+const SUPABASE_URL = 'https://bardqlpxdjinaflwmroi.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_opSTnXDaIAmE7FXXqlyvdA_MSZcav8X';
+const SUPABASE_BUCKET = 'depo-fotolar';
+const useSupabase = Boolean(window.supabase && SUPABASE_URL.startsWith('https://') && SUPABASE_ANON_KEY);
+const sb = useSupabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+const STORAGE_KEY = 'depo_takip_v9';
+const WO_KEY = 'depo_work_orders_v1';
+const AUDIT_KEY = 'depo_audit_v1';
+const STAFF_KEY = 'depo_staff_v1';
+const PRICE_KEY = 'depo_fiyat_v2';
+const SESSION_KEY = 'depo_session_v1';
+const PENDING_SYNC_KEY = 'depo_pending_sync_uids_v1';
+
+const ADMIN_PERMS = { entry:true, exit:true, photo:true, export:true };
+const DEFAULT_PERMS = { entry:true, exit:true, photo:true, export:false };
+const SECURITY_PERMS = { entry:true, exit:false, photo:true, export:false };
+const ISLEM_OPTIONS = ['İNDİRME', 'BİNDİRME', 'KONTEYNER DOLUM', 'KONTEYNER BOŞALTMA'];
+
+const FIELD_LABELS = {
+  GELEN_TARIH:'Gelen Tarih', SAAT:'Gelen Saat', FIRMA:'Firma', GELEN_ARAC:'Gelen Araç',
+  GELEN_DORSE:'Gelen Dorse', NEVI:'Nevi', CESIT:'Çeşit', KONTEYNER:'No',
+  MUHUR:'Mühür', ISLEM:'İşlem', FATURALANDI:'Faturalandı', FATURA_TARIHI:'Fatura Tarihi',
+  INDIRME_FIYAT:'İndirme Fiyatı', INDIRME_DOVIZ:'İndirme Döviz',
+  YUKLEME_FIYAT:'Yükleme Fiyatı', YUKLEME_DOVIZ:'Yükleme Döviz',
+  BEKLEME_GUN_FIYAT:'Günlük Bekleme Fiyatı', BEKLEME_DOVIZ:'Bekleme Döviz',
+  GIDEN_TARIH:'Giden Tarih', SAAT1:'Giden Saat', GIDEN_ARAC:'Giden Araç', GIDEN_DORSE:'Giden Dorse',
+  VCM:'VCM', VCM_KANTAR:'VCM Kantar', VCM_FIRMA:'VCM Firma', ACIKLAMA1:'Açıklama 1', ACIKLAMA2:'Açıklama 2'
+};
+
+const makeUid = () => 'rec_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+const normPhone = (p) => String(p || '').replace(/\D+/g, '');
+const hashPass = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); };
+const todayStr = () => new Date().toISOString().slice(0, 10);
+
+function noLabelForNevi(nevi) {
+  if (nevi === 'MERMER') return 'Mermer No';
+  if (nevi === 'TANK') return 'Tank No';
+  return 'Konteyner No';
+}
+
+const SEED_DATA = [
+  { _uid:'seed_1', BATCH_ID:'batch_seed_1', FATURALANDI:false, FATURA_TARIHI:'', GELEN_TARIH:'2026-12-16', SAAT:'08:00', FIRMA:'ÜNAL ARKADAŞ', GELEN_ARAC:'16 SL 540', GELEN_DORSE:'-', NEVI:'MERMER', CESIT:'-', KONTEYNER:'MRM-001', MUHUR:'-', ISLEM:'İNDİRME', INDIRME_FIYAT:1500, INDIRME_DOVIZ:'TRY', YUKLEME_FIYAT:0, YUKLEME_DOVIZ:'TRY', BEKLEME_GUN_FIYAT:500, BEKLEME_DOVIZ:'TRY', GIDEN_TARIH:'', SAAT1:'', GIDEN_ARAC:'', GIDEN_DORSE:'', VCM:'HAYIR', VCM_KANTAR:'', VCM_FIRMA:'', ACIKLAMA1:'-', ACIKLAMA2:'-', FOTOS:{}, ACTOR:'Yönetici', ROLE:'ADMIN', UPDATED_AT:Date.now() }
+];
+const DEFAULT_PRICES = {
+  'İNDİRME':{ indir:1500, yukle:0, bekleme:500, doviz:'TRY' },
+  'BİNDİRME':{ indir:0, yukle:1500, bekleme:500, doviz:'TRY' },
+  'KONTEYNER DOLUM':{ indir:250, yukle:250, bekleme:50, doviz:'USD' },
+  'KONTEYNER BOŞALTMA':{ indir:200, yukle:200, bekleme:40, doviz:'USD' }
+};
+
+function loadJson(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; } catch { return fallback; } }
+
+let records = loadJson(STORAGE_KEY, SEED_DATA);
+if (!Array.isArray(records) || !records.length) records = [...SEED_DATA];
+records = records.map(r => ({
+  ...r,
+  _uid: r._uid || makeUid(),
+  BATCH_ID: r.BATCH_ID || r._uid,
+  FATURALANDI: Boolean(r.FATURALANDI),
+  FATURA_TARIHI: r.FATURA_TARIHI || '',
+  INDIRME_FIYAT: Number(r.INDIRME_FIYAT ?? r.FIYAT ?? 0),
+  INDIRME_DOVIZ: r.INDIRME_DOVIZ || r.DOVIZ || 'TRY',
+  YUKLEME_FIYAT: Number(r.YUKLEME_FIYAT ?? 0),
+  YUKLEME_DOVIZ: r.YUKLEME_DOVIZ || r.DOVIZ || 'TRY',
+  BEKLEME_GUN_FIYAT: Number(r.BEKLEME_GUN_FIYAT ?? 0),
+  BEKLEME_DOVIZ: r.BEKLEME_DOVIZ || r.DOVIZ || 'TRY'
+}));
+let workOrders = loadJson(WO_KEY, []);
+let auditLogs = loadJson(AUDIT_KEY, []);
+let staffList = loadJson(STAFF_KEY, []);
+let prices = loadJson(PRICE_KEY, DEFAULT_PRICES);
+let session = loadJson(SESSION_KEY, null);
+let pendingSyncUids = new Set(loadJson(PENDING_SYNC_KEY, []));
+let syncEpoch = 0;
+let syncMergeQueue = Promise.resolve();
+let isFlushingPending = false;
+let lastFailedPhone = '';
+let activeTabName = 'anasayfa';
+let activeFirmReportName = '';
+let selectedOutgoingOrderIds = new Set(loadJson('depo_wo_out_ids', []));
+let securityPhotosDraft = {};
+
+let entryItemsDraft = [];
+let exitSelectedUids = new Set();
+let exitPhotosDraft = {};
+let exitExtraFieldsDraft = {};
+
+function savePendingSyncUids() {
+  localStorage.setItem(PENDING_SYNC_KEY, JSON.stringify([...pendingSyncUids]));
+}
+
+function enqueueSyncMerge(fn) {
+  syncMergeQueue = syncMergeQueue.then(fn, fn);
+  return syncMergeQueue;
+}
+
+function mergeRecordsSafe(remoteRows, epochAtStart) {
+  return enqueueSyncMerge(() => {
+    if (epochAtStart !== syncEpoch) return;
+    const byUid = new Map(records.map(r => [r._uid, r]));
+
+    remoteRows.forEach(row => {
+      const mapped = fromDbRecord(row);
+      if (pendingSyncUids.has(mapped._uid)) return;
+      const local = byUid.get(mapped._uid);
+      if (!local || Number(mapped.UPDATED_AT || 0) >= Number(local.UPDATED_AT || 0)) {
+        byUid.set(mapped._uid, mapped);
+      }
+    });
+
+    records = [...byUid.values()].sort((a, b) => Number(b.UPDATED_AT || 0) - Number(a.UPDATED_AT || 0));
+    saveAll();
+  });
+}
+
+function updateSyncBadge(text, live) {
+  const b = document.getElementById('syncBadge');
+  if (!b) return;
+  b.textContent = text;
+  b.classList.toggle('live', live);
+  b.classList.toggle('local', !live);
+}
+
+const toDbRecord = (r) => ({
+  uid: r._uid, faturalandi: Boolean(r.FATURALANDI), fatura_tarihi: r.FATURA_TARIHI || '',
+  gelen_tarih: r.GELEN_TARIH, saat: r.SAAT, firma: r.FIRMA,
+  gelen_arac: r.GELEN_ARAC, gelen_dorse: r.GELEN_DORSE || '-', nevi: r.NEVI,
+  cesit: r.CESIT || '-', konteyner: r.KONTEYNER || '-', muhur: r.MUHUR || '-',
+  islem: r.ISLEM, indirme_fiyat: Number(r.INDIRME_FIYAT || 0),
+  indirme_doviz: r.INDIRME_DOVIZ || 'TRY', yukleme_fiyat: Number(r.YUKLEME_FIYAT || 0),
+  yukleme_doviz: r.YUKLEME_DOVIZ || 'TRY', bekleme_gun_fiyat: Number(r.BEKLEME_GUN_FIYAT || 0),
+  bekleme_doviz: r.BEKLEME_DOVIZ || 'TRY', giden_tarih: r.GIDEN_TARIH || '',
+  saat1: r.SAAT1 || '', giden_arac: r.GIDEN_ARAC || '', giden_dorse: r.GIDEN_DORSE || '',
+  vcm: r.VCM || 'HAYIR', vcm_kantar: r.VCM_KANTAR || '', vcm_firma: r.VCM_FIRMA || '',
+  aciklama1: r.ACIKLAMA1 || '-', aciklama2: r.ACIKLAMA2 || '-',
+  fotos: r.FOTOS || {}, actor: r.ACTOR || '', role: r.ROLE || 'OPERATOR',
+  updated_at: Number(r.UPDATED_AT || Date.now())
+});
+const fromDbRecord = (row) => ({
+  _uid: row.uid, BATCH_ID: row.uid,
+  FATURALANDI: Boolean(row.faturalandi), FATURA_TARIHI: row.fatura_tarihi || '',
+  GELEN_TARIH: row.gelen_tarih, SAAT: row.saat, FIRMA: row.firma,
+  GELEN_ARAC: row.gelen_arac, GELEN_DORSE: row.gelen_dorse, NEVI: row.nevi,
+  CESIT: row.cesit, KONTEYNER: row.konteyner, MUHUR: row.muhur, ISLEM: row.islem,
+  INDIRME_FIYAT: Number(row.indirme_fiyat || 0), INDIRME_DOVIZ: row.indirme_doviz || 'TRY',
+  YUKLEME_FIYAT: Number(row.yukleme_fiyat || 0), YUKLEME_DOVIZ: row.yukleme_doviz || 'TRY',
+  BEKLEME_GUN_FIYAT: Number(row.bekleme_gun_fiyat || 0), BEKLEME_DOVIZ: row.bekleme_doviz || 'TRY',
+  GIDEN_TARIH: row.giden_tarih || '', SAAT1: row.saat1 || '', GIDEN_ARAC: row.giden_arac || '',
+  GIDEN_DORSE: row.giden_dorse || '', VCM: row.vcm || 'HAYIR',
+  VCM_KANTAR: row.vcm_kantar || '', VCM_FIRMA: row.vcm_firma || '',
+  ACIKLAMA1: row.aciklama1 || '-', ACIKLAMA2: row.aciklama2 || '-',
+  FOTOS: row.fotos || {}, ACTOR: row.actor || '', ROLE: row.role || 'OPERATOR',
+  UPDATED_AT: Number(row.updated_at || Date.now())
+});
+const toDbAudit = (a) => ({ id:a.id, ts:a.ts, user_name:a.user, phone:a.phone, role:a.role, action:a.action, record_uid:a.recordUid, record_label:a.recordLabel, summary:a.summary });
+const fromDbAudit = (row) => ({ id:row.id, ts:row.ts, user:row.user_name, phone:row.phone, role:row.role, action:row.action, recordUid:row.record_uid, recordLabel:row.record_label, summary:row.summary });
+const permsForRole = (role, custom) => role === 'ADMIN' ? ADMIN_PERMS : (role === 'SECURITY' ? SECURITY_PERMS : (custom || DEFAULT_PERMS));
+const toDbStaff = (s) => ({ phone:s.phone, name:s.name, pass_hash:s.passHash, role:s.role||'OPERATOR', status:s.status||'PENDING', pending_reset_hash:s.pendingResetHash||'', perms:permsForRole(s.role, s.perms), created_at:s.createdAt||new Date().toISOString() });
+const fromDbStaff = (row) => ({ phone:row.phone, name:row.name, passHash:row.pass_hash, role:row.role||'OPERATOR', status:row.status||'PENDING', pendingResetHash:row.pending_reset_hash||'', perms:permsForRole(row.role, row.perms), createdAt:row.created_at });
+
+async function pushRecordRemote(rec) {
+  pendingSyncUids.add(rec._uid);
+  savePendingSyncUids();
+  if (!sb) return;
+  const { error } = await sb.from('depo_kayitlari').upsert(toDbRecord(rec), { onConflict:'uid' });
+  if (error) {
+    console.error('Kayıt sync hatası:', error.message);
+    showSyncErrorBanner(`Kayıt senkronize edilemedi (${rec._uid}): ${error.message}`);
+    return;
+  }
+  pendingSyncUids.delete(rec._uid);
+  savePendingSyncUids();
+}
+
+async function flushPendingRecordsRemote() {
+  if (!sb || isFlushingPending || !pendingSyncUids.size) return;
+  isFlushingPending = true;
+  try {
+    for (const uid of [...pendingSyncUids]) {
+      const rec = records.find(r => r._uid === uid);
+      if (!rec) {
+        pendingSyncUids.delete(uid);
+        continue;
+      }
+      const { error } = await sb.from('depo_kayitlari').upsert(toDbRecord(rec), { onConflict:'uid' });
+      if (error) {
+        console.error('Kuyruk aktarım hatası:', error.message);
+        showSyncErrorBanner(`Kuyruk aktarım hatası (${uid}): ${error.message}`);
+        break;
+      }
+      pendingSyncUids.delete(uid);
+    }
+    savePendingSyncUids();
+    if (!pendingSyncUids.size) {
+      const b = document.getElementById('errBanner');
+      if (b) b.style.display = 'none';
+    }
+  } finally {
+    isFlushingPending = false;
+  }
+}
+
+async function deleteRecordRemote(uid) {
+  pendingSyncUids.delete(uid);
+  savePendingSyncUids();
+  if (!sb) return;
+  const { error } = await sb.from('depo_kayitlari').delete().eq('uid', uid);
+  if (error) {
+    console.error('Silme sync hatası:', error.message);
+    showSyncErrorBanner(`Silme senkronize edilemedi (${uid}): ${error.message}`);
+  }
+}
+
+async function pushAuditRemote(aud) {
+  if (!sb) return;
+  const { error } = await sb.from('denetim_kayitlari').upsert(toDbAudit(aud), { onConflict:'id' });
+  if (error) {
+    console.error('Denetim sync hatası:', error.message);
+    showSyncErrorBanner(`Denetim kaydı senkronize edilemedi: ${error.message}`);
+  }
+}
+
+async function pushStaffRemote(staff) {
+  if (!sb) return;
+  const { error } = await sb.from('personel').upsert(toDbStaff(staff), { onConflict:'phone' });
+  if (error) {
+    console.error('Personel sync hatası:', error.message);
+    showSyncErrorBanner(`Personel kaydı senkronize edilemedi: ${error.message}`);
+  }
+}
+
+async function initSupabaseSync() {
+  if (!sb) { updateSyncBadge('Yerel Mod', false); return; }
+  updateSyncBadge('Bağlanıyor...', false);
+  const epoch = ++syncEpoch;
+  const [rRes, aRes, sRes] = await Promise.all([
+    sb.from('depo_kayitlari').select('*').order('updated_at', { ascending:false }),
+    sb.from('denetim_kayitlari').select('*').order('ts', { ascending:false }).limit(200),
+    sb.from('personel').select('*')
+  ]);
+  if (rRes.error) showSyncErrorBanner(`Kayıtlar alınamadı: ${rRes.error.message}`);
+  else if (rRes.data) await mergeRecordsSafe(rRes.data, epoch);
+
+  if (!aRes.error && aRes.data) auditLogs = aRes.data.map(fromDbAudit);
+  if (!sRes.error && sRes.data) staffList = sRes.data.map(fromDbStaff);
+
+  await flushPendingRecordsRemote();
+  saveAll(); renderAll();
+  if (activeTabName === 'anasayfa') renderHome();
+  if (activeTabName === 'isemirleri') renderWorkOrdersView();
+  if (activeTabName === 'raporlar') renderReports();
+  if (activeTabName === 'denetim') renderAudit();
+  if (activeTabName === 'personel') renderStaff();
+
+  sb.channel('depo-canli-v1')
+    .on('postgres_changes', { event:'*', schema:'public', table:'depo_kayitlari' }, (payload) => {
+      enqueueSyncMerge(() => {
+        if (payload.eventType === 'DELETE') {
+          const deletedUid = payload.old?.uid;
+          if (deletedUid) {
+            records = records.filter(r => r._uid !== deletedUid);
+            pendingSyncUids.delete(deletedUid);
+            savePendingSyncUids();
+          }
+        } else if (payload.new) {
+          const mapped = fromDbRecord(payload.new);
+          if (pendingSyncUids.has(mapped._uid)) return;
+          const idx = records.findIndex(r => r._uid === mapped._uid);
+          if (idx >= 0) records[idx] = mapped; else records.unshift(mapped);
+        }
+        saveAll(); renderAll();
+        if (activeTabName === 'anasayfa') renderHome();
+        if (activeTabName === 'isemirleri') renderWorkOrdersView();
+        if (activeTabName === 'raporlar') renderReports();
+      });
+    })
+    .on('postgres_changes', { event:'INSERT', schema:'public', table:'denetim_kayitlari' }, (payload) => {
+      if (!payload.new) return;
+      const mapped = fromDbAudit(payload.new);
+      if (!auditLogs.some(a => a.id === mapped.id)) auditLogs.unshift(mapped);
+      saveAll();
+      if (activeTabName === 'denetim') renderAudit();
+    })
+    .on('postgres_changes', { event:'*', schema:'public', table:'personel' }, (payload) => {
+      if (payload.eventType === 'DELETE') staffList = staffList.filter(s => s.phone !== payload.old.phone);
+      else if (payload.new) {
+        const mapped = fromDbStaff(payload.new);
+        const idx = staffList.findIndex(s => s.phone === mapped.phone);
+        if (idx >= 0) staffList[idx] = mapped; else staffList.push(mapped);
+      }
+      saveAll();
+      if (activeTabName === 'personel') renderStaff();
+    })
+    .subscribe((status) => {
+      updateSyncBadge(status === 'SUBSCRIBED' ? 'Canlı (Supabase)' : 'Yerel / Yeniden Bağlanıyor', status === 'SUBSCRIBED');
+      if (status === 'SUBSCRIBED') flushPendingRecordsRemote();
+    });
+}
+
+window.addEventListener('online', () => {
+  flushPendingRecordsRemote();
+});
+
+function saveAll() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+  localStorage.setItem(WO_KEY, JSON.stringify(workOrders));
+  localStorage.setItem('depo_wo_out_ids', JSON.stringify([...selectedOutgoingOrderIds]));
+  localStorage.setItem(AUDIT_KEY, JSON.stringify(auditLogs));
+  localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
+  localStorage.setItem(PRICE_KEY, JSON.stringify(prices));
+  savePendingSyncUids();
+  if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  else localStorage.removeItem(SESSION_KEY);
+}
+function isLoggedIn() { return Boolean(session?.role); }
+function isAdmin() { return session?.role === 'ADMIN'; }
+function isSecurity() { return session?.role === 'SECURITY'; }
+function hasPerm(p) { return isAdmin() || Boolean(session?.perms?.[p]); }
+const sym = (d) => d === 'USD' ? '$' : '₺';
+const fmtMoney = (amt, d) => `${Number(amt || 0).toFixed(2)} ${sym(d)}`;
+
+function syncGateVisibility() {
+  const logged = isLoggedIn();
+  document.body.classList.toggle('locked', !logged);
+  document.body.classList.toggle('security-mode', logged && isSecurity());
+  document.getElementById('securityModal').classList.toggle('open', logged && isSecurity());
+  if (!logged) switchGatePane('login');
+}
+function switchGatePane(pane) { ['login','register','forgot'].forEach(p => { document.getElementById('gate' + p[0].toUpperCase() + p.slice(1) + 'Pane').style.display = p === pane ? 'grid' : 'none'; }); }
+function resetGateError() { lastFailedPhone = ''; const err = document.getElementById('gateError'); err.style.display='none'; err.textContent=''; const btn = document.getElementById('gateForgotBtn'); btn.style.display='none'; btn.disabled=true; }
+function openGateForgot() { document.getElementById('gateForgotPhone').value = lastFailedPhone; document.getElementById('gateForgotPass').value = ''; switchGatePane('forgot'); }
+
+function appendAudit(action, recordUid, recordLabel, oldObj, newObj, actorOverride = null) {
+  const changes = [];
+  if (oldObj && newObj) { Object.keys(FIELD_LABELS).forEach(k => { const ov = String(oldObj[k] ?? ''); const nv = String(newObj[k] ?? ''); if (ov !== nv) changes.push(`${FIELD_LABELS[k]}: "${ov || '-'}" → "${nv || '-'}"`); }); }
+  const act = actorOverride || session || { user:'Bilinmiyor', phone:'-', role:'OPERATOR' };
+  const entry = { id:'aud_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,5), ts:new Date().toISOString(), user:act.user, phone:act.phone, role:act.role, action, recordUid, recordLabel, summary:changes.length ? changes.join(' | ') : action };
+  auditLogs.unshift(entry);
+  pushAuditRemote(entry);
+  if (activeTabName === 'denetim') renderAudit();
+}
+
+function gateLoginStaff() {
+  const rawPhone = document.getElementById('gatePhone').value; const phone = normPhone(rawPhone); const pass = document.getElementById('gatePass').value;
+  const user = staffList.find(s => s.phone === phone);
+  if (!user) { const n = document.getElementById('gateRegNotice'); n.textContent = 'Bu telefon numarası kayıtlı değil. Personel kaydı oluşturun.'; n.style.display = 'block'; document.getElementById('gateRegPhone').value = rawPhone.trim(); switchGatePane('register'); return; }
+  if (user.status !== 'APPROVED') { const err = document.getElementById('gateError'); err.textContent = 'Hesabınız henüz yönetici tarafından onaylanmamış.'; err.style.display = 'block'; return; }
+  if (user.passHash !== hashPass(pass)) { lastFailedPhone = rawPhone.trim(); const err = document.getElementById('gateError'); err.textContent = 'Şifre hatalı. Yeni şifre talep etmek için Şifremi Unuttum butonunu kullanın.'; err.style.display = 'block'; const btn = document.getElementById('gateForgotBtn'); btn.style.display = 'inline-block'; btn.disabled = false; return; }
+  resetGateError();
+  const role = user.role === 'ADMIN' ? 'ADMIN' : (user.role === 'SECURITY' ? 'SECURITY' : 'OPERATOR');
+  const perms = permsForRole(role, user.perms);
+  session = { user:user.name, phone:user.phone, role, perms };
+  appendAudit('PROGRAMA GİRİŞ', 'session', `${user.name} (${user.phone})`, null, null, session);
+  saveAll(); syncGateVisibility(); applyRoleUI();
+  if (isSecurity()) openSecurityEntryModal();
+  else { renderHome(); renderAll(); }
+}
+function gateRegisterStaff() {
+  const name = document.getElementById('gateRegName').value.trim(); const phone = normPhone(document.getElementById('gateRegPhone').value); const pass = document.getElementById('gateRegPass').value;
+  if (!name || phone.length < 10 || pass.length < 4) { alert('Ad soyad, geçerli telefon ve en az 4 karakter şifre girin.'); return; }
+  if (staffList.some(s => s.phone === phone)) { alert('Bu telefon numarası zaten kayıtlı.'); return; }
+  const nextStaff = { name, phone, passHash:hashPass(pass), role:'OPERATOR', status:'PENDING', pendingResetHash:'', perms:{...DEFAULT_PERMS}, createdAt:new Date().toISOString() };
+  staffList.push(nextStaff); pushStaffRemote(nextStaff); saveAll();
+  alert('Kaydınız alındı. Yönetici onaylayıp rol tanımladıktan sonra giriş yapabilirsiniz.'); switchGatePane('login');
+}
+function gateRequestReset() {
+  const phone = normPhone(document.getElementById('gateForgotPhone').value); const newPass = document.getElementById('gateForgotPass').value;
+  const user = staffList.find(s => s.phone === phone);
+  if (!user) { alert('Bu telefon numarasıyla kayıtlı personel bulunamadı.'); return; }
+  if (newPass.length < 4) { alert('Yeni şifre en az 4 karakter olmalı.'); return; }
+  user.pendingResetHash = hashPass(newPass); pushStaffRemote(user); saveAll();
+  alert('Şifre sıfırlama talebiniz yönetici onayına gönderildi.'); switchGatePane('login');
+}
+function logoutUser() {
+  if (session) appendAudit('PROGRAMDAN ÇIKIŞ', 'session', `${session.user} (${session.phone})`, null, null, session);
+  session = null; saveAll(); document.getElementById('gatePass').value = ''; resetGateError(); syncGateVisibility();
+}
+
+/* Güvenlik Rolü: ARAÇ GİRİŞ KAYDI */
+function openSecurityEntryModal() {
+  document.getElementById('securityForm').reset();
+  securityPhotosDraft = {};
+  document.getElementById('sec_TARIH').value = todayStr();
+  document.getElementById('sec_SAAT').value = new Date().toTimeString().slice(0,5);
+  ['arac','dorse','urun'].forEach(slot => {
+    const img = document.getElementById(`sec_prev_${slot}`);
+    if (img) { img.src = ''; img.classList.remove('show'); }
+  });
+  syncSecurityNeviFields();
+  document.getElementById('securityModal').classList.add('open');
+}
+function syncSecurityNeviFields() {
+  const nevi = document.getElementById('sec_NEVI').value;
+  const sel = document.getElementById('sec_CESIT');
+  const opts = cesitOptionsFor(nevi);
+  if (!nevi) {
+    sel.innerHTML = '<option value="">Önce Nevi Seçiniz</option>';
+  } else if (opts.length) {
+    sel.innerHTML = '<option value="">Seçiniz</option>' + opts.map(o => `<option value="${o}">${o}</option>`).join('');
+  } else {
+    sel.innerHTML = '<option value="-">Standart (-)</option>';
+  }
+  const showNo = ['KONTEYNER', 'TANK', 'DOLUM İÇİN GELEN ÜRÜN'].includes(nevi);
+  document.getElementById('secContainerWrap').style.display = showNo ? '' : 'none';
+  document.getElementById('secMuhurWrap').style.display = showNo ? '' : 'none';
+  document.getElementById('secContainerLabel').textContent = `${noLabelForNevi(nevi)} (Opsiyonel)`;
+}
+function onSecurityPhotoSelected(ev, slot, mode) {
+  const file = ev.target.files?.[0];
+  if (!file) return;
+  processImageFile(file, `sec_${mode}_${slot}`, (url) => {
+    securityPhotosDraft[slot] = url;
+    const img = document.getElementById(`sec_prev_${slot}`);
+    if (img) { img.src = url; img.classList.add('show'); }
+  });
+}
+function saveSecurityEntry(ev) {
+  ev.preventDefault();
+  if (!securityPhotosDraft.arac || !securityPhotosDraft.dorse || !securityPhotosDraft.urun) {
+    alert('Araç fotoğrafı, dorse fotoğrafı ve ürün fotoğrafı mecburidir.');
+    return;
+  }
+  const nevi = document.getElementById('sec_NEVI').value;
+  const rec = {
+    _uid: makeUid(),
+    BATCH_ID: 'sec_' + Date.now().toString(36),
+    FATURALANDI: false,
+    FATURA_TARIHI: '',
+    GELEN_TARIH: document.getElementById('sec_TARIH').value,
+    SAAT: document.getElementById('sec_SAAT').value,
+    FIRMA: 'GÜVENLİK GİRİŞİ',
+    GELEN_ARAC: document.getElementById('sec_ARAC').value.trim(),
+    GELEN_DORSE: document.getElementById('sec_DORSE').value.trim(),
+    NEVI: nevi,
+    CESIT: document.getElementById('sec_CESIT').value || '-',
+    KONTEYNER: document.getElementById('sec_KONTEYNER').value.trim() || '-',
+    MUHUR: document.getElementById('sec_MUHUR').value.trim() || '-',
+    ISLEM: 'İNDİRME',
+    INDIRME_FIYAT: 0, INDIRME_DOVIZ: 'TRY',
+    YUKLEME_FIYAT: 0, YUKLEME_DOVIZ: 'TRY',
+    BEKLEME_GUN_FIYAT: 0, BEKLEME_DOVIZ: 'TRY',
+    GIDEN_TARIH: '', SAAT1: '', GIDEN_ARAC: '', GIDEN_DORSE: '',
+    VCM: 'HAYIR', VCM_KANTAR: '', VCM_FIRMA: '',
+    ACIKLAMA1: 'Güvenlik kapı girişi', ACIKLAMA2: '-',
+    FOTOS: {
+      arac: securityPhotosDraft.arac,
+      dorse: securityPhotosDraft.dorse,
+      gelen: securityPhotosDraft.urun
+    },
+    ACTOR: `${session.user} (${session.phone})`,
+    ROLE: 'SECURITY',
+    UPDATED_AT: Date.now()
+  };
+  records.unshift(rec);
+  appendAudit('GÜVENLİK ARAÇ GİRİŞİ', rec._uid, `${rec.GELEN_ARAC} / ${rec.NEVI}`, null, rec);
+  pushRecordRemote(rec);
+  saveAll();
+  alert('Araç giriş kaydı kaydedildi.');
+  openSecurityEntryModal();
+}
+
+/* Canlı Öneri */
+function getFieldSuggestions(field, query) {
+  const q = String(query || '').trim().toLowerCase();
+  const counts = new Map();
+  const sources = { FIRMA:['FIRMA','VCM_FIRMA'], GELEN_ARAC:['GELEN_ARAC','GIDEN_ARAC'], GIDEN_ARAC:['GIDEN_ARAC','GELEN_ARAC'], GELEN_DORSE:['GELEN_DORSE','GIDEN_DORSE'], GIDEN_DORSE:['GIDEN_DORSE','GELEN_DORSE'], VCM_FIRMA:['VCM_FIRMA','FIRMA'], VCM_KANTAR:['VCM_KANTAR'], KONTEYNER:['KONTEYNER'], MUHUR:['MUHUR'], ACIKLAMA1:['ACIKLAMA1'], ACIKLAMA2:['ACIKLAMA2'] };
+  const keys = sources[field] || [field];
+  records.forEach(r => keys.forEach(k => { const val = String(r[k] ?? '').trim(); if (!val || val === '-') return; counts.set(val, (counts.get(val) || 0) + (k === field ? 2 : 1)); }));
+  return [...counts.entries()].map(([val, count]) => ({ val, count })).filter(item => !q || item.val.toLowerCase().includes(q)).sort((a,b) => (q ? ((a.val.toLowerCase().startsWith(q)?0:1)-(b.val.toLowerCase().startsWith(q)?0:1)) : 0) || b.count - a.count || a.val.localeCompare(b.val, 'tr')).slice(0, 8);
+}
+function closeAllSuggestMenus(exceptWrap = null) { document.querySelectorAll('.suggest-wrap').forEach(wrap => { if (wrap !== exceptWrap) wrap.querySelector('.suggest-menu')?.classList.remove('open'); }); }
+function bindSuggestInput(input) {
+  if (!input || input.dataset.suggestBound) return;
+  input.dataset.suggestBound = '1';
+  input.addEventListener('focus', () => renderSuggestForInput(input));
+  input.addEventListener('input', () => renderSuggestForInput(input));
+  input.addEventListener('keydown', (e) => {
+    const menu = input.closest('.suggest-wrap')?.querySelector('.suggest-menu'); if (!menu?.classList.contains('open')) return;
+    const items = [...menu.querySelectorAll('.suggest-item')]; const cur = items.findIndex(el => el.classList.contains('active'));
+    if (e.key === 'ArrowDown') { e.preventDefault(); items.forEach(el=>el.classList.remove('active')); items[(cur+1)%items.length]?.classList.add('active'); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); items.forEach(el=>el.classList.remove('active')); items[(cur-1+items.length)%items.length]?.classList.add('active'); }
+    else if (e.key === 'Enter' && cur >= 0) { e.preventDefault(); input.value = items[cur].dataset.val; menu.classList.remove('open'); input.dispatchEvent(new Event('change',{bubbles:true})); }
+    else if (e.key === 'Escape') closeAllSuggestMenus();
+  });
+}
+function renderSuggestForInput(input) {
+  const wrap = input.closest('.suggest-wrap'); const menu = wrap?.querySelector('.suggest-menu'); const field = input.dataset.suggestField;
+  if (!wrap || !menu || !field) return;
+  const trimmed = input.value.trim(); const items = getFieldSuggestions(field, trimmed);
+  const exactMatch = trimmed && items.some(i => i.val.toLowerCase() === trimmed.toLowerCase());
+  const newHint = trimmed && !exactMatch ? `<div class="suggest-new">+ Yeni kayıt olarak eklenecek: "${trimmed.replace(/</g,'&lt;')}"</div>` : '';
+  if (!items.length && !newHint) { menu.classList.remove('open'); menu.innerHTML = ''; return; }
+  menu.innerHTML = items.map((item, idx) => `<button type="button" class="suggest-item ${idx===0&&trimmed?'active':''}" data-val="${item.val.replace(/"/g,'&quot;')}"><span>${item.val}</span><span class="suggest-meta">${item.count>0?Math.max(1,Math.floor(item.count/2))+' kayıt':'Öneri'}</span></button>`).join('') + newHint;
+  menu.querySelectorAll('.suggest-item').forEach(btn => { btn.addEventListener('mousedown', (e) => { e.preventDefault(); input.value = btn.dataset.val; menu.classList.remove('open'); input.dispatchEvent(new Event('change', { bubbles:true })); }); });
+  closeAllSuggestMenus(wrap); menu.classList.add('open');
+}
+document.querySelectorAll('input[data-suggest-field]').forEach(bindSuggestInput);
+document.addEventListener('click', (e) => { if (!e.target.closest('.suggest-wrap')) closeAllSuggestMenus(); });
+
+/* Hesaplamalar */
+function parseDt(d, t) { if (!d) return null; const dt = new Date(`${d}T${(t||'00:00').slice(0,5)}:00`); return isNaN(dt.getTime()) ? null : dt; }
+function calcStayDays(r) { const s = parseDt(r.GELEN_TARIH, r.SAAT); const e = parseDt(r.GIDEN_TARIH, r.SAAT1) || new Date(); if (!s) return 1; return Math.max(1, Math.ceil((e - s) / 86400000)); }
+function calcStayTotal(r) { return calcStayDays(r) * Number(r.BEKLEME_GUN_FIYAT || 0); }
+function sumByCurrency(items) { const totals = { TRY:0, USD:0 }; items.forEach(({ amt, d }) => { totals[d === 'USD' ? 'USD' : 'TRY'] += Number(amt || 0); }); return totals; }
+function formatTotalsText(totals) { const parts = []; if (totals.TRY > 0 || totals.USD === 0) parts.push(`${totals.TRY.toFixed(2)} ₺`); if (totals.USD > 0) parts.push(`${totals.USD.toFixed(2)} $`); return parts.join(' + '); }
+function calcGrandTotals(r) { const days = calcStayDays(r); const bekleme = days * Number(r.BEKLEME_GUN_FIYAT || 0); return sumByCurrency([{ amt: r.INDIRME_FIYAT, d: r.INDIRME_DOVIZ }, { amt: r.YUKLEME_FIYAT, d: r.YUKLEME_DOVIZ }, { amt: bekleme, d: r.BEKLEME_DOVIZ }]); }
+
+function playVcmAlert() {
+  document.getElementById('vcmAlert').style.display = 'flex';
+  document.getElementById('vcmAlertText').textContent = 'Dikkat! Çıkış kaydında VCM durumu BİLMİYORUM seçildi.';
+  try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); [880,660,880].forEach((freq,i)=>{ const osc=ctx.createOscillator(); const gain=ctx.createGain(); osc.frequency.value=freq; gain.gain.value=0.12; osc.connect(gain); gain.connect(ctx.destination); osc.start(ctx.currentTime+i*0.18); osc.stop(ctx.currentTime+i*0.18+0.14); }); } catch {}
+  if ('speechSynthesis' in window) { try { const msg=new SpeechSynthesisUtterance('Dikkat! Çıkış kaydında VCM durumu bilinmiyor seçildi.'); msg.lang='tr-TR'; window.speechSynthesis.speak(msg); } catch {} }
+}
+function dismissVcmAlert() { document.getElementById('vcmAlert').style.display = 'none'; }
+
+function switchTab(tab) {
+  if (isSecurity()) { openSecurityEntryModal(); return; }
+  if ((tab==='raporlar'||tab==='denetim'||tab==='personel') && !isAdmin()) { alert('Bu ekran yalnızca Yönetici içindir.'); return; }
+  activeTabName = tab;
+  document.getElementById('viewAnasayfa').style.display = tab==='anasayfa' ? '' : 'none';
+  document.getElementById('viewIsEmirleri').style.display = tab==='isemirleri' ? '' : 'none';
+  document.getElementById('viewKayitlar').style.display = tab==='kayitlar' ? '' : 'none';
+  document.getElementById('viewRaporlar').style.display = tab==='raporlar' ? '' : 'none';
+  document.getElementById('viewDenetim').style.display = tab==='denetim' ? '' : 'none';
+  document.getElementById('viewPersonel').style.display = tab==='personel' ? '' : 'none';
+
+  document.getElementById('tabAnasayfa').classList.toggle('active', tab==='anasayfa');
+  document.getElementById('tabIsEmirleri').classList.toggle('active', tab==='isemirleri');
+  document.getElementById('tabKayitlar').classList.toggle('active', tab==='kayitlar');
+  document.getElementById('tabRaporlar').classList.toggle('active', tab==='raporlar');
+  document.getElementById('tabDenetim').classList.toggle('active', tab==='denetim');
+  document.getElementById('tabPersonel').classList.toggle('active', tab==='personel');
+
+  if (tab==='anasayfa') renderHome();
+  if (tab==='isemirleri') renderWorkOrdersView();
+  if (tab==='kayitlar') renderAll();
+  if (tab==='raporlar') renderReports();
+  if (tab==='denetim') renderAudit();
+  if (tab==='personel') renderStaff();
+}
+
+function applyRoleUI() {
+  if (!isLoggedIn()) return;
+  if (isSecurity()) { openSecurityEntryModal(); return; }
+  const badge = document.getElementById('roleBadge');
+  badge.textContent = isAdmin() ? `Yönetici (${session.user})` : `Operatör (${session.user} · ${session.phone})`;
+  document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden-role', !isAdmin()));
+  document.querySelectorAll('.price-col, .price-row').forEach(el => el.classList.toggle('hidden-role', !isAdmin()));
+  const canEntry = hasPerm('entry'); const canExit = hasPerm('exit');
+  document.getElementById('btnNewEntry').style.display = canEntry ? '' : 'none'; document.getElementById('fabEntry').style.display = canEntry ? '' : 'none';
+  document.getElementById('btnNewExit').style.display = canExit ? '' : 'none'; document.getElementById('fabExit').style.display = canExit ? '' : 'none';
+  document.getElementById('btnImportWrap').style.display = isAdmin() ? '' : 'none';
+  document.getElementById('btnExport').style.display = hasPerm('export') ? '' : 'none';
+  if (!isAdmin() && ['raporlar','denetim','personel'].includes(activeTabName)) switchTab('anasayfa');
+}
+
+/* Ana Sayfa Dağılımları */
+function renderHome() {
+  const incomingOpen = workOrders.filter(w => w.type === 'GELECEK' && w.status !== 'CONVERTED');
+  const insideRecs = records.filter(r => !r.GIDEN_TARIH);
+  const outgoingCount = insideRecs.filter(r => selectedOutgoingOrderIds.has(r._uid)).length;
+
+  document.getElementById('homeIncomingCount').textContent = incomingOpen.length;
+  document.getElementById('homeOutgoingCount').textContent = outgoingCount;
+  document.getElementById('homeInsideCount').textContent = insideRecs.length;
+  document.getElementById('homeTotalCount').textContent = records.length;
+
+  const neviMap = {};
+  const firmaMap = {};
+  const ensure = (map, k) => { if (!map[k]) map[k] = { incoming:0, inside:0, outgoing:0, exited:0 }; return map[k]; };
+
+  incomingOpen.forEach(w => {
+    const n = w.NEVI || 'BELİRSİZ';
+    const f = w.FIRMA || 'BELİRSİZ';
+    ensure(neviMap, n).incoming++;
+    ensure(firmaMap, f).incoming++;
+  });
+
+  records.forEach(r => {
+    const n = r.NEVI || 'BELİRSİZ';
+    const f = r.FIRMA || 'BELİRSİZ';
+    const nm = ensure(neviMap, n);
+    const fm = ensure(firmaMap, f);
+    if (r.GIDEN_TARIH) {
+      nm.exited++; fm.exited++;
+    } else {
+      nm.inside++; fm.inside++;
+      if (selectedOutgoingOrderIds.has(r._uid)) { nm.outgoing++; fm.outgoing++; }
+    }
+  });
+
+  document.getElementById('homeNeviBody').innerHTML = Object.entries(neviMap).sort((a,b)=>a[0].localeCompare(b[0],'tr')).map(([k,v]) =>
+    `<tr><td><strong>${k}</strong></td><td>${v.incoming}</td><td>${v.inside}</td><td>${v.outgoing}</td><td>${v.exited}</td></tr>`
+  ).join('') || '<tr><td colspan="5">Veri yok</td></tr>';
+
+  document.getElementById('homeFirmaBody').innerHTML = Object.entries(firmaMap).sort((a,b)=>a[0].localeCompare(b[0],'tr')).map(([k,v]) =>
+    `<tr><td><strong>${k}</strong></td><td>${v.incoming}</td><td>${v.inside}</td><td>${v.outgoing}</td><td>${v.exited}</td></tr>`
+  ).join('') || '<tr><td colspan="5">Veri yok</td></tr>';
+}
+
+/* İş Emirleri */
+function cesitOptionsFor(nevi) {
+  if (nevi === 'KONTEYNER') return ['40HC','40DC','20DC','45HC'];
+  if (nevi === 'TANK') return ['DOLU','BOŞ'];
+  return [];
+}
+function syncWorkOrderCesitOptions() {
+  const nevi = document.getElementById('wo_NEVI').value;
+  const sel = document.getElementById('wo_CESIT');
+  const opts = cesitOptionsFor(nevi);
+  if (!nevi) sel.innerHTML = '<option value="">Önce Nevi Seçiniz</option>';
+  else if (opts.length) sel.innerHTML = '<option value="">Seçiniz</option>' + opts.map(o => `<option value="${o}">${o}</option>`).join('');
+  else sel.innerHTML = '<option value="-">Standart (-)</option>';
+}
+function renderWorkOrdersView() {
+  const type = document.getElementById('woType').value;
+  document.getElementById('woSecurityPanel').style.display = type === 'GELECEK' ? '' : 'none';
+  document.getElementById('woIncomingPanel').style.display = type === 'GELECEK' ? '' : 'none';
+  document.getElementById('woOutgoingPanel').style.display = type === 'GİDECEK' ? '' : 'none';
+  document.getElementById('btnNewWorkOrder').style.display = type === 'GELECEK' ? '' : 'none';
+
+  // Güvenlik tarafından kaydedilen araçları listele (Çıkış yapmamış ve henüz firma girilmemiş)
+  const securityEntries = records.filter(r =>
+    !r.GIDEN_TARIH && (r.ROLE === 'SECURITY' || r.FIRMA === 'GÜVENLİK GİRİŞİ')
+  );
+  document.getElementById('woSecurityBody').innerHTML = securityEntries.map(r => `
+    <tr>
+      <td>${r.GELEN_TARIH || '-'}</td>
+      <td>${r.SAAT || '-'}</td>
+      <td><strong>${r.GELEN_ARAC || '-'}</strong></td>
+      <td>${r.GELEN_DORSE || '-'}</td>
+      <td>${r.NEVI || '-'}</td>
+      <td>${r.CESIT || '-'}</td>
+      <td>${r.KONTEYNER || '-'}</td>
+      <td>${r.MUHUR || '-'}</td>
+      <td><button type="button" class="ghost" onclick="openPhotos('${r._uid}')">📷 Görüntüle</button></td>
+      <td>${r.ACTOR || '-'}</td>
+      <td style="display:flex;gap:4px;">
+        <button type="button" class="ok" onclick="openEntryModal('${r._uid}')">Girişe Al / Tamamla</button>
+        ${isAdmin() ? `<button type="button" class="danger" onclick="deleteRecord('${r._uid}')">Sil</button>` : ''}
+      </td>
+    </tr>
+  `).join('') || '<tr><td colspan="11">Güvenlik tarafından kaydedilmiş bekleyen araç yok.</td></tr>';
+
+  const openIncoming = workOrders.filter(w => w.type === 'GELECEK' && w.status !== 'CONVERTED');
+  document.getElementById('woIncomingBody').innerHTML = openIncoming.map(w => `
+    <tr>
+      <td>${w.TARIH || '-'}</td><td>${w.SAAT || '-'}</td><td>${w.FIRMA || '-'}</td>
+      <td>${w.ARAC || '-'}</td><td>${w.DORSE || '-'}</td><td>${w.NEVI || '-'}</td>
+      <td>${w.CESIT || '-'}</td><td>${w.NO || '-'}</td><td>${w.ISLEM || '-'}</td><td>${w.ACIKLAMA || '-'}</td>
+      <td style="display:flex;gap:4px;">
+        <button class="ok" onclick="convertWorkOrderToEntry('${w.id}')">Girişe Dönüştür</button>
+        <button class="danger" onclick="deleteWorkOrder('${w.id}')">Sil</button>
+      </td>
+    </tr>
+  `).join('') || '<tr><td colspan="11">Bekleyen GELECEK iş emri yok.</td></tr>';
+
+  const insideAll = records.filter(r => !r.GIDEN_TARIH);
+  const assignedOutgoing = insideAll.filter(r => selectedOutgoingOrderIds.has(r._uid));
+  const poolOutgoing = insideAll.filter(r => !selectedOutgoingOrderIds.has(r._uid));
+
+  document.getElementById('woOutgoingAssignedBody').innerHTML = assignedOutgoing.map(r => `
+    <tr>
+      <td>${r.GELEN_TARIH || '-'} ${r.SAAT || ''}</td>
+      <td><strong>${r.FIRMA || '-'}</strong></td>
+      <td>${r.GELEN_ARAC || '-'}</td>
+      <td>${r.NEVI || '-'}</td>
+      <td>${r.CESIT || '-'}</td>
+      <td>${r.KONTEYNER || '-'}</td>
+      <td>${r.MUHUR || '-'}</td>
+      <td>${calcStayDays(r)} gün</td>
+      <td style="display:flex;gap:4px;">
+        <button class="warn" onclick="openExitModal('${r._uid}')">Çıkış Yap</button>
+        <button class="ghost" onclick="toggleOutgoingOrder('${r._uid}', false)">Emri Kaldır</button>
+      </td>
+    </tr>
+  `).join('') || '<tr><td colspan="9">Gidecek iş emri girilmiş ürün yok.</td></tr>';
+
+  document.getElementById('woOutgoingPoolBody').innerHTML = poolOutgoing.map(r => `
+    <tr>
+      <td>${r.GELEN_TARIH || '-'} ${r.SAAT || ''}</td>
+      <td><strong>${r.FIRMA || '-'}</strong></td>
+      <td>${r.GELEN_ARAC || '-'}</td>
+      <td>${r.NEVI || '-'}</td>
+      <td>${r.CESIT || '-'}</td>
+      <td>${r.KONTEYNER || '-'}</td>
+      <td>${r.MUHUR || '-'}</td>
+      <td>${calcStayDays(r)} gün</td>
+      <td><button class="primary" onclick="toggleOutgoingOrder('${r._uid}', true)">+ Gidecek İş Emrine Al</button></td>
+    </tr>
+  `).join('') || '<tr><td colspan="9">Seçilebilir bekleyen ürün yok.</td></tr>';
+}
+function openWorkOrderModal() {
+  if (!isLoggedIn() || isSecurity()) return;
+  document.getElementById('woForm').reset();
+  document.getElementById('wo_TARIH').value = todayStr();
+  syncWorkOrderCesitOptions();
+  document.getElementById('woModal').classList.add('open');
+}
+function saveWorkOrder(ev) {
+  ev.preventDefault();
+  const wo = {
+    id: 'wo_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,6),
+    type: 'GELECEK', status: 'OPEN',
+    TARIH: document.getElementById('wo_TARIH').value, SAAT: document.getElementById('wo_SAAT').value,
+    FIRMA: document.getElementById('wo_FIRMA').value.trim() || '-',
+    ARAC: document.getElementById('wo_ARAC').value.trim() || '-',
+    DORSE: document.getElementById('wo_DORSE').value.trim() || '-',
+    NEVI: document.getElementById('wo_NEVI').value || 'MERMER',
+    CESIT: document.getElementById('wo_CESIT').value || '-',
+    NO: document.getElementById('wo_NO').value.trim() || '-',
+    ISLEM: document.getElementById('wo_ISLEM').value || 'İNDİRME',
+    ACIKLAMA: document.getElementById('wo_ACIKLAMA').value.trim() || '-'
+  };
+  workOrders.unshift(wo);
+  appendAudit('İŞ EMRİ (GELECEK)', wo.id, `${wo.FIRMA} / ${wo.NO}`, null, null);
+  saveAll(); closeModal('woModal'); renderWorkOrdersView(); renderHome();
+}
+function deleteWorkOrder(id) { workOrders = workOrders.filter(w => w.id !== id); saveAll(); renderWorkOrdersView(); renderHome(); }
+function convertWorkOrderToEntry(id) {
+  const wo = workOrders.find(w => w.id === id); if (!wo) return;
+  wo.status = 'CONVERTED'; saveAll(); openEntryModal();
+  document.getElementById('e_GELEN_TARIH').value = wo.TARIH || todayStr();
+  document.getElementById('e_SAAT').value = wo.SAAT || new Date().toTimeString().slice(0,5);
+  document.getElementById('e_FIRMA').value = wo.FIRMA === '-' ? '' : wo.FIRMA;
+  document.getElementById('e_GELEN_ARAC').value = wo.ARAC === '-' ? '' : wo.ARAC;
+  document.getElementById('e_GELEN_DORSE').value = wo.DORSE === '-' ? '' : wo.DORSE;
+  entryItemsDraft = [createEmptyEntryItem({ NEVI: wo.NEVI || 'MERMER', CESIT: wo.CESIT === '-' ? '' : wo.CESIT, KONTEYNER: wo.NO === '-' ? '' : wo.NO, ISLEM: wo.ISLEM || 'İNDİRME', ACIKLAMA1: wo.ACIKLAMA === '-' ? '' : wo.ACIKLAMA })];
+  renderEntryItems(); renderWorkOrdersView(); renderHome();
+}
+function toggleOutgoingOrder(uid, checked) {
+  if (checked) selectedOutgoingOrderIds.add(uid); else selectedOutgoingOrderIds.delete(uid);
+  saveAll(); renderWorkOrdersView(); renderAll(); renderHome();
+}
+
+/* Fatura İşaretleme & Hızlı Fiyat Değiştirme */
+function toggleInvoice(uid, checked) {
+  if (!isLoggedIn()) return;
+  const rec = records.find(r => r._uid === uid); if (!rec) return;
+  const oldRec = { ...rec };
+  rec.FATURALANDI = Boolean(checked);
+  rec.FATURA_TARIHI = checked ? todayStr() : '';
+  rec.ACTOR = `${session.user} (${session.phone})`; rec.UPDATED_AT = Date.now();
+  appendAudit('FATURA GÜNCELLEME', uid, `${rec.FIRMA} / ${rec.KONTEYNER}`, oldRec, rec);
+  pushRecordRemote(rec); saveAll();
+  if (activeTabName === 'raporlar' && activeFirmReportName) refreshActiveFirmReport();
+}
+function updateRecordPriceInline(uid, field, val) {
+  if (!isAdmin()) return;
+  const rec = records.find(r => r._uid === uid); if (!rec) return;
+  const oldRec = { ...rec };
+  rec[field] = Math.max(0, Number(val || 0));
+  rec.ACTOR = `${session.user} (${session.phone})`; rec.UPDATED_AT = Date.now();
+  appendAudit('FİYAT GÜNCELLEME', uid, `${rec.FIRMA} / ${rec.KONTEYNER}`, oldRec, rec);
+  pushRecordRemote(rec); saveAll(); renderAll();
+  if (activeTabName === 'raporlar') { renderReports(); if (activeFirmReportName) refreshActiveFirmReport(); }
+}
+
+/* Fotoğraf İşlevleri */
+function triggerPhotoPicker(inputId) { const el = document.getElementById(inputId); if (el) el.click(); }
+function processImageFile(file, sourceLabel, onReady) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const scale = Math.min(1, 900 / img.width);
+      canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+      onReady(dataUrl);
+      if (sb) {
+        canvas.toBlob(async (blob) => {
+          if (!blob) return;
+          const path = `${sourceLabel}/${Date.now()}_${Math.random().toString(36).slice(2,7)}.jpg`;
+          const { error } = await sb.storage.from(SUPABASE_BUCKET).upload(path, blob, { contentType:'image/jpeg', upsert:true });
+          if (!error) { const { data } = sb.storage.from(SUPABASE_BUCKET).getPublicUrl(path); if (data?.publicUrl) onReady(data.publicUrl); }
+        }, 'image/jpeg', 0.72);
+      }
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+/* Çoklu Ürün Giriş Modalı */
+function createEmptyEntryItem(seed = {}) {
+  return { tempId:'item_'+Math.random().toString(36).slice(2,8), NEVI:seed.NEVI||'', CESIT:seed.CESIT||'', KONTEYNER:seed.KONTEYNER||'', MUHUR:seed.MUHUR||'', ISLEM:ISLEM_OPTIONS.includes(seed.ISLEM)?seed.ISLEM:'İNDİRME', INDIRME_FIYAT:seed.INDIRME_FIYAT??0, INDIRME_DOVIZ:seed.INDIRME_DOVIZ||'TRY', BEKLEME_GUN_FIYAT:seed.BEKLEME_GUN_FIYAT??0, BEKLEME_DOVIZ:seed.BEKLEME_DOVIZ||'TRY', ACIKLAMA1:seed.ACIKLAMA1||'', ACIKLAMA2:seed.ACIKLAMA2||'', FOTOS:{...(seed.FOTOS||{})} };
+}
+function addEntryItemRow() { entryItemsDraft.push(createEmptyEntryItem()); renderEntryItems(); }
+function removeEntryItemRow(tempId) { if (entryItemsDraft.length<=1){alert('En az 1 ürün satırı bulunmalıdır.');return;} entryItemsDraft=entryItemsDraft.filter(x=>x.tempId!==tempId); renderEntryItems(); }
+function photoSlotButtonsHtml(inputPrefix, tempId, slot, label, currentSrc) {
+  const fileId = `${inputPrefix}_file_${tempId}_${slot}`, camId = `${inputPrefix}_cam_${tempId}_${slot}`, prevId = `${inputPrefix}_prev_${tempId}_${slot}`;
+  return `<div class="photo-box"><strong>${label}</strong><input id="${fileId}" type="file" accept="image/*" hidden onchange="onEntryPhotoSelected(event,'${tempId}','${slot}','upload')" /><input id="${camId}" type="file" accept="image/*" capture="environment" hidden onchange="onEntryPhotoSelected(event,'${tempId}','${slot}','camera')" /><div class="photo-btns"><button type="button" class="ghost" onclick="triggerPhotoPicker('${fileId}')">Dosyadan Yükle</button><button type="button" class="primary" onclick="triggerPhotoPicker('${camId}')">Fotoğraf Çek</button></div><img id="${prevId}" class="${currentSrc?'show':''}" src="${currentSrc||''}" /></div>`;
+}
+function onEntryPhotoSelected(ev, tempId, slot, mode) {
+  const file = ev.target.files?.[0]; const item = entryItemsDraft.find(x => x.tempId === tempId); if (!file || !item) return;
+  processImageFile(file, `${mode}_${slot}`, (url) => { item.FOTOS[slot] = url; const img = document.getElementById(`ei_prev_${tempId}_${slot}`); if (img) { img.src = url; img.classList.add('show'); } });
+}
+function onEntryItemFieldChange(tempId, field, value, autoPrice = false) {
+  const item = entryItemsDraft.find(x => x.tempId === tempId); if (!item) return;
+  item[field] = value;
+  if (field === 'NEVI') { item.CESIT = ''; if (value === 'DOLUM İÇİN GELEN ÜRÜN') { item.KONTEYNER = ''; item.MUHUR = ''; } renderEntryItems(); return; }
+  if (autoPrice) { const p = prices[String(value||'').trim().toUpperCase()]; if (p) { item.INDIRME_FIYAT = p.indir??0; item.INDIRME_DOVIZ = p.doviz||'TRY'; item.BEKLEME_GUN_FIYAT = p.bekleme??0; item.BEKLEME_DOVIZ = p.doviz||'TRY'; renderEntryItems(); } }
+  updateEntryTotalPreview();
+}
+function renderEntryItems() {
+  const container = document.getElementById('entryItemsContainer');
+  const isEditingAdmin = Boolean(document.getElementById('entryUid').value) && isAdmin();
+  container.innerHTML = entryItemsDraft.map((item, idx) => {
+    const cOpts = cesitOptionsFor(item.NEVI); const isDolumGelen = item.NEVI === 'DOLUM İÇİN GELEN ÜRÜN'; const noLabel = noLabelForNevi(item.NEVI);
+    return `<div class="item-card"><div class="item-head"><span>Ürün #${idx + 1}</span>${entryItemsDraft.length>1?`<button type="button" class="danger" onclick="removeEntryItemRow('${item.tempId}')">Ürünü Kaldır</button>`:''}</div><div class="grid-2"><div><label>Nevi *</label><select required onchange="onEntryItemFieldChange('${item.tempId}','NEVI',this.value)"><option value="">Seçiniz</option><option value="MERMER" ${item.NEVI==='MERMER'?'selected':''}>MERMER</option><option value="KONTEYNER" ${item.NEVI==='KONTEYNER'?'selected':''}>KONTEYNER</option><option value="TANK" ${item.NEVI==='TANK'?'selected':''}>TANK</option><option value="DOLUM İÇİN GELEN ÜRÜN" ${item.NEVI==='DOLUM İÇİN GELEN ÜRÜN'?'selected':''}>DOLUM İÇİN GELEN ÜRÜN</option></select></div><div style="${cOpts.length?'':'display:none;'}"><label>Çeşit *</label><select ${cOpts.length?'required':''} onchange="onEntryItemFieldChange('${item.tempId}','CESIT',this.value)"><option value="">Seçiniz</option>${cOpts.map(o=>`<option value="${o}" ${item.CESIT===o?'selected':''}>${o}</option>`).join('')}</select></div><div class="suggest-wrap"><label>${noLabel}</label><input value="${(item.KONTEYNER||'').replace(/"/g,'&quot;')}" ${isDolumGelen?'disabled placeholder="Pasif (Çıkışta girilecek)"':''} data-suggest-field="KONTEYNER" autocomplete="off" onchange="onEntryItemFieldChange('${item.tempId}','KONTEYNER',this.value)" /><div class="suggest-menu"></div></div><div class="suggest-wrap"><label>Mühür No</label><input value="${(item.MUHUR||'').replace(/"/g,'&quot;')}" ${isDolumGelen?'disabled placeholder="Pasif (Çıkışta girilecek)"':''} data-suggest-field="MUHUR" autocomplete="off" onchange="onEntryItemFieldChange('${item.tempId}','MUHUR',this.value)" /><div class="suggest-menu"></div></div><div><label>Yapılan İşlem *</label><select required onchange="onEntryItemFieldChange('${item.tempId}','ISLEM',this.value,true)">${ISLEM_OPTIONS.map(op=>`<option value="${op}" ${item.ISLEM===op?'selected':''}>${op}</option>`).join('')}</select></div><div class="price-row"><label>İndirme Fiyatı (Gelen)</label><div style="display:flex;gap:6px;"><input type="number" step="0.01" min="0" value="${item.INDIRME_FIYAT??0}" oninput="onEntryItemFieldChange('${item.tempId}','INDIRME_FIYAT',this.value)" /><select style="width:92px;" onchange="onEntryItemFieldChange('${item.tempId}','INDIRME_DOVIZ',this.value)"><option value="TRY" ${item.INDIRME_DOVIZ==='TRY'?'selected':''}>₺ TRY</option><option value="USD" ${item.INDIRME_DOVIZ==='USD'?'selected':''}>$ USD</option></select></div></div><div class="price-row"><label>Günlük Bekleme Fiyatı</label><div style="display:flex;gap:6px;"><input type="number" step="0.01" min="0" value="${item.BEKLEME_GUN_FIYAT??0}" oninput="onEntryItemFieldChange('${item.tempId}','BEKLEME_GUN_FIYAT',this.value)" /><select style="width:92px;" onchange="onEntryItemFieldChange('${item.tempId}','BEKLEME_DOVIZ',this.value)"><option value="TRY" ${item.BEKLEME_DOVIZ==='TRY'?'selected':''}>₺ TRY</option><option value="USD" ${item.BEKLEME_DOVIZ==='USD'?'selected':''}>$ USD</option></select></div></div><div class="suggest-wrap"><label>Açıklama 1</label><input value="${(item.ACIKLAMA1||'').replace(/"/g,'&quot;')}" data-suggest-field="ACIKLAMA1" autocomplete="off" onchange="onEntryItemFieldChange('${item.tempId}','ACIKLAMA1',this.value)" /><div class="suggest-menu"></div></div><div class="suggest-wrap"><label>Açıklama 2</label><input value="${(item.ACIKLAMA2||'').replace(/"/g,'&quot;')}" data-suggest-field="ACIKLAMA2" autocomplete="off" onchange="onEntryItemFieldChange('${item.tempId}','ACIKLAMA2',this.value)" /><div class="suggest-menu"></div></div></div><div class="photo-grid">${photoSlotButtonsHtml('ei',item.tempId,'gelen','Gelen Ürün Foto *',item.FOTOS?.gelen)}${photoSlotButtonsHtml('ei',item.tempId,'irsaliye','Sevk İrsaliyesi Foto *',item.FOTOS?.irsaliye)}${isEditingAdmin?photoSlotButtonsHtml('ei',item.tempId,'giden','Giden Ürün Foto',item.FOTOS?.giden):''}${isEditingAdmin?photoSlotButtonsHtml('ei',item.tempId,'dolum','Dolum Foto',item.FOTOS?.dolum):''}</div></div>`;
+  }).join('');
+  container.querySelectorAll('input[data-suggest-field]').forEach(bindSuggestInput);
+  applyRoleUI(); updateEntryTotalPreview();
+}
+
+function openEntryModal(uid = null) {
+  if (!isLoggedIn() || isSecurity()) return;
+  if (!uid && !hasPerm('entry')) { alert('Yeni giriş yetkiniz yok.'); return; }
+  closeAllSuggestMenus(); document.getElementById('entryForm').reset();
+  const rec = uid ? records.find(r => r._uid === uid) : null;
+  document.getElementById('entryUid').value = rec ? rec._uid : '';
+  document.getElementById('btnAddEntryItem').style.display = rec ? 'none' : '';
+  document.getElementById('entryTitle').textContent = rec ? (isAdmin() ? `Yönetici Düzenleme (${rec.FIRMA})` : `Giriş Düzenle (${rec.FIRMA})`) : 'Yeni Giriş (Çoklu Ürün Destekli)';
+  document.getElementById('adminExitSection').style.display = (rec && isAdmin()) ? '' : 'none';
+  if (rec) {
+    document.getElementById('e_GELEN_TARIH').value = rec.GELEN_TARIH || ''; document.getElementById('e_SAAT').value = rec.SAAT || '';
+    document.getElementById('e_FIRMA').value = rec.FIRMA || ''; document.getElementById('e_GELEN_ARAC').value = rec.GELEN_ARAC || '';
+    document.getElementById('e_GELEN_DORSE').value = rec.GELEN_DORSE || ''; document.getElementById('e_GIDEN_TARIH').value = rec.GIDEN_TARIH || '';
+    document.getElementById('e_SAAT1').value = rec.SAAT1 || ''; document.getElementById('e_GIDEN_ARAC').value = rec.GIDEN_ARAC || '';
+    document.getElementById('e_GIDEN_DORSE').value = rec.GIDEN_DORSE || ''; document.getElementById('e_FATURA_TARIHI').value = rec.FATURA_TARIHI || '';
+    document.getElementById('e_YUKLEME_FIYAT').value = rec.YUKLEME_FIYAT ?? 0; document.getElementById('e_YUKLEME_DOVIZ').value = rec.YUKLEME_DOVIZ || 'TRY';
+    document.getElementById('e_VCM').value = rec.VCM || 'HAYIR'; document.getElementById('e_VCM_KANTAR').value = rec.VCM_KANTAR || ''; document.getElementById('e_VCM_FIRMA').value = rec.VCM_FIRMA || '';
+    entryItemsDraft = [createEmptyEntryItem(rec)];
+  } else {
+    document.getElementById('e_GELEN_TARIH').value = todayStr(); document.getElementById('e_SAAT').value = new Date().toTimeString().slice(0,5);
+    entryItemsDraft = [createEmptyEntryItem()];
+  }
+  renderEntryItems(); document.getElementById('entryModal').classList.add('open');
+}
+function updateEntryTotalPreview() {
+  const days = calcStayDays({ GELEN_TARIH:document.getElementById('e_GELEN_TARIH').value, SAAT:document.getElementById('e_SAAT').value, GIDEN_TARIH:document.getElementById('e_GIDEN_TARIH').value, SAAT1:document.getElementById('e_SAAT1').value });
+  const yukle = Number(document.getElementById('e_YUKLEME_FIYAT')?.value || 0); const yukleD = document.getElementById('e_YUKLEME_DOVIZ')?.value || 'TRY';
+  const parts = entryItemsDraft.map((item, i) => `#${i+1}: ${formatTotalsText(sumByCurrency([{ amt:Number(item.INDIRME_FIYAT||0), d:item.INDIRME_DOVIZ }, { amt:days*Number(item.BEKLEME_GUN_FIYAT||0), d:item.BEKLEME_DOVIZ }]))}`);
+  document.getElementById('entryTotalPreview').textContent = `Bekleme: ${days} gün | Ürünler: ${parts.join(' | ') || '0.00 ₺'} | Ek Yükleme: ${formatTotalsText(sumByCurrency([{ amt:yukle, d:yukleD }]))}`;
+}
+function saveEntry(ev) {
+  ev.preventDefault();
+  const existingUid = document.getElementById('entryUid').value; const oldRec = existingUid ? records.find(r => r._uid === existingUid) : null;
+  for (let i = 0; i < entryItemsDraft.length; i++) { if (!entryItemsDraft[i].FOTOS?.gelen || !entryItemsDraft[i].FOTOS?.irsaliye) { alert(`Ürün #${i+1} için Gelen Ürün Foto ve Sevk İrsaliyesi Foto zorunludur.`); return; } }
+  const baseGelenTarih = document.getElementById('e_GELEN_TARIH').value, baseSaat = document.getElementById('e_SAAT').value, baseFirma = document.getElementById('e_FIRMA').value.trim(), baseArac = document.getElementById('e_GELEN_ARAC').value.trim(), baseDorse = document.getElementById('e_GELEN_DORSE').value.trim() || '-';
+  const batchId = oldRec?.BATCH_ID || ('batch_' + Date.now().toString(36));
+  const faturaTarihi = (oldRec && isAdmin()) ? document.getElementById('e_FATURA_TARIHI').value : (oldRec?.FATURA_TARIHI || '');
+  const faturalandi = Boolean(faturaTarihi || oldRec?.FATURALANDI);
+  const exitPart = (oldRec && isAdmin()) ? { GIDEN_TARIH:document.getElementById('e_GIDEN_TARIH').value, SAAT1:document.getElementById('e_SAAT1').value, GIDEN_ARAC:document.getElementById('e_GIDEN_ARAC').value.trim(), GIDEN_DORSE:document.getElementById('e_GIDEN_DORSE').value.trim()||'-', YUKLEME_FIYAT:Number(document.getElementById('e_YUKLEME_FIYAT').value||0), YUKLEME_DOVIZ:document.getElementById('e_YUKLEME_DOVIZ').value, VCM:document.getElementById('e_VCM').value, VCM_KANTAR:document.getElementById('e_VCM_KANTAR').value.trim(), VCM_FIRMA:document.getElementById('e_VCM_FIRMA').value.trim() } : (oldRec ? { GIDEN_TARIH:oldRec.GIDEN_TARIH, SAAT1:oldRec.SAAT1, GIDEN_ARAC:oldRec.GIDEN_ARAC, GIDEN_DORSE:oldRec.GIDEN_DORSE, YUKLEME_FIYAT:oldRec.YUKLEME_FIYAT, YUKLEME_DOVIZ:oldRec.YUKLEME_DOVIZ, VCM:oldRec.VCM, VCM_KANTAR:oldRec.VCM_KANTAR, VCM_FIRMA:oldRec.VCM_FIRMA } : { GIDEN_TARIH:'', SAAT1:'', GIDEN_ARAC:'', GIDEN_DORSE:'', YUKLEME_FIYAT:0, YUKLEME_DOVIZ:'TRY', VCM:'HAYIR', VCM_KANTAR:'', VCM_FIRMA:'' });
+  let anyVcmUnknown = false;
+  entryItemsDraft.forEach((it, idx) => {
+    const islemKey = ISLEM_OPTIONS.includes(it.ISLEM) ? it.ISLEM : 'İNDİRME'; const isDolumGelen = it.NEVI === 'DOLUM İÇİN GELEN ÜRÜN';
+    const indirVal = isAdmin() ? Number(it.INDIRME_FIYAT||0) : (oldRec?.INDIRME_FIYAT ?? prices[islemKey]?.indir ?? 0);
+    const indirDoviz = isAdmin() ? (it.INDIRME_DOVIZ||'TRY') : (oldRec?.INDIRME_DOVIZ ?? prices[islemKey]?.doviz ?? 'TRY');
+    const bekleGunVal = isAdmin() ? Number(it.BEKLEME_GUN_FIYAT||0) : (oldRec?.BEKLEME_GUN_FIYAT ?? prices[islemKey]?.bekleme ?? 0);
+    const bekleDoviz = isAdmin() ? (it.BEKLEME_DOVIZ||'TRY') : (oldRec?.BEKLEME_DOVIZ ?? prices[islemKey]?.doviz ?? 'TRY');
+    if (isAdmin()) prices[islemKey] = { indir:indirVal, yukle:exitPart.YUKLEME_FIYAT || prices[islemKey]?.yukle || 0, bekleme:bekleGunVal, doviz:indirDoviz };
+    const rec = { _uid:(oldRec&&idx===0)?oldRec._uid:makeUid(), BATCH_ID:batchId, FATURALANDI:(oldRec&&idx===0)?faturalandi:false, FATURA_TARIHI:(oldRec&&idx===0)?faturaTarihi:'', GELEN_TARIH:baseGelenTarih, SAAT:baseSaat, FIRMA:baseFirma, GELEN_ARAC:baseArac, GELEN_DORSE:baseDorse, NEVI:it.NEVI, CESIT:it.CESIT||'-', KONTEYNER:isDolumGelen?'-':(String(it.KONTEYNER||'').trim()||'-'), MUHUR:isDolumGelen?'-':(String(it.MUHUR||'').trim()||'-'), ISLEM:islemKey, INDIRME_FIYAT:indirVal, INDIRME_DOVIZ:indirDoviz, YUKLEME_FIYAT:exitPart.YUKLEME_FIYAT, YUKLEME_DOVIZ:exitPart.YUKLEME_DOVIZ, BEKLEME_GUN_FIYAT:bekleGunVal, BEKLEME_DOVIZ:bekleDoviz, ...exitPart, ACIKLAMA1:String(it.ACIKLAMA1||'').trim()||'-', ACIKLAMA2:String(it.ACIKLAMA2||'').trim()||'-', FOTOS:{...(oldRec&&idx===0?oldRec.FOTOS:{}),...it.FOTOS}, ACTOR:`${session.user} (${session.phone})`, ROLE:session.role, UPDATED_AT:Date.now()+idx };
+    if (rec.VCM === 'BİLMİYORUM') anyVcmUnknown = true;
+    if (oldRec && idx === 0) { records = records.map(r => r._uid === existingUid ? rec : r); appendAudit('DÜZENLEME', rec._uid, `${rec.FIRMA} / ${rec.KONTEYNER}`, oldRec, rec); }
+    else { records.unshift(rec); appendAudit(entryItemsDraft.length>1?'ÇOKLU GİRİŞ':'YENİ GİRİŞ', rec._uid, `${rec.FIRMA} / ${rec.NEVI} (${rec.KONTEYNER})`, null, rec); }
+    pushRecordRemote(rec);
+  });
+  if (anyVcmUnknown) playVcmAlert();
+  saveAll(); closeModal('entryModal'); renderAll(); renderHome();
+}
+
+/* Çıkış Yap Modalı */
+function openExitModal(uid = null) {
+  if (!isLoggedIn() || isSecurity()) return;
+  if (!hasPerm('exit')) { alert('Çıkış yapma yetkiniz yok.'); return; }
+  closeAllSuggestMenus(); const pending = records.filter(r => !r.GIDEN_TARIH); if (!pending.length) { alert('Çıkış yapılacak bekleyen ürün bulunmuyor.'); return; }
+  document.getElementById('exitForm').reset(); exitPhotosDraft = {}; exitExtraFieldsDraft = {}; exitSelectedUids = new Set(); document.getElementById('exitNeviFilter').value = '';
+  const targetRec = uid ? pending.find(r => r._uid === uid) : null; exitSelectedUids.add(targetRec ? targetRec._uid : pending[0]._uid);
+  document.getElementById('x_GIDEN_TARIH').value = todayStr(); document.getElementById('x_SAAT1').value = new Date().toTimeString().slice(0,5);
+  document.getElementById('x_YUKLEME_FIYAT').value = targetRec?.YUKLEME_FIYAT || prices[targetRec?.ISLEM]?.yukle || 0;
+  document.getElementById('x_YUKLEME_DOVIZ').value = targetRec?.YUKLEME_DOVIZ || targetRec?.INDIRME_DOVIZ || 'TRY';
+  document.getElementById('x_VCM_FIRMA').value = targetRec?.FIRMA || '';
+  syncVcmFields(); renderExitCandidateList(); document.getElementById('exitModal').classList.add('open');
+}
+function toggleExitCandidate(uid, checked) { if (checked) exitSelectedUids.add(uid); else exitSelectedUids.delete(uid); renderExitPhotos(); updateExitTotalPreview(); }
+function toggleAllExitCandidates(selectAll) { const neviFilter = document.getElementById('exitNeviFilter').value; records.filter(r => !r.GIDEN_TARIH && (!neviFilter || r.NEVI === neviFilter)).forEach(r => { if (selectAll) exitSelectedUids.add(r._uid); else exitSelectedUids.delete(r._uid); }); renderExitCandidateList(); }
+function renderExitCandidateList() {
+  const neviFilter = document.getElementById('exitNeviFilter').value; const pending = records.filter(r => !r.GIDEN_TARIH && (!neviFilter || r.NEVI === neviFilter));
+  document.getElementById('exitCandidateList').innerHTML = pending.map(r => `<label class="exit-row"><div class="exit-row-top"><span style="display:flex;align-items:center;gap:8px;"><input type="checkbox" style="width:auto;" ${exitSelectedUids.has(r._uid)?'checked':''} onchange="toggleExitCandidate('${r._uid}', this.checked)" /><strong>${noLabelForNevi(r.NEVI)}: ${(r.KONTEYNER&&r.KONTEYNER!=='-')?r.KONTEYNER:'NO BEKLENİYOR'}</strong> · ${r.NEVI} · ${r.FIRMA}</span><span style="font-size:12px;color:var(--muted);">Giriş: ${r.GELEN_TARIH} ${r.SAAT} · Araç: ${r.GELEN_ARAC}</span></div></label>`).join('') || '<div class="hint">Bu filtrede bekleyen ürün yok.</div>';
+  renderExitPhotos(); updateExitTotalPreview();
+}
+function onExitExtraChange(uid, field, val) { if (!exitExtraFieldsDraft[uid]) exitExtraFieldsDraft[uid] = {}; exitExtraFieldsDraft[uid][field] = val; }
+function renderExitPhotos() {
+  const wrap = document.getElementById('exitPhotosContainer'); const ids = [...exitSelectedUids];
+  if (!ids.length) { wrap.innerHTML = '<div class="hint">Çıkış yapmak için en az bir ürün seçin.</div>'; return; }
+  wrap.innerHTML = ids.map(uid => {
+    const rec = records.find(r => r._uid === uid); if (!rec) return '';
+    const isDolum = rec.NEVI === 'DOLUM İÇİN GELEN ÜRÜN';
+    const extra = exitExtraFieldsDraft[uid] || { KONTEYNER: rec.KONTEYNER && rec.KONTEYNER !== '-' ? rec.KONTEYNER : '', MUHUR: rec.MUHUR && rec.MUHUR !== '-' ? rec.MUHUR : '' };
+    const draft = exitPhotosDraft[uid] || {};
+    return `<div class="item-card"><div class="item-head"><span>${noLabelForNevi(rec.NEVI)}: ${rec.KONTEYNER || '-'} — ${rec.FIRMA} (${rec.NEVI})</span></div>${isDolum?`<div class="exit-fill-grid"><div><label>Konteyner No (Mecburi) *</label><input required value="${(extra.KONTEYNER||'').replace(/"/g,'&quot;')}" oninput="onExitExtraChange('${uid}','KONTEYNER',this.value)" /></div><div><label>Mühür No (Mecburi) *</label><input required value="${(extra.MUHUR||'').replace(/"/g,'&quot;')}" oninput="onExitExtraChange('${uid}','MUHUR',this.value)" /></div></div>`:''}<div class="photo-grid"><div class="photo-box"><strong>Giden Ürün Foto *</strong><input id="xf_file_${uid}_giden" type="file" accept="image/*" hidden onchange="onExitPhotoSelected(event,'${uid}','giden','upload')" /><input id="xf_cam_${uid}_giden" type="file" accept="image/*" capture="environment" hidden onchange="onExitPhotoSelected(event,'${uid}','giden','camera')" /><div class="photo-btns"><button type="button" class="ghost" onclick="triggerPhotoPicker('xf_file_${uid}_giden')">Dosyadan Yükle</button><button type="button" class="primary" onclick="triggerPhotoPicker('xf_cam_${uid}_giden')">Fotoğraf Çek</button></div><img id="xf_prev_${uid}_giden" class="${draft.giden?'show':''}" src="${draft.giden||''}" /></div><div class="photo-box"><strong>Dolum Foto *</strong><input id="xf_file_${uid}_dolum" type="file" accept="image/*" hidden onchange="onExitPhotoSelected(event,'${uid}','dolum','upload')" /><input id="xf_cam_${uid}_dolum" type="file" accept="image/*" capture="environment" hidden onchange="onExitPhotoSelected(event,'${uid}','dolum','camera')" /><div class="photo-btns"><button type="button" class="ghost" onclick="triggerPhotoPicker('xf_file_${uid}_dolum')">Dosyadan Yükle</button><button type="button" class="primary" onclick="triggerPhotoPicker('xf_cam_${uid}_dolum')">Fotoğraf Çek</button></div><img id="xf_prev_${uid}_dolum" class="${draft.dolum?'show':''}" src="${draft.dolum||''}" /></div></div></div>`;
+  }).join('');
+}
+function onExitPhotoSelected(ev, uid, slot, mode) { const file = ev.target.files?.[0]; if (!file) return; if (!exitPhotosDraft[uid]) exitPhotosDraft[uid] = {}; processImageFile(file, `exit_${mode}_${slot}`, (url) => { exitPhotosDraft[uid][slot] = url; const img = document.getElementById(`xf_prev_${uid}_${slot}`); if (img) { img.src = url; img.classList.add('show'); } }); }
+function updateExitTotalPreview() {
+  const gTarih = document.getElementById('x_GIDEN_TARIH').value, gSaat = document.getElementById('x_SAAT1').value, yukle = Number(document.getElementById('x_YUKLEME_FIYAT')?.value||0), yukleD = document.getElementById('x_YUKLEME_DOVIZ')?.value||'TRY';
+  const items = [];
+  [...exitSelectedUids].forEach(uid => { const rec = records.find(r => r._uid === uid); if (!rec) return; const days = calcStayDays({ GELEN_TARIH:rec.GELEN_TARIH, SAAT:rec.SAAT, GIDEN_TARIH:gTarih, SAAT1:gSaat }); items.push({ amt:rec.INDIRME_FIYAT, d:rec.INDIRME_DOVIZ }, { amt:days*Number(rec.BEKLEME_GUN_FIYAT||0), d:rec.BEKLEME_DOVIZ }, { amt:yukle||rec.YUKLEME_FIYAT||0, d:yukleD }); });
+  document.getElementById('exitTotalPreview').textContent = `Seçili Ürün: ${exitSelectedUids.size} | Tahmini Genel Toplam: ${formatTotalsText(sumByCurrency(items))}`;
+}
+function saveExit(ev) {
+  ev.preventDefault(); const ids = [...exitSelectedUids]; if (!ids.length) { alert('Çıkış yapmak için en az bir ürün seçin.'); return; }
+  for (const uid of ids) {
+    const rec = records.find(r => r._uid === uid); const p = exitPhotosDraft[uid] || {};
+    if (!p.giden || !p.dolum) { alert(`${rec?.FIRMA||''} (${rec?.KONTEYNER||uid}) için Giden Ürün Foto ve Dolum Foto zorunludur.`); return; }
+    if (rec?.NEVI === 'DOLUM İÇİN GELEN ÜRÜN') { const ex = exitExtraFieldsDraft[uid] || {}; const kNo = String(ex.KONTEYNER ?? (rec.KONTEYNER!=='-'?rec.KONTEYNER:'')).trim(); const mNo = String(ex.MUHUR ?? (rec.MUHUR!=='-'?rec.MUHUR:'')).trim(); if (!kNo || !mNo) { alert(`Dolum için gelen ürün (${rec.FIRMA}) çıkışında Konteyner No ve Mühür No yazılması mecburidir.`); return; } }
+  }
+  const gTarih = document.getElementById('x_GIDEN_TARIH').value, gSaat = document.getElementById('x_SAAT1').value, gArac = document.getElementById('x_GIDEN_ARAC').value.trim(), gDorse = document.getElementById('x_GIDEN_DORSE').value.trim()||'-', yukleF = Number(document.getElementById('x_YUKLEME_FIYAT').value||0), yukleD = document.getElementById('x_YUKLEME_DOVIZ').value, vcm = document.getElementById('x_VCM').value, vcmK = document.getElementById('x_VCM_KANTAR').value.trim(), vcmF = document.getElementById('x_VCM_FIRMA').value.trim();
+  ids.forEach(uid => {
+    const rec = records.find(r => r._uid === uid); if (!rec) return;
+    const p = exitPhotosDraft[uid], ex = exitExtraFieldsDraft[uid] || {};
+    const updated = { ...rec, KONTEYNER:ex.KONTEYNER?ex.KONTEYNER.trim():rec.KONTEYNER, MUHUR:ex.MUHUR?ex.MUHUR.trim():rec.MUHUR, GIDEN_TARIH:gTarih, SAAT1:gSaat, GIDEN_ARAC:gArac, GIDEN_DORSE:gDorse, YUKLEME_FIYAT:yukleF, YUKLEME_DOVIZ:yukleD, VCM:vcm, VCM_KANTAR:vcmK, VCM_FIRMA:vcmF, FOTOS:{...(rec.FOTOS||{}),giden:p.giden,dolum:p.dolum}, ACTOR:`${session.user} (${session.phone})`, ROLE:session.role, UPDATED_AT:Date.now() };
+    selectedOutgoingOrderIds.delete(uid); records = records.map(r => r._uid === uid ? updated : r);
+    appendAudit(ids.length>1?'ÇOKLU ÇIKIŞ':'ÇIKIŞ', uid, `${rec.FIRMA} / ${updated.KONTEYNER}`, rec, updated); pushRecordRemote(updated);
+  });
+  if (vcm === 'BİLMİYORUM') playVcmAlert();
+  saveAll(); closeModal('exitModal'); renderAll(); renderHome(); renderWorkOrdersView();
+}
+
+/* Personel */
+function renderStaff() {
+  if (!isAdmin()) return;
+  document.getElementById('staffBody').innerHTML = staffList.map((s,idx)=>{
+    const role = s.role || 'OPERATOR';
+    const isAdminRole = role === 'ADMIN';
+    const isSecRole = role === 'SECURITY';
+    const perms = permsForRole(role, s.perms);
+    const isSelf = session?.phone && session.phone === s.phone;
+    const lockPerms = isAdminRole || isSecRole;
+    return `<tr>
+      <td><input class="mini-input" value="${(s.name||'').replace(/"/g,'&quot;')}" onchange="editStaffField(${idx},'name',this.value)" /></td>
+      <td><input class="mini-input" value="${(s.phone||'').replace(/"/g,'&quot;')}" onchange="editStaffField(${idx},'phone',this.value)" /></td>
+      <td><select onchange="changeStaffRole(${idx},this.value)"><option value="OPERATOR" ${role==='OPERATOR'?'selected':''}>Operatör</option><option value="SECURITY" ${role==='SECURITY'?'selected':''}>Güvenlik</option><option value="ADMIN" ${role==='ADMIN'?'selected':''}>Yönetici</option></select></td>
+      <td>${s.status==='APPROVED'?'Onaylı':'Onay Bekliyor'}</td>
+      <td>${s.pendingResetHash?`<button class="ok" onclick="approveReset(${idx})">Şifreyi Onayla</button>`:'-'}</td>
+      <td><div class="perm-row"><label><input type="checkbox" ${perms.entry?'checked':''} ${lockPerms?'disabled':''} onchange="togglePerm(${idx},'entry',this.checked)" />Giriş</label><label><input type="checkbox" ${perms.exit?'checked':''} ${lockPerms?'disabled':''} onchange="togglePerm(${idx},'exit',this.checked)" />Çıkış</label><label><input type="checkbox" ${perms.photo?'checked':''} ${lockPerms?'disabled':''} onchange="togglePerm(${idx},'photo',this.checked)" />Foto</label><label><input type="checkbox" ${perms.export?'checked':''} ${lockPerms?'disabled':''} onchange="togglePerm(${idx},'export',this.checked)" />Excel</label></div></td>
+      <td style="display:flex;gap:4px;flex-wrap:wrap;">${s.status!=='APPROVED'?`<button class="ok" onclick="approveStaff(${idx})">Onayla</button>`:`<button class="ghost" ${isSelf?'disabled':''} onclick="suspendStaff(${idx})">Askıya Al</button>`}<button class="ghost" onclick="setStaffPassword(${idx})">Şifre Belirle</button></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="7">Henüz personel kaydı yok.</td></tr>';
+}
+function editStaffField(idx, field, val) { if (!isAdmin()) return; const s = staffList[idx]; if (!s) return; const oldVal = s[field]; if (field === 'phone') { const clean = normPhone(val); if (clean.length < 10) { alert('Geçerli telefon numarası girin.'); renderStaff(); return; } if (staffList.some((other, i) => i !== idx && other.phone === clean)) { alert('Bu telefon numarası başka bir personelde kayıtlı.'); renderStaff(); return; } s.phone = clean; if (session?.phone === oldVal) session.phone = clean; } else { const cleanName = String(val || '').trim(); if (!cleanName) { alert('Ad soyad boş bırakılamaz.'); renderStaff(); return; } s.name = cleanName; if (session?.phone === s.phone) session.user = cleanName; } pushStaffRemote(s); appendAudit('PERSONEL GÜNCELLEME', s.phone, s.name, null, null); saveAll(); applyRoleUI(); renderStaff(); }
+function changeStaffRole(idx,role){ if (!isAdmin()) return; const s = staffList[idx]; if (!s) return; s.role=['ADMIN','SECURITY','OPERATOR'].includes(role)?role:'OPERATOR'; s.perms = permsForRole(s.role, s.perms); if (session?.phone === s.phone) { session.role = s.role; session.perms = { ...s.perms }; } pushStaffRemote(s); appendAudit('ROL DEĞİŞİKLİĞİ', s.phone, s.name, null, null); saveAll(); applyRoleUI(); renderStaff(); }
+function approveStaff(idx){ if(!isAdmin())return; staffList[idx].status='APPROVED'; pushStaffRemote(staffList[idx]); saveAll(); renderStaff(); }
+function suspendStaff(idx){ if(!isAdmin())return; if(session?.phone===staffList[idx].phone){alert('Kendi aktif hesabınızı askıya alamazsınız.');return;} staffList[idx].status='PENDING'; pushStaffRemote(staffList[idx]); saveAll(); renderStaff(); }
+function approveReset(idx){ if(!isAdmin())return; const s=staffList[idx]; s.passHash=s.pendingResetHash; s.pendingResetHash=''; s.status='APPROVED'; pushStaffRemote(s); appendAudit('ŞİFRE ONAY', s.phone, s.name, null, null); saveAll(); renderStaff(); alert('Yeni şifre onaylandı.'); }
+function setStaffPassword(idx){ if(!isAdmin())return; const s=staffList[idx]; const next=prompt(`${s.name} için yeni şifre (en az 4 karakter):`); if(!next)return; if(next.length<4){alert('Şifre en az 4 karakter olmalı.');return;} s.passHash=hashPass(next); s.pendingResetHash=''; pushStaffRemote(s); appendAudit('ŞİFRE BELİRLEME', s.phone, s.name, null, null); saveAll(); renderStaff(); alert('Şifre güncellendi.'); }
+function togglePerm(idx,key,val){ if(!isAdmin())return; const s=staffList[idx]; if(s.role==='ADMIN'||s.role==='SECURITY')return; s.perms={...DEFAULT_PERMS,...(s.perms||{}),[key]:val}; if(session?.phone===s.phone) session.perms={...s.perms}; pushStaffRemote(s); saveAll(); applyRoleUI(); }
+
+function syncVcmFields(){ const vcm=document.getElementById('x_VCM').value; const needKantar=(vcm==='EVET'&&!isAdmin())||vcm==='BİLMİYORUM'; const needFirma=vcm==='EVET'||vcm==='BİLMİYORUM'; document.getElementById('vcmExtra').style.display=needKantar?'':'none'; document.getElementById('x_VCM_KANTAR').required=needKantar; document.getElementById('vcmFirmaWrap').style.display=needFirma?'':'none'; document.getElementById('x_VCM_FIRMA').required=needFirma; if(vcm==='BİLMİYORUM') playVcmAlert(); }
+function deleteRecord(uid){ if(!isAdmin()){alert('Kayıt silme yalnızca Yönetici içindir.');return;} const rec=records.find(r=>r._uid===uid); if(!rec)return; const label=`${rec.FIRMA} / ${rec.KONTEYNER}`; if(!confirm(`"${label}" kaydını kalıcı olarak silmek istediğinize emin misiniz?`))return; records=records.filter(r=>r._uid!==uid); selectedOutgoingOrderIds.delete(uid); pendingSyncUids.delete(uid); savePendingSyncUids(); appendAudit('SİLME',uid,label,rec,null); deleteRecordRemote(uid); saveAll(); renderAll(); renderHome(); if(activeTabName==='raporlar')renderReports(); if(activeTabName==='denetim')renderAudit(); }
+function openPhotos(uid){ if(!isLoggedIn()||!hasPerm('photo')){alert('Fotoğraf görüntüleme yetkiniz yok.');return;} const rec=records.find(r=>r._uid===uid); const labels={arac:'Araç Fotoğrafı',dorse:'Dorse Fotoğrafı',gelen:'Gelen / Ürün Foto',irsaliye:'Sevk İrsaliyesi',giden:'Giden Ürün',dolum:'Dolum'}; document.getElementById('photoGallery').innerHTML=Object.entries(labels).map(([k,lbl])=>{const src=rec?.FOTOS?.[k];return`<div class="photo-box"><strong>${lbl}</strong>${src?`<img class="show" src="${src}" />`:'<div style="font-size:12px;color:#64748b;margin-top:8px;">Fotoğraf yok</div>'}</div>`;}).join(''); document.getElementById('photoModal').classList.add('open'); }
+function openRecordHistory(uid){ if(!isAdmin())return; const logs=auditLogs.filter(a=>a.recordUid===uid); document.getElementById('recHistoryBody').innerHTML=logs.map(a=>`<tr><td>${new Date(a.ts).toLocaleString('tr-TR')}</td><td>${a.user} (${a.phone})</td><td>${a.action}</td><td style="white-space:normal;max-width:460px;">${a.summary}</td></tr>`).join('')||'<tr><td colspan="4">Bu kayıt için değişiklik kaydı yok.</td></tr>'; document.getElementById('historyModal').classList.add('open'); }
+function closeModal(id){ if (id === 'securityModal' && isSecurity()) return; closeAllSuggestMenus(); document.getElementById(id).classList.remove('open'); }
+
+function filteredRecords(){ const q=(document.getElementById('qSearch').value||'').toLowerCase().trim(); const st=document.getElementById('fStatus').value; const nevi=document.getElementById('fNevi').value; const firma=document.getElementById('fFirma').value; return records.filter(r=>{const exited=Boolean(r.GIDEN_TARIH);if(st==='DEPODA'&&exited)return false;if(st==='CIKTI'&&!exited)return false;if(nevi&&r.NEVI!==nevi)return false;if(firma&&r.FIRMA!==firma)return false;if(q){const hay=[r.FIRMA,r.GELEN_ARAC,r.GIDEN_ARAC,r.KONTEYNER,r.MUHUR,r.NEVI,r.CESIT,r.ISLEM,r.ACTOR].join(' ').toLowerCase();if(!hay.includes(q))return false;}return true;}); }
+function renderAll(){
+  const firms=[...new Set(records.map(r=>r.FIRMA).filter(Boolean))].sort(); const fSel=document.getElementById('fFirma'); const curF=fSel.value;
+  fSel.innerHTML='<option value="">Firma: Tümü</option>'+firms.map(f=>`<option ${f===curF?'selected':''}>${f}</option>`).join('');
+  const list=filteredRecords(); const inside=records.filter(r=>!r.GIDEN_TARIH).length; const exited=records.length-inside;
+  const avgStay=records.length?Math.round(records.reduce((a,r)=>a+calcStayDays(r),0)/records.length):0;
+  document.getElementById('kpiTotal').textContent=records.length; document.getElementById('kpiInside').textContent=inside; document.getElementById('kpiExited').textContent=exited; document.getElementById('kpiAvgStay').textContent=avgStay+' gün';
+
+  const outgoingOrderList = list.filter(r => !r.GIDEN_TARIH && selectedOutgoingOrderIds.has(r._uid));
+  const normalList = list.filter(r => !(!r.GIDEN_TARIH && selectedOutgoingOrderIds.has(r._uid)));
+
+  document.getElementById('tblOutgoingOrdersBody').innerHTML = outgoingOrderList.map(r => `<tr><td style="display:flex;gap:4px;">${hasPerm('exit')?`<button class="warn" onclick="openExitModal('${r._uid}')">Çıkış Yap</button>`:''}${isAdmin()?`<button class="ghost" onclick="openEntryModal('${r._uid}')">Düzenle</button>`:''}<button class="ghost" onclick="toggleOutgoingOrder('${r._uid}',false)">Emri Kaldır</button></td><td>${r.GELEN_TARIH||'-'}</td><td>${r.SAAT||'-'}</td><td><strong>${r.FIRMA||'-'}</strong></td><td>${r.GELEN_ARAC||'-'}</td><td>${r.NEVI||'-'}</td><td>${r.CESIT||'-'}</td><td>${r.KONTEYNER||'-'}</td><td>${r.MUHUR||'-'}</td><td>${calcStayDays(r)} gün</td></tr>`).join('') || '<tr><td colspan="10">Çıkış iş emri girilmiş kayıt yok.</td></tr>';
+
+  document.getElementById('tblBody').innerHTML=normalList.map(r=>{const days=calcStayDays(r);const bekleTutar=calcStayTotal(r);const grand=formatTotalsText(calcGrandTotals(r));return`<tr><td style="display:flex;gap:4px;">${(!r.GIDEN_TARIH&&hasPerm('exit'))?`<button class="warn" onclick="openExitModal('${r._uid}')">Çıkış Yap</button>`:''}${isAdmin()?`<button class="ghost" onclick="openEntryModal('${r._uid}')">Düzenle</button>`:''}${isAdmin()?`<button class="ghost" onclick="openRecordHistory('${r._uid}')">Geçmiş</button>`:''}<button class="danger admin-only" onclick="deleteRecord('${r._uid}')">Sil</button></td><td>${r.GELEN_TARIH||'-'}</td><td>${r.SAAT||'-'}</td><td>${r.FIRMA||'-'}</td><td>${r.GELEN_ARAC||'-'}</td><td>${r.GELEN_DORSE||'-'}</td><td>${r.NEVI||'-'}</td><td>${r.CESIT||'-'}</td><td>${r.KONTEYNER||'-'}</td><td>${r.MUHUR||'-'}</td><td>${r.ISLEM||'-'}</td><td class="price-col"><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.INDIRME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','INDIRME_FIYAT',this.value)" /> ${sym(r.INDIRME_DOVIZ)}</td><td class="price-col"><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.YUKLEME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','YUKLEME_FIYAT',this.value)" /> ${sym(r.YUKLEME_DOVIZ)}</td><td class="price-col"><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.BEKLEME_GUN_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','BEKLEME_GUN_FIYAT',this.value)" /> ${sym(r.BEKLEME_DOVIZ)}</td><td class="price-col">${fmtMoney(bekleTutar,r.BEKLEME_DOVIZ)}</td><td class="price-col"><strong>${grand}</strong></td><td>${r.GIDEN_TARIH||'-'}</td><td>${r.SAAT1||'-'}</td><td>${r.GIDEN_ARAC||'-'}</td><td>${days} gün</td><td>${r.VCM||'-'}</td><td><button class="ghost" onclick="openPhotos('${r._uid}')">📷</button></td><td>${r.ACTOR||'-'}</td></tr>`;}).join('');
+  document.getElementById('cardList').innerHTML=normalList.map(r=>{const days=calcStayDays(r);const bekleTutar=calcStayTotal(r);const grand=formatTotalsText(calcGrandTotals(r));return`<div class="m-card"><div class="m-top"><span>${r.FIRMA}</span><span>${r.GIDEN_TARIH?'Çıktı':'Depoda'}</span></div><div class="m-actions">${(!r.GIDEN_TARIH&&hasPerm('exit'))?`<button class="warn" onclick="openExitModal('${r._uid}')">Çıkış Yap</button>`:''}${isAdmin()?`<button class="primary" onclick="openEntryModal('${r._uid}')">Düzenle</button>`:''}${isAdmin()?`<button class="ghost" onclick="openRecordHistory('${r._uid}')">Geçmiş</button>`:''}<button class="danger admin-only" onclick="deleteRecord('${r._uid}')">Sil</button><button class="ghost" onclick="openPhotos('${r._uid}')">Fotoğraflar</button></div><div class="m-meta"><div>${noLabelForNevi(r.NEVI)}: ${r.KONTEYNER||'-'} · Araç: ${r.GELEN_ARAC} → ${r.GIDEN_ARAC||'-'}</div><div>${r.NEVI} (${r.CESIT||'-'}) · ${r.ISLEM||'-'}</div><div>Bekleme: <strong>${days} gün</strong> · VCM: ${r.VCM||'-'}</div><div class="price-row">İndirme: ${fmtMoney(r.INDIRME_FIYAT,r.INDIRME_DOVIZ)} · Yükleme: ${fmtMoney(r.YUKLEME_FIYAT,r.YUKLEME_DOVIZ)}</div><div class="price-row">Bekleme: ${fmtMoney(bekleTutar,r.BEKLEME_DOVIZ)} · <strong>Genel: ${grand}</strong></div><div>Son İşlem: ${r.ACTOR||'-'}</div></div></div>`;}).join('');
+  applyRoleUI();
+}
+
+function setQuickRange(days){const to=new Date();const from=new Date(Date.now()-days*86400000);document.getElementById('rTo').value=to.toISOString().slice(0,10);document.getElementById('rFrom').value=from.toISOString().slice(0,10);renderReports();}
+function getReportRecords(){const from=document.getElementById('rFrom').value;const to=document.getElementById('rTo').value;return records.filter(r=>(!from||r.GELEN_TARIH>=from)&&(!to||r.GELEN_TARIH<=to));}
+function openFirmReport(firmName){activeFirmReportName=firmName;document.getElementById('firmInvoiceFilter').value='UNINVOICED';refreshActiveFirmReport();}
+function refreshActiveFirmReport(){
+  if(!activeFirmReportName)return;
+  const invFilter=document.getElementById('firmInvoiceFilter').value;
+  const allFirmRows=getReportRecords().filter(r=>(r.FIRMA||'Belirsiz')===activeFirmReportName);
+  const rows=allFirmRows.filter(r=>invFilter==='UNINVOICED'?!r.FATURALANDI:(invFilter==='INVOICED'?Boolean(r.FATURALANDI):true));
+  document.getElementById('firmDetailTitle').textContent=`${activeFirmReportName} — Tüm İşlemler (${rows.length} / ${allFirmRows.length} kayıt)`;
+  document.getElementById('firmDetailBody').innerHTML=rows.map(r=>`<tr><td><input type="checkbox" ${r.FATURALANDI?'checked':''} onchange="toggleInvoice('${r._uid}',this.checked)" /></td><td>${r.FATURA_TARIHI||'-'}</td><td>${r.GELEN_TARIH||'-'} ${r.SAAT||''}</td><td>${r.GIDEN_TARIH||'-'} ${r.SAAT1||''}</td><td>${r.NEVI||'-'}</td><td>${r.KONTEYNER||'-'}</td><td>${r.ISLEM||'-'}</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.INDIRME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','INDIRME_FIYAT',this.value)" /> ${sym(r.INDIRME_DOVIZ)}</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.YUKLEME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','YUKLEME_FIYAT',this.value)" /> ${sym(r.YUKLEME_DOVIZ)}</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.BEKLEME_GUN_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','BEKLEME_GUN_FIYAT',this.value)" /> ${sym(r.BEKLEME_DOVIZ)}</td><td>${r.GIDEN_TARIH?'Çıktı':'Depoda'}</td></tr>`).join('')||'<tr><td colspan="11">Bu filtrede kayıt yok.</td></tr>';
+  document.getElementById('firmDetailPanel').style.display='';
+}
+function renderReports(){
+  if(!isAdmin())return; const rows=getReportRecords(); const firms=[...new Set(records.map(r=>r.FIRMA).filter(Boolean))].sort(); const rSel=document.getElementById('rFirma');const cur=rSel.value;
+  rSel.innerHTML='<option value="">Bekleme Firma: Tümü</option>'+firms.map(f=>`<option ${f===cur?'selected':''}>${f}</option>`).join('');
+  const exited=rows.filter(r=>r.GIDEN_TARIH&&(!cur||r.FIRMA===cur)); const stays=exited.map(r=>calcStayDays(r));
+  const avg=stays.length?Math.round(stays.reduce((a,b)=>a+b,0)/stays.length):0; const min=stays.length?Math.min(...stays):0;const max=stays.length?Math.max(...stays):0;
+  document.getElementById('staySummary').textContent=`Kayıt: ${exited.length} | Ort: ${avg} gün | Min: ${min} gün | Max: ${max} gün`;
+  document.getElementById('stayBody').innerHTML=exited.map(r=>`<tr><td>${r.FIRMA}</td><td>${r.GELEN_TARIH}</td><td>${r.GIDEN_TARIH}</td><td>${calcStayDays(r)} gün</td><td>${fmtMoney(calcStayTotal(r),r.BEKLEME_DOVIZ)}</td><td>${r.ACTOR||'-'}</td></tr>`).join('');
+  const actors={};rows.forEach(r=>{const k=r.ACTOR||'Bilinmiyor';if(!actors[k])actors[k]={actor:k,role:r.ROLE||'-',count:0,exited:0,last:r.UPDATED_AT||0};actors[k].count++;if(r.GIDEN_TARIH)actors[k].exited++;if((r.UPDATED_AT||0)>actors[k].last)actors[k].last=r.UPDATED_AT||0;});
+  document.getElementById('actorBody').innerHTML=Object.values(actors).map(a=>`<tr><td>${a.actor}</td><td>${a.role}</td><td>${a.count}</td><td>${a.exited}</td><td>${a.last?new Date(a.last).toLocaleString('tr-TR'):'-'}</td></tr>`).join('');
+  const firmMap={};rows.forEach(r=>{const f=r.FIRMA||'Belirsiz';if(!firmMap[f])firmMap[f]={firm:f,total:0,inside:0,out:0,staySum:0,indir:{TRY:0,USD:0},yukle:{TRY:0,USD:0},bekle:{TRY:0,USD:0}};const m=firmMap[f];m.total++;if(r.GIDEN_TARIH)m.out++;else m.inside++;m.staySum+=calcStayDays(r);m.indir[r.INDIRME_DOVIZ==='USD'?'USD':'TRY']+=Number(r.INDIRME_FIYAT||0);m.yukle[r.YUKLEME_DOVIZ==='USD'?'USD':'TRY']+=Number(r.YUKLEME_FIYAT||0);m.bekle[r.BEKLEME_DOVIZ==='USD'?'USD':'TRY']+=calcStayTotal(r);});
+  document.getElementById('firmBody').innerHTML=Object.values(firmMap).map(f=>{const gTry=f.indir.TRY+f.yukle.TRY+f.bekle.TRY;const gUsd=f.indir.USD+f.yukle.USD+f.bekle.USD;return`<tr><td><button class="link-btn" onclick="openFirmReport('${f.firm.replace(/'/g,"\\'")}')">${f.firm}</button></td><td>${f.total}</td><td>${f.inside}</td><td>${f.out}</td><td>${Math.round(f.staySum/f.total)} gün</td><td class="price-col">${formatTotalsText(f.indir)}</td><td class="price-col">${formatTotalsText(f.yukle)}</td><td class="price-col">${formatTotalsText(f.bekle)}</td><td class="price-col">${gTry.toFixed(2)} ₺</td><td class="price-col">${gUsd.toFixed(2)} $</td></tr>`;}).join('');
+  applyRoleUI();
+}
+function renderAudit(){if(!isAdmin())return;document.getElementById('auditBody').innerHTML=auditLogs.slice(0,300).map(a=>`<tr><td>${new Date(a.ts).toLocaleString('tr-TR')}</td><td>${a.user} (${a.phone})</td><td>${a.role}</td><td>${a.action}</td><td>${a.recordLabel}</td><td style="white-space:normal;max-width:460px;">${a.summary}</td></tr>`).join('')||'<tr><td colspan="6">Henüz değişiklik kaydı yok.</td></tr>';}
+
+function importExcel(ev){if(!isAdmin()||typeof XLSX==='undefined')return;const file=ev.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{const wb=XLSX.read(reader.result,{type:'array'});const json=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});if(!json.length)return;records=json.map((row,i)=>{const d=row['PARA BİRİMİ']==='USD'?'USD':'TRY';const indir=Number(row['İNDİRME FİYAT']??row['FİYAT']??0);const yukle=Number(row['YÜKLEME FİYAT']??0);const gunF=Number(row['GÜNLÜK BEKLEME FİYAT']??0);const faturaTarihi=String(row['FATURA TARİHİ']||'').slice(0,10);const faturalandi=Boolean(faturaTarihi||row['FATURALANDI']==='EVET'||row['FATURALANDI']===true);const r={_uid:'xl_'+i+'_'+Date.now().toString(36),BATCH_ID:'xl_batch',FATURALANDI:faturalandi,FATURA_TARIHI:faturaTarihi,GELEN_TARIH:String(row['GELEN TARİH']||'').slice(0,10),SAAT:String(row['SAAT']||'').slice(0,5),FIRMA:String(row['FİRMA']||''),GELEN_ARAC:String(row['GELEN ARAÇ PLAKA']||''),GELEN_DORSE:String(row['GELEN DORSE PLAKA']||''),NEVI:String(row['NEVİ']||'MERMER'),CESIT:String(row['ÇEŞİT']||'-'),KONTEYNER:String(row['KONTEYNER NO']||''),MUHUR:String(row['MÜHÜR NO']||''),ISLEM:String(row['YAPILAN İŞLEM']||'İNDİRME'),INDIRME_FIYAT:indir,INDIRME_DOVIZ:d,YUKLEME_FIYAT:yukle,YUKLEME_DOVIZ:d,BEKLEME_GUN_FIYAT:gunF,BEKLEME_DOVIZ:d,GIDEN_TARIH:String(row['GİDEN TARİH']||'').slice(0,10),SAAT1:String(row['SAAT.1']||'').slice(0,5),GIDEN_ARAC:String(row['GİDEN ARAÇ PLAKA']||''),GIDEN_DORSE:String(row['GİDEN DORSE PLAKA']||''),VCM:String(row['VCM DURUMU']||'HAYIR'),VCM_KANTAR:String(row['VCM KANTAR']||''),VCM_FIRMA:String(row['VCM FİRMA']||''),ACIKLAMA1:String(row['AÇIKLAMA 1']||''),ACIKLAMA2:String(row['AÇIKLAMA 2 ']||row['AÇIKLAMA 2']||''),FOTOS:{},ACTOR:`${session.user} (Excel)`,ROLE:session.role,UPDATED_AT:Date.now()};pushRecordRemote(r);return r;});appendAudit('EXCEL İÇE AKTAR','bulk',`${records.length} kayıt`,null,null);saveAll();renderAll();renderHome();};reader.readAsArrayBuffer(file);}
+function toExcelRows(list){return list.map(r=>{const days=calcStayDays(r);const bekleT=calcStayTotal(r);const grand=calcGrandTotals(r);const base={'FATURALANDI':r.FATURALANDI?'EVET':'HAYIR','FATURA TARİHİ':r.FATURA_TARIHI,'GELEN TARİH':r.GELEN_TARIH,'SAAT':r.SAAT,'FİRMA':r.FIRMA,'GELEN ARAÇ PLAKA':r.GELEN_ARAC,'GELEN DORSE PLAKA':r.GELEN_DORSE,'NEVİ':r.NEVI,'ÇEŞİT':r.CESIT,'MERMER / KONTEYNER / TANK NO':r.KONTEYNER,'MÜHÜR NO':r.MUHUR,'YAPILAN İŞLEM':r.ISLEM};if(isAdmin()){base['İNDİRME FİYAT']=r.INDIRME_FIYAT??0;base['İNDİRME DÖVİZ']=r.INDIRME_DOVIZ||'TRY';base['YÜKLEME FİYAT']=r.YUKLEME_FIYAT??0;base['YÜKLEME DÖVİZ']=r.YUKLEME_DOVIZ||'TRY';base['GÜNLÜK BEKLEME FİYAT']=r.BEKLEME_GUN_FIYAT??0;base['BEKLEME TUTAR']=bekleT;base['BEKLEME DÖVİZ']=r.BEKLEME_DOVIZ||'TRY';base['GENEL TOPLAM TRY']=grand.TRY;base['GENEL TOPLAM USD']=grand.USD;}return{...base,'GİDEN TARİH':r.GIDEN_TARIH,'SAAT.1':r.SAAT1,'GİDEN ARAÇ PLAKA':r.GIDEN_ARAC,'GİDEN DORSE PLAKA':r.GIDEN_DORSE,'BEKLEME GÜN':days,'VCM DURUMU':r.VCM,'VCM KANTAR':r.VCM_KANTAR,'VCM FİRMA':r.VCM_FIRMA,'SON İŞLEMİ YAPAN':r.ACTOR,'AÇIKLAMA 1':r.ACIKLAMA1,'AÇIKLAMA 2 ':r.ACIKLAMA2};});}
+function exportMainExcel(){if(!hasPerm('export')||typeof XLSX==='undefined')return;const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(toExcelRows(records)),'Sayfa1');XLSX.writeFile(wb,'GELEN_GIDEN_DEPO_TAKIP_GUNCELL.xlsx');}
+function exportReportExcel(){if(!isAdmin()||typeof XLSX==='undefined')return;const wb=XLSX.utils.book_new();const rows=getReportRecords();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(toExcelRows(rows)),'Detay');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(auditLogs),'Denetim Kaydi');XLSX.writeFile(wb,'DEPO_RAPOR.xlsx');}
+
+syncGateVisibility();
+applyRoleUI();
+renderHome();
+renderAll();
+initSupabaseSync();
+</script>
+</body>
+</html>
