@@ -1859,18 +1859,76 @@ function refreshActiveFirmReport(){
   document.getElementById('firmDetailBody').innerHTML=rows.map(r=>`<tr><td><input type="checkbox" ${r.FATURALANDI?'checked':''} onchange="toggleInvoice('${r._uid}',this.checked)" /></td><td>${r.FATURA_TARIHI||'-'}</td><td>${r.GELEN_TARIH||'-'} ${r.SAAT||''}</td><td>${r.GIDEN_TARIH||'-'} ${r.SAAT1||''}</td><td>${r.NEVI||'-'}</td><td>${r.KONTEYNER||'-'}</td><td>${r.ISLEM||'-'}</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.INDIRME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','INDIRME_FIYAT',this.value)" /> ${sym(r.INDIRME_DOVIZ)}</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.YUKLEME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','YUKLEME_FIYAT',this.value)" /> ${sym(r.YUKLEME_DOVIZ)}</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.BEKLEME_GUN_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','BEKLEME_GUN_FIYAT',this.value)" /> ${sym(r.BEKLEME_DOVIZ)}</td><td>${r.GIDEN_TARIH?'Çıktı':'Depoda'}</td></tr>`).join('')||'<tr><td colspan="11">Bu filtrede kayıt yok.</td></tr>';
   document.getElementById('firmDetailPanel').style.display='';
 }
-function renderReports(){
-  if(!isAdmin())return; const rows=getReportRecords(); const firms=[...new Set(records.map(r=>r.FIRMA).filter(Boolean))].sort(); const rSel=document.getElementById('rFirma');const cur=rSel.value;
-  rSel.innerHTML='<option value="">Bekleme Firma: Tümü</option>'+firms.map(f=>`<option ${f===cur?'selected':''}>${f}</option>`).join('');
-  const exited=rows.filter(r=>r.GIDEN_TARIH&&(!cur||r.FIRMA===cur)); const stays=exited.map(r=>calcStayDays(r));
-  const avg=stays.length?Math.round(stays.reduce((a,b)=>a+b,0)/stays.length):0; const min=stays.length?Math.min(...stays):0;const max=stays.length?Math.max(...stays):0;
-  document.getElementById('staySummary').textContent=`Kayıt: ${exited.length} | Ort: ${avg} gün | Min: ${min} gün | Max: ${max} gün`;
-  document.getElementById('stayBody').innerHTML=exited.map(r=>`<tr><td>${r.FIRMA}</td><td>${r.GELEN_TARIH}</td><td>${r.GIDEN_TARIH}</td><td>${calcStayDays(r)} gün</td><td>${fmtMoney(calcStayTotal(r),r.BEKLEME_DOVIZ)}</td><td>${r.ACTOR||'-'}</td></tr>`).join('');
-  const actors={};rows.forEach(r=>{const k=r.ACTOR||'Bilinmiyor';if(!actors[k])actors[k]={actor:k,role:r.ROLE||'-',count:0,exited:0,last:r.UPDATED_AT||0};actors[k].count++;if(r.GIDEN_TARIH)actors[k].exited++;if((r.UPDATED_AT||0)>actors[k].last)actors[k].last=r.UPDATED_AT||0;});
-  document.getElementById('actorBody').innerHTML=Object.values(actors).map(a=>`<tr><td>${a.actor}</td><td>${a.role}</td><td>${a.count}</td><td>${a.exited}</td><td>${a.last?new Date(a.last).toLocaleString('tr-TR'):'-'}</td></tr>`).join('');
-  const firmMap={};rows.forEach(r=>{const f=r.FIRMA||'Belirsiz';if(!firmMap[f])firmMap[f]={firm:f,total:0,inside:0,out:0,staySum:0,indir:{TRY:0,USD:0},yukle:{TRY:0,USD:0},bekle:{TRY:0,USD:0}};const m=firmMap[f];m.total++;if(r.GIDEN_TARIH)m.out++;else m.inside++;m.staySum+=calcStayDays(r);m.indir[r.INDIRME_DOVIZ==='USD'?'USD':'TRY']+=Number(r.INDIRME_FIYAT||0);m.yukle[r.YUKLEME_DOVIZ==='USD'?'USD':'TRY']+=Number(r.YUKLEME_FIYAT||0);m.bekle[r.BEKLEME_DOVIZ==='USD'?'USD':'TRY']+=calcStayTotal(r);});
-  document.getElementById('firmBody').innerHTML=Object.values(firmMap).map(f=>{const gTry=f.indir.TRY+f.yukle.TRY+f.bekle.TRY;const gUsd=f.indir.USD+f.yukle.USD+f.bekle.USD;return`<tr><td><button class="link-btn" onclick="openFirmReport('${f.firm.replace(/'/g,"\\'")}')">${f.firm}</button></td><td>${f.total}</td><td>${f.inside}</td><td>${f.out}</td><td>${Math.round(f.staySum/f.total)} gün</td><td class="price-col">${formatTotalsText(f.indir)}</td><td class="price-col">${formatTotalsText(f.yukle)}</td><td class="price-col">${formatTotalsText(f.bekle)}</td><td class="price-col">${gTry.toFixed(2)} ₺</td><td class="price-col">${gUsd.toFixed(2)} $</td></tr>`;}).join('');
-  applyRoleUI();
+function renderReports() {
+  if (!isAdmin()) return;
+
+  const rSel = document.getElementById('rFirma');
+  const staySummaryEl = document.getElementById('staySummary');
+  const stayBodyEl = document.getElementById('stayBody');
+  const actorBodyEl = document.getElementById('actorBody');
+  const firmBodyEl = document.getElementById('firmBody');
+  if (!rSel || !staySummaryEl || !stayBodyEl || !actorBodyEl || !firmBodyEl) return;
+
+  const safeRecords = Array.isArray(records) ? records.filter(Boolean) : [];
+  const rows = typeof getReportRecords === 'function' ? (getReportRecords() || []).filter(Boolean) : safeRecords;
+
+  const firms = [...new Set(safeRecords.map(r => r.FIRMA).filter(Boolean))].sort();
+  const cur = rSel.value || '';
+  rSel.innerHTML =
+    '<option value="">Bekleme Firma: Tümü</option>' +
+    firms.map(f => `<option value="${String(f).replace(/"/g, '&quot;')}" ${f === cur ? 'selected' : ''}>${f}</option>`).join('');
+  rSel.value = cur;
+
+  const exited = rows.filter(r => r.GIDEN_TARIH && (!cur || r.FIRMA === cur));
+  const stays = exited.map(r => Number(calcStayDays(r) || 0));
+  const avg = stays.length ? Math.round(stays.reduce((a, b) => a + b, 0) / stays.length) : 0;
+  const min = stays.length ? Math.min(...stays) : 0;
+  const max = stays.length ? Math.max(...stays) : 0;
+
+  staySummaryEl.textContent = `Kayıt: ${exited.length} | Ort: ${avg} gün | Min: ${min} gün | Max: ${max} gün`;
+  stayBodyEl.innerHTML = exited.map(r => {
+    const stay = Number(calcStayDays(r) || 0);
+    const total = Number(calcStayTotal(r) || 0);
+    return `<tr><td>${r.FIRMA || '-'}</td><td>${r.GELEN_TARIH || '-'}</td><td>${r.GIDEN_TARIH || '-'}</td><td>${stay} gün</td><td>${fmtMoney(total, r.BEKLEME_DOVIZ)}</td><td>${r.ACTOR || '-'}</td></tr>`;
+  }).join('') || '<tr><td colspan="6">Kayıt yok.</td></tr>';
+
+  const actors = {};
+  rows.forEach(r => {
+    const k = r.ACTOR || 'Bilinmiyor';
+    if (!actors[k]) actors[k] = { actor: k, role: r.ROLE || '-', count: 0, exited: 0, last: 0 };
+    actors[k].count++;
+    if (r.GIDEN_TARIH) actors[k].exited++;
+    const ts = Number(r.UPDATED_AT || 0);
+    if (Number.isFinite(ts) && ts > actors[k].last) actors[k].last = ts;
+  });
+  actorBodyEl.innerHTML = Object.values(actors).map(a => {
+    const d = a.last ? new Date(a.last) : null;
+    const dtText = (d && !Number.isNaN(d.getTime())) ? d.toLocaleString('tr-TR') : '-';
+    return `<tr><td>${a.actor}</td><td>${a.role}</td><td>${a.count}</td><td>${a.exited}</td><td>${dtText}</td></tr>`;
+  }).join('') || '<tr><td colspan="5">Kayıt yok.</td></tr>';
+
+  const firmMap = {};
+  rows.forEach(r => {
+    const f = r.FIRMA || 'Belirsiz';
+    if (!firmMap[f]) {
+      firmMap[f] = { firm: f, total: 0, inside: 0, out: 0, staySum: 0, indir: { TRY: 0, USD: 0 }, yukle: { TRY: 0, USD: 0 }, bekle: { TRY: 0, USD: 0 } };
+    }
+    const m = firmMap[f];
+    m.total++;
+    if (r.GIDEN_TARIH) m.out++; else m.inside++;
+    m.staySum += Number(calcStayDays(r) || 0);
+    m.indir[r.INDIRME_DOVIZ === 'USD' ? 'USD' : 'TRY'] += Number(r.INDIRME_FIYAT || 0) || 0;
+    m.yukle[r.YUKLEME_DOVIZ === 'USD' ? 'USD' : 'TRY'] += Number(r.YUKLEME_FIYAT || 0) || 0;
+    m.bekle[r.BEKLEME_DOVIZ === 'USD' ? 'USD' : 'TRY'] += Number(calcStayTotal(r) || 0) || 0;
+  });
+
+  firmBodyEl.innerHTML = Object.values(firmMap).map(f => {
+    const gTry = f.indir.TRY + f.yukle.TRY + f.bekle.TRY;
+    const gUsd = f.indir.USD + f.yukle.USD + f.bekle.USD;
+    const avgStay = f.total ? Math.round(f.staySum / f.total) : 0;
+    const safeFirm = String(f.firm).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    return `<tr><td><button class="link-btn" onclick="openFirmReport('${safeFirm}')">${f.firm}</button></td><td>${f.total}</td><td>${f.inside}</td><td>${f.out}</td><td>${avgStay} gün</td><td class="price-col">${formatTotalsText(f.indir)}</td><td class="price-col">${formatTotalsText(f.yukle)}</td><td class="price-col">${formatTotalsText(f.bekle)}</td><td class="price-col">${gTry.toFixed(2)} ₺</td><td class="price-col">${gUsd.toFixed(2)} $</td></tr>`;
+  }).join('') || '<tr><td colspan="10">Kayıt yok.</td></tr>';
 }
 function renderAudit() {
   if (!isAdmin()) return;
