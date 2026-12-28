@@ -866,7 +866,17 @@ const fromDbRecord = (row) => ({
   UPDATED_AT: Number(row.updated_at || Date.now())
 });
 const toDbAudit = (a) => ({ id:a.id, ts:a.ts, user_name:a.user, phone:a.phone, role:a.role, action:a.action, record_uid:a.recordUid, record_label:a.recordLabel, summary:a.summary });
-const fromDbAudit = (row) => ({ id:row.id, ts:row.ts, user:row.user_name, phone:row.phone, role:row.role, action:row.action, recordUid:row.record_uid, recordLabel:row.record_label, summary:row.summary });
+
+const fromDbAudit = (row = {}) => ({
+  id: row.id ?? '',
+  ts: row.ts ?? row.created_at ?? '',
+  user: row.user_name ?? row.user ?? '',
+  phone: row.phone ?? '',
+  role: row.role ?? '',
+  action: row.action ?? '',
+  recordUid: row.record_uid ?? row.recordUid ?? '',
+  detail: row.detail ?? row.details ?? ''
+});
 const permsForRole = (role, custom) => role === 'ADMIN' ? ADMIN_PERMS : (role === 'SECURITY' ? SECURITY_PERMS : (custom || DEFAULT_PERMS));
 const toDbStaff = (s) => ({ phone:s.phone, name:s.name, pass_hash:s.passHash, role:s.role||'OPERATOR', status:s.status||'PENDING', pending_reset_hash:s.pendingResetHash||'', perms:permsForRole(s.role, s.perms), created_at:s.createdAt||new Date().toISOString() });
 const fromDbStaff = (row) => ({ phone:row.phone, name:row.name, passHash:row.pass_hash, role:row.role||'OPERATOR', status:row.status||'PENDING', pendingResetHash:row.pending_reset_hash||'', perms:permsForRole(row.role, row.perms), createdAt:row.created_at });
