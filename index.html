@@ -1848,16 +1848,69 @@ function renderAll(){
 }
 
 function setQuickRange(days){const to=new Date();const from=new Date(Date.now()-days*86400000);document.getElementById('rTo').value=to.toISOString().slice(0,10);document.getElementById('rFrom').value=from.toISOString().slice(0,10);renderReports();}
-function getReportRecords(){const from=document.getElementById('rFrom').value;const to=document.getElementById('rTo').value;return records.filter(r=>(!from||r.GELEN_TARIH>=from)&&(!to||r.GELEN_TARIH<=to));}
-function openFirmReport(firmName){activeFirmReportName=firmName;document.getElementById('firmInvoiceFilter').value='UNINVOICED';refreshActiveFirmReport();}
-function refreshActiveFirmReport(){
-  if(!activeFirmReportName)return;
-  const invFilter=document.getElementById('firmInvoiceFilter').value;
-  const allFirmRows=getReportRecords().filter(r=>(r.FIRMA||'Belirsiz')===activeFirmReportName);
-  const rows=allFirmRows.filter(r=>invFilter==='UNINVOICED'?!r.FATURALANDI:(invFilter==='INVOICED'?Boolean(r.FATURALANDI):true));
-  document.getElementById('firmDetailTitle').textContent=`${activeFirmReportName} — Tüm İşlemler (${rows.length} / ${allFirmRows.length} kayıt)`;
-  document.getElementById('firmDetailBody').innerHTML=rows.map(r=>`<tr><td><input type="checkbox" ${r.FATURALANDI?'checked':''} onchange="toggleInvoice('${r._uid}',this.checked)" /></td><td>${r.FATURA_TARIHI||'-'}</td><td>${r.GELEN_TARIH||'-'} ${r.SAAT||''}</td><td>${r.GIDEN_TARIH||'-'} ${r.SAAT1||''}</td><td>${r.NEVI||'-'}</td><td>${r.KONTEYNER||'-'}</td><td>${r.ISLEM||'-'}</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.INDIRME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','INDIRME_FIYAT',this.value)" /> ${sym(r.INDIRME_DOVIZ)}</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.YUKLEME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','YUKLEME_FIYAT',this.value)" /> ${sym(r.YUKLEME_DOVIZ)}</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.BEKLEME_GUN_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','BEKLEME_GUN_FIYAT',this.value)" /> ${sym(r.BEKLEME_DOVIZ)}</td><td>${r.GIDEN_TARIH?'Çıktı':'Depoda'}</td></tr>`).join('')||'<tr><td colspan="11">Bu filtrede kayıt yok.</td></tr>';
-  document.getElementById('firmDetailPanel').style.display='';
+function getReportRecords() {
+  const fromEl = document.getElementById('rFrom');
+  const toEl = document.getElementById('rTo');
+  const from = fromEl ? String(fromEl.value || '').trim() : '';
+  const to = toEl ? String(toEl.value || '').trim() : '';
+  const list = Array.isArray(records) ? records.filter(Boolean) : [];
+
+  const toIso = (val) => {
+    const s = String(val || '').trim();
+    if (!s) return '';
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    const m = s.match(/^(\d{2})[./-](\d{2})[./-](\d{4})$/);
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : s;
+  };
+
+  const fIso = toIso(from);
+  const tIso = toIso(to);
+
+  return list.filter(r => {
+    const gIso = toIso(r.GELEN_TARIH);
+    if (fIso && (!gIso || gIso < fIso)) return false;
+    if (tIso && (!gIso || gIso > tIso)) return false;
+    return true;
+  });
+}
+
+function openFirmReport(firmName) {
+  activeFirmReportName = firmName;
+  const sel = document.getElementById('firmInvoiceFilter');
+  if (sel) sel.value = 'UNINVOICED';
+  refreshActiveFirmReport();
+}
+
+function refreshActiveFirmReport() {
+  if (!activeFirmReportName) return;
+  const sel = document.getElementById('firmInvoiceFilter');
+  const titleEl = document.getElementById('firmDetailTitle');
+  const bodyEl = document.getElementById('firmDetailBody');
+  const panelEl = document.getElementById('firmDetailPanel');
+  if (!titleEl || !bodyEl || !panelEl) return;
+
+  const invFilter = sel ? sel.value : 'ALL';
+  const allFirmRows = getReportRecords().filter(r => (r.FIRMA || 'Belirsiz') === activeFirmReportName);
+  const rows = allFirmRows.filter(r =>
+    invFilter === 'UNINVOICED' ? !r.FATURALANDI :
+    invFilter === 'INVOICED' ? Boolean(r.FATURALANDI) : true
+  );
+
+  titleEl.textContent = `${activeFirmReportName} — Tüm İşlemler (${rows.length} / ${allFirmRows.length} kayıt)`;
+  bodyEl.innerHTML = rows.map(r => `<tr>
+    <td><input type="checkbox" ${r.FATURALANDI ? 'checked' : ''} onchange="toggleInvoice('${r._uid}',this.checked)" /></td>
+    <td>${r.FATURA_TARIHI || '-'}</td>
+    <td>${r.GELEN_TARIH || '-'} ${r.SAAT || ''}</td>
+    <td>${r.GIDEN_TARIH || '-'} ${r.SAAT1 || ''}</td>
+    <td>${r.NEVI || '-'}</td>
+    <td>${r.KONTEYNER || '-'}</td>
+    <td>${r.ISLEM || '-'}</td>
+    <td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.INDIRME_FIYAT || 0)}" onchange="updateRecordPriceInline('${r._uid}','INDIRME_FIYAT',this.value)" /> ${sym(r.INDIRME_DOVIZ)}</td>
+    <td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.YUKLEME_FIYAT || 0)}" onchange="updateRecordPriceInline('${r._uid}','YUKLEME_FIYAT',this.value)" /> ${sym(r.YUKLEME_DOVIZ)}</td>
+    <td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.BEKLEME_GUN_FIYAT || 0)}" onchange="updateRecordPriceInline('${r._uid}','BEKLEME_GUN_FIYAT',this.value)" /> ${sym(r.BEKLEME_DOVIZ)}</td>
+    <td>${r.GIDEN_TARIH ? 'Çıktı' : 'Depoda'}</td>
+  </tr>`).join('') || '<tr><td colspan="11">Bu filtrede kayıt yok.</td></tr>';
+  panelEl.style.display = '';
 }
 function renderReports() {
   if (!isAdmin()) return;
