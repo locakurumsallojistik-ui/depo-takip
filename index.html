@@ -1024,113 +1024,124 @@ async function initSupabaseSync() {
   if (!sb) { updateSyncBadge('Yerel Mod', false); return; }
   updateSyncBadge('Bağlanıyor...', false);
   const epoch = ++syncEpoch;
+  const [rRes, aRes, sRes, wRes] = await Promise.all([
+    sb.from('depo_kayitlari').select('*').order('updated_at', { ascending:false }),
+    sb.from('denetim_kayitlari').select('*').order('ts', { ascending:false }).limit(200),
+    sb.from('personel').select('*'),
+    sb.from('is_emirleri').select('*').order('updated_at', { ascending:false })
+  ]);
+  if (rRes.error) showSyncErrorBanner(`Kayıtlar alınamadı: ${rRes.error.message}`);
+  else if (rRes.data) await mergeRecordsSafe(rRes.data, epoch);
 
-  try {
-    const savedOut = JSON.parse(localStorage.getItem('depo_wo_out_ids') || '[]');
-    if (Array.isArray(savedOut)) {
-      const current = selectedOutgoingOrderIds instanceof Set ? selectedOutgoingOrderIds : new Set();
-      savedOut.forEach(id => {
-        const k = String(id ?? '').trim();
-        if (k) current.add(k);
-      });
-      selectedOutgoingOrderIds = current;
-    }
-  } catch (_) {}
+  if (aRes.error) showSyncErrorBanner(`Denetim alınamadı: ${aRes.error.message}`);
+  else if (aRes.data) auditLogs = aRes.data.map(fromDbAudit);
 
-  try {
-    const [rRes, aRes, sRes, wRes] = await Promise.all([
-      sb.from('depo_kayitlari').select('*').order('updated_at', { ascending: false }),
-      sb.from('denetim_kayitlari').select('*').order('ts', { ascending: false }).limit(200),
-      sb.from('personel').select('*'),
-      sb.from('is_emirleri').select('*').order('updated_at', { ascending: false })
-    ]);
+  if (sRes.error) showSyncErrorBanner(`Personel alınamadı: ${sRes.error.message}`);
+  else if (sRes.data) staffList = sRes.data.map(fromDbStaff);
 
-    if (rRes.error) showSyncErrorBanner(`Kayıtlar alınamadı: ${rRes.error.message}`);
-    else if (Array.isArray(rRes.data)) await mergeRecordsSafe(rRes.data, epoch);
-
-    if (aRes.error) showSyncErrorBanner(`Denetim alınamadı: ${aRes.error.message}`);
-    else if (Array.isArray(aRes.data)) {
-      auditLogs = aRes.data.filter(Boolean).map(row => {
-        try { return fromDbAudit(row); } catch (_) { return null; }
-      }).filter(Boolean);
-    }
-
-    if (sRes.error) showSyncErrorBanner(`Personel alınamadı: ${sRes.error.message}`);
-    else if (Array.isArray(sRes.data)) {
-      staffList = sRes.data.filter(Boolean).map(row => {
-        try { return fromDbStaff(row); } catch (_) { return null; }
-      }).filter(Boolean);
-    }
-
-    if (wRes.error) showSyncErrorBanner(`İş emirleri alınamadı: ${wRes.error.message}`);
-    else if (Array.isArray(wRes.data)) {
-      const byId = new Map(workOrders.map(w => [w.id, w]));
-      wRes.data.forEach(row => {
-        const mapped = fromDbWorkOrder(row);
-        if (!mapped || pendingWoSyncIds.has(mapped.id)) return;
-        const local = byId.get(mapped.id);
-        if (!local || Number(mapped.UPDATED_AT || 0) >= Number(local.UPDATED_AT || 0)) {
-          byId.set(mapped.id, mapped);
-        }
-      });
-      workOrders = [...byId.values()].sort((a, b) => Number(b.UPDATED_AT || 0) - Number(a.UPDATED_AT || 0));
-      if (typeof saveWorkOrdersLocal === 'function') saveWorkOrdersLocal();
-    }
-
-    if (epoch !== syncEpoch) return;
-
-    await flushPendingRecordsRemote();
-    await flushPendingWorkOrdersRemote();
-
-    if (typeof saveAll === 'function') saveAll();
-    if (typeof renderAll === 'function') renderAll();
-
-    const tab = String(activeTabName || '').toLowerCase();
-    if (tab === 'anasayfa' && typeof renderHome === 'function') renderHome();
-    if (tab === 'isemirleri' && typeof renderWorkOrdersView === 'function') renderWorkOrdersView();
-    if (tab === 'raporlar' && isAdmin() && typeof renderReports === 'function') renderReports();
-    if (tab === 'denetim' && isAdmin() && typeof renderAudit === 'function') renderAudit();
-    if (tab === 'personel' && isAdmin() && typeof renderStaff === 'function') renderStaff();
-
-    updateSyncBadge('Senkron', true);
-
-    if (window._depoRealtimeChannel) {
-      sb.removeChannel(window._depoRealtimeChannel);
-    }
-    window._depoRealtimeChannel = sb.channel('depo-canli-v1')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'depo_kayitlari' }, (payload) => {
-        enqueueSyncMerge(() => {
-          if (payload.eventType === 'DELETE') {
-            const deletedUid = payload.old?.uid;
-            if (deletedUid) {
-              records = records.filter(r => r._uid !== deletedUid);
-              pendingSyncUids.delete(deletedUid);
-              savePendingSyncUids();
-            }
-          }
-        });
-      })
-      .subscribe();
-  } catch (err) {
-    showSyncErrorBanner(`Senkron hatası: ${err?.message || err}`);
-    updateSyncBadge('Hata', false);
+  if (wRes.error) showSyncErrorBanner(`İş emirleri alınamadı: ${wRes.error.message}`);
+  else if (wRes.data) {
+    const byId = new Map(workOrders.map(w => [w.id, w]));
+    wRes.data.forEach(row => {
+      const mapped = fromDbWorkOrder(row);
+      if (pendingWoSyncIds.has(mapped.id)) return;
+      const local = byId.get(mapped.id);
+      if (!local || Number(mapped.UPDATED_AT || 0) >= Number(local.UPDATED_AT || 0)) {
+        byId.set(mapped.id, mapped);
+      }
+    });
+    workOrders = [...byId.values()].sort((a, b) => Number(b.UPDATED_AT || 0) - Number(a.UPDATED_AT || 0));
+    if (typeof saveWorkOrdersLocal === 'function') saveWorkOrdersLocal();
   }
+
+  if (typeof renderHome === 'function') renderHome();
+  if (typeof renderWorkOrdersView === 'function') renderWorkOrdersView();
+  }
+
+  await flushPendingRecordsRemote();
+  await flushPendingWorkOrdersRemote();
+  saveAll(); renderAll();
+  if (activeTabName === 'anasayfa') renderHome();
+  if (activeTabName === 'isemirleri') renderWorkOrdersView();
+  if (activeTabName === 'raporlar') renderReports();
+  if (activeTabName === 'denetim') renderAudit();
+  if (activeTabName === 'personel') renderStaff();
+
+  sb.channel('depo-canli-v1')
+    .on('postgres_changes', { event:'*', schema:'public', table:'depo_kayitlari' }, (payload) => {
+      enqueueSyncMerge(() => {
+        if (payload.eventType === 'DELETE') {
+          const deletedUid = payload.old?.uid;
+          if (deletedUid) {
+            records = records.filter(r => r._uid !== deletedUid);
+            pendingSyncUids.delete(deletedUid);
+            savePendingSyncUids();
+          }
+        } else if (payload.new) {
+          const mapped = fromDbRecord(payload.new);
+          if (pendingSyncUids.has(mapped._uid)) return;
+          const idx = records.findIndex(r => r._uid === mapped._uid);
+          if (idx >= 0) records[idx] = mapped; else records.unshift(mapped);
+        }
+        saveAll(); renderAll();
+        if (activeTabName === 'anasayfa') renderHome();
+        if (activeTabName === 'isemirleri') renderWorkOrdersView();
+        if (activeTabName === 'raporlar') renderReports();
+      });
+    })
+    .on('postgres_changes', { event:'INSERT', schema:'public', table:'denetim_kayitlari' }, (payload) => {
+      if (!payload.new) return;
+      const mapped = fromDbAudit(payload.new);
+      if (!auditLogs.some(a => a.id === mapped.id)) auditLogs.unshift(mapped);
+      saveAll();
+      if (activeTabName === 'denetim') renderAudit();
+    })
+    .on('postgres_changes', { event:'*', schema:'public', table:'personel' }, (payload) => {
+      if (payload.eventType === 'DELETE') staffList = staffList.filter(s => s.phone !== payload.old.phone);
+      else if (payload.new) {
+        const mapped = fromDbStaff(payload.new);
+        const idx = staffList.findIndex(s => s.phone === mapped.phone);
+        if (idx >= 0) staffList[idx] = mapped; else staffList.push(mapped);
+      }
+      saveAll();
+      if (activeTabName === 'personel') renderStaff();
+    })
+    .on('postgres_changes', { event:'*', schema:'public', table:'is_emirleri' }, (payload) => {
+      if (payload.eventType === 'DELETE') {
+        const deletedId = payload.old?.id;
+        if (deletedId) {
+          workOrders = workOrders.filter(w => w.id !== deletedId);
+          pendingWoSyncIds.delete(deletedId);
+          localStorage.setItem(PENDING_WO_SYNC_KEY, JSON.stringify([...pendingWoSyncIds]));
+        }
+      } else if (payload.new) {
+        const mapped = fromDbWorkOrder(payload.new);
+        if (pendingWoSyncIds.has(mapped.id)) return;
+        const idx = workOrders.findIndex(w => w.id === mapped.id);
+        if (idx >= 0) workOrders[idx] = mapped; else workOrders.unshift(mapped);
+      }
+      saveAll();
+      if (activeTabName === 'isemirleri') renderWorkOrdersView();
+      if (activeTabName === 'anasayfa') renderHome();
+    })
+    .subscribe((status) => {
+      updateSyncBadge(status === 'SUBSCRIBED' ? 'Canlı (Supabase)' : 'Yerel / Yeniden Bağlanıyor', status === 'SUBSCRIBED');
+      if (status === 'SUBSCRIBED') {
+        flushPendingRecordsRemote();
+        flushPendingWorkOrdersRemote();
+      }
+    });
 }
+
 window.addEventListener('online', () => {
   flushPendingRecordsRemote();
   flushPendingWorkOrdersRemote();
 });
 
 function saveAll() {
-  const outArr = selectedOutgoingOrderIds instanceof Set
-    ? [...selectedOutgoingOrderIds].map(String)
-    : Array.isArray(selectedOutgoingOrderIds)
-      ? selectedOutgoingOrderIds.map(String)
-      : [];
-
   localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
   localStorage.setItem(WO_KEY, JSON.stringify(workOrders));
-  localStorage.setItem('depo_wo_out_ids', JSON.stringify(outArr));
+  localStorage.setItem('depo_wo_out_ids', JSON.stringify([...selectedOutgoingOrderIds]));
   localStorage.setItem(AUDIT_KEY, JSON.stringify(auditLogs));
   localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
   localStorage.setItem(PRICE_KEY, JSON.stringify(prices));
