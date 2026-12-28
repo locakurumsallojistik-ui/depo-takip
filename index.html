@@ -441,7 +441,7 @@
 
     <div class="panel" style="margin-bottom:12px;">
       <h3>Firma Kırılımı (Firma Adına Tıklayarak Tüm İşlemleri ve Fatura Durumunu Görüntüleyin)</h3>
-      <div class="table-wrap" style="margin-top:8px;">
+      <div class="table-wrap" style="margin-top:8px;display:block;overflow-x:auto;min-height:80px;">
         <table>
           <thead>
             <tr>
@@ -467,7 +467,7 @@
           <button class="ghost" onclick="document.getElementById('firmDetailPanel').style.display='none'">Kapat</button>
         </div>
       </div>
-      <div class="table-wrap" style="margin-top:8px;">
+      <div class="table-wrap" style="margin-top:8px;display:block;overflow-x:auto;min-height:80px;">
         <table>
           <thead>
             <tr>
@@ -485,13 +485,13 @@
       <div class="panel">
         <h3>Firma Seçimli Çıkış Bekleme Günleri</h3>
         <div id="staySummary" style="font-size:13px;color:var(--muted);margin-bottom:8px;"></div>
-        <div class="table-wrap" style="max-height:320px;">
+        <div class="table-wrap" style="max-height:320px;display:block;overflow:auto;min-height:80px;">
           <table><thead><tr><th>Firma</th><th>Giriş</th><th>Çıkış</th><th>Bekleme Gün</th><th>Bekleme Tutar</th><th>İşlemi Yapan</th></tr></thead><tbody id="stayBody"></tbody></table>
         </div>
       </div>
       <div class="panel">
         <h3>Kullanıcı İşlem Özeti</h3>
-        <div class="table-wrap" style="max-height:320px;">
+        <div class="table-wrap" style="max-height:320px;display:block;overflow:auto;min-height:80px;">
           <table><thead><tr><th>Kullanıcı (Tel)</th><th>Rol</th><th>İşlem</th><th>Çıkış</th><th>Son İşlem</th></tr></thead><tbody id="actorBody"></tbody></table>
         </div>
       </div>
@@ -502,7 +502,7 @@
   <section id="viewDenetim" style="display:none;">
     <div class="panel">
       <h3>Denetim Kayıtları (Giriş/Çıkış Oturumları & Değişiklik Kayıtları)</h3>
-      <div class="table-wrap" style="margin-top:10px;">
+      <div class="table-wrap" style="margin-top:10px;display:block;overflow-x:auto;min-height:80px;">
         <table><thead><tr><th>Tarih / Saat</th><th>Kullanıcı</th><th>Rol</th><th>İşlem</th><th>Kayıt</th><th>Değişiklikler</th></tr></thead><tbody id="auditBody"></tbody></table>
       </div>
     </div>
@@ -1987,7 +1987,7 @@ function renderAudit() {
   if (!isAdmin()) return;
   const el = document.getElementById('auditBody');
   if (!el) return;
-  const list = Array.isArray(auditLogs) ? auditLogs : [];
+  const list = Array.isArray(auditLogs) ? auditLogs.filter(Boolean) : [];
   const rows = list.slice(0, 300).map(a => {
     const rawTs = a.ts ?? a.created_at ?? '';
     const dt = rawTs ? new Date(rawTs) : null;
