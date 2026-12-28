@@ -721,6 +721,7 @@ const STAFF_KEY = 'depo_staff_v1';
 const PRICE_KEY = 'depo_fiyat_v2';
 const SESSION_KEY = 'depo_session_v1';
 const PENDING_SYNC_KEY = 'depo_pending_sync_uids_v1';
+const PENDING_WO_SYNC_KEY = 'depo_pending_wo_sync_ids_v1';
 
 const ADMIN_PERMS = { entry:true, exit:true, photo:true, export:true };
 const DEFAULT_PERMS = { entry:true, exit:true, photo:true, export:false };
@@ -785,6 +786,7 @@ let pendingSyncUids = new Set(loadJson(PENDING_SYNC_KEY, []));
 let syncEpoch = 0;
 let syncMergeQueue = Promise.resolve();
 let isFlushingPending = false;
+let pendingWoSyncIds = new Set(loadJson(PENDING_WO_SYNC_KEY, []));
 let lastFailedPhone = '';
 let activeTabName = 'anasayfa';
 let activeFirmReportName = '';
@@ -872,6 +874,7 @@ const fromDbStaff = (row) => ({ phone:row.phone, name:row.name, passHash:row.pas
 async function pushRecordRemote(rec) {
   pendingSyncUids.add(rec._uid);
   savePendingSyncUids();
+  localStorage.setItem(PENDING_WO_SYNC_KEY, JSON.stringify([...pendingWoSyncIds]));
   if (!sb) return;
   const { error } = await sb.from('depo_kayitlari').upsert(toDbRecord(rec), { onConflict:'uid' });
   if (error) {
@@ -940,22 +943,113 @@ async function pushStaffRemote(staff) {
   }
 }
 
+const toDbWorkOrder = (w) => ({
+  id: w.id,
+  type: w.type || 'GELECEK',
+  status: w.status || 'OPEN',
+  tarih: w.TARIH || '',
+  saat: w.SAAT || '',
+  firma: w.FIRMA || '-',
+  arac: w.ARAC || '-',
+  dorse: w.DORSE || '-',
+  nevi: w.NEVI || 'MERMER',
+  cesit: w.CESIT || '-',
+  no_val: w.NO || '-',
+  islem: w.ISLEM || 'İNDİRME',
+  aciklama: w.ACIKLAMA || '-',
+  updated_at: Number(w.UPDATED_AT || Date.now())
+});
+
+const fromDbWorkOrder = (row) => ({
+  id: row.id,
+  type: row.type || 'GELECEK',
+  status: row.status || 'OPEN',
+  TARIH: row.tarih || '',
+  SAAT: row.saat || '',
+  FIRMA: row.firma || '-',
+  ARAC: row.arac || '-',
+  DORSE: row.dorse || '-',
+  NEVI: row.nevi || 'MERMER',
+  CESIT: row.cesit || '-',
+  NO: row.no_val || '-',
+  ISLEM: row.islem || 'İNDİRME',
+  ACIKLAMA: row.aciklama || '-',
+  UPDATED_AT: Number(row.updated_at || Date.now())
+});
+
+async function pushWorkOrderRemote(wo) {
+  pendingWoSyncIds.add(wo.id);
+  localStorage.setItem(PENDING_WO_SYNC_KEY, JSON.stringify([...pendingWoSyncIds]));
+  if (!sb) return;
+  const { error } = await sb.from('is_emirleri').upsert(toDbWorkOrder(wo), { onConflict:'id' });
+  if (error) {
+    console.error('İş emri sync hatası:', error.message);
+    showSyncErrorBanner(`İş emri senkronize edilemedi (${wo.id}): ${error.message}`);
+    return;
+  }
+  pendingWoSyncIds.delete(wo.id);
+  localStorage.setItem(PENDING_WO_SYNC_KEY, JSON.stringify([...pendingWoSyncIds]));
+}
+
+async function flushPendingWorkOrdersRemote() {
+  if (!sb || !pendingWoSyncIds.size) return;
+  for (const id of [...pendingWoSyncIds]) {
+    const wo = workOrders.find(w => w.id === id);
+    if (!wo) {
+      pendingWoSyncIds.delete(id);
+      continue;
+    }
+    const { error } = await sb.from('is_emirleri').upsert(toDbWorkOrder(wo), { onConflict:'id' });
+    if (error) {
+      console.error('İş emri kuyruk hatası:', error.message);
+      break;
+    }
+    pendingWoSyncIds.delete(id);
+  }
+  localStorage.setItem(PENDING_WO_SYNC_KEY, JSON.stringify([...pendingWoSyncIds]));
+}
+
+async function deleteWorkOrderRemote(id) {
+  pendingWoSyncIds.delete(id);
+  localStorage.setItem(PENDING_WO_SYNC_KEY, JSON.stringify([...pendingWoSyncIds]));
+  if (!sb) return;
+  const { error } = await sb.from('is_emirleri').delete().eq('id', id);
+  if (error) {
+    console.error('İş emri silme sync hatası:', error.message);
+    showSyncErrorBanner(`İş emri silinemedi (${id}): ${error.message}`);
+  }
+}
+
 async function initSupabaseSync() {
   if (!sb) { updateSyncBadge('Yerel Mod', false); return; }
   updateSyncBadge('Bağlanıyor...', false);
   const epoch = ++syncEpoch;
-  const [rRes, aRes, sRes] = await Promise.all([
+  const [rRes, aRes, sRes, wRes] = await Promise.all([
     sb.from('depo_kayitlari').select('*').order('updated_at', { ascending:false }),
     sb.from('denetim_kayitlari').select('*').order('ts', { ascending:false }).limit(200),
-    sb.from('personel').select('*')
+    sb.from('personel').select('*'),
+    sb.from('is_emirleri').select('*').order('updated_at', { ascending:false })
   ]);
   if (rRes.error) showSyncErrorBanner(`Kayıtlar alınamadı: ${rRes.error.message}`);
   else if (rRes.data) await mergeRecordsSafe(rRes.data, epoch);
 
   if (!aRes.error && aRes.data) auditLogs = aRes.data.map(fromDbAudit);
   if (!sRes.error && sRes.data) staffList = sRes.data.map(fromDbStaff);
+  if (!wRes.error && wRes.data) {
+    const byId = new Map(workOrders.map(w => [w.id, w]));
+    wRes.data.forEach(row => {
+      const mapped = fromDbWorkOrder(row);
+      if (pendingWoSyncIds.has(mapped.id)) return;
+      const local = byId.get(mapped.id);
+      if (!local || Number(mapped.UPDATED_AT || 0) >= Number(local.UPDATED_AT || 0)) {
+        byId.set(mapped.id, mapped);
+      }
+    });
+    workOrders = [...byId.values()].sort((a, b) => Number(b.UPDATED_AT || 0) - Number(a.UPDATED_AT || 0));
+  }
 
   await flushPendingRecordsRemote();
+  await flushPendingWorkOrdersRemote();
   saveAll(); renderAll();
   if (activeTabName === 'anasayfa') renderHome();
   if (activeTabName === 'isemirleri') renderWorkOrdersView();
@@ -1002,14 +1096,36 @@ async function initSupabaseSync() {
       saveAll();
       if (activeTabName === 'personel') renderStaff();
     })
+    .on('postgres_changes', { event:'*', schema:'public', table:'is_emirleri' }, (payload) => {
+      if (payload.eventType === 'DELETE') {
+        const deletedId = payload.old?.id;
+        if (deletedId) {
+          workOrders = workOrders.filter(w => w.id !== deletedId);
+          pendingWoSyncIds.delete(deletedId);
+          localStorage.setItem(PENDING_WO_SYNC_KEY, JSON.stringify([...pendingWoSyncIds]));
+        }
+      } else if (payload.new) {
+        const mapped = fromDbWorkOrder(payload.new);
+        if (pendingWoSyncIds.has(mapped.id)) return;
+        const idx = workOrders.findIndex(w => w.id === mapped.id);
+        if (idx >= 0) workOrders[idx] = mapped; else workOrders.unshift(mapped);
+      }
+      saveAll();
+      if (activeTabName === 'isemirleri') renderWorkOrdersView();
+      if (activeTabName === 'anasayfa') renderHome();
+    })
     .subscribe((status) => {
       updateSyncBadge(status === 'SUBSCRIBED' ? 'Canlı (Supabase)' : 'Yerel / Yeniden Bağlanıyor', status === 'SUBSCRIBED');
-      if (status === 'SUBSCRIBED') flushPendingRecordsRemote();
+      if (status === 'SUBSCRIBED') {
+        flushPendingRecordsRemote();
+        flushPendingWorkOrdersRemote();
+      }
     });
 }
 
 window.addEventListener('online', () => {
   flushPendingRecordsRemote();
+  flushPendingWorkOrdersRemote();
 });
 
 function saveAll() {
@@ -1421,16 +1537,18 @@ function saveWorkOrder(ev) {
     CESIT: document.getElementById('wo_CESIT').value || '-',
     NO: document.getElementById('wo_NO').value.trim() || '-',
     ISLEM: document.getElementById('wo_ISLEM').value || 'İNDİRME',
-    ACIKLAMA: document.getElementById('wo_ACIKLAMA').value.trim() || '-'
+    ACIKLAMA: document.getElementById('wo_ACIKLAMA').value.trim() || '-',
+    UPDATED_AT: Date.now()
   };
   workOrders.unshift(wo);
   appendAudit('İŞ EMRİ (GELECEK)', wo.id, `${wo.FIRMA} / ${wo.NO}`, null, null);
+  pushWorkOrderRemote(wo);
   saveAll(); closeModal('woModal'); renderWorkOrdersView(); renderHome();
 }
-function deleteWorkOrder(id) { workOrders = workOrders.filter(w => w.id !== id); saveAll(); renderWorkOrdersView(); renderHome(); }
+function deleteWorkOrder(id) { workOrders = workOrders.filter(w => w.id !== id); deleteWorkOrderRemote(id); saveAll(); renderWorkOrdersView(); renderHome(); }
 function convertWorkOrderToEntry(id) {
   const wo = workOrders.find(w => w.id === id); if (!wo) return;
-  wo.status = 'CONVERTED'; saveAll(); openEntryModal();
+  wo.status = 'CONVERTED'; wo.UPDATED_AT = Date.now(); pushWorkOrderRemote(wo); saveAll(); openEntryModal();
   document.getElementById('e_GELEN_TARIH').value = wo.TARIH || todayStr();
   document.getElementById('e_SAAT').value = wo.SAAT || new Date().toTimeString().slice(0,5);
   document.getElementById('e_FIRMA').value = wo.FIRMA === '-' ? '' : wo.FIRMA;
