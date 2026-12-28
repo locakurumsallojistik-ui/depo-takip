@@ -279,7 +279,7 @@
     <div class="report-grid">
       <div class="panel">
         <h3>Nev'ine Göre Dağılım</h3>
-        <div class="table-wrap" style="margin-top:8px;">
+        <div class="table-wrap" style="margin-top:8px;display:block;overflow-x:auto;min-height:80px;">
           <table>
             <thead><tr><th>Nevi</th><th>Gelecek</th><th>Depoda</th><th>Gidecek (Emir)</th><th>Çıkan</th></tr></thead>
             <tbody id="homeNeviBody"></tbody>
@@ -288,7 +288,7 @@
       </div>
       <div class="panel">
         <h3>Firmaya Göre Dağılım</h3>
-        <div class="table-wrap" style="margin-top:8px;">
+        <div class="table-wrap" style="margin-top:8px;display:block;overflow-x:auto;min-height:80px;">
           <table>
             <thead><tr><th>Firma</th><th>Gelecek</th><th>Depoda</th><th>Gidecek (Emir)</th><th>Çıkan</th></tr></thead>
             <tbody id="homeFirmaBody"></tbody>
@@ -297,7 +297,6 @@
       </div>
     </div>
   </section>
-
   <!-- İŞ EMİRLERİ -->
   <section id="viewIsEmirleri" style="display:none;">
     <div class="toolbar">
@@ -1410,46 +1409,66 @@ function applyRoleUI() {
 
 /* Ana Sayfa Dağılımları */
 function renderHome() {
-  const incomingOpen = workOrders.filter(w => w.type === 'GELECEK' && w.status !== 'CONVERTED');
-  const insideRecs = records.filter(r => !r.GIDEN_TARIH);
-  const outgoingCount = insideRecs.filter(r => selectedOutgoingOrderIds.has(r._uid)).length;
+  const safeRecords = Array.isArray(records) ? records.filter(Boolean) : [];
+  const safeWorkOrders = Array.isArray(workOrders) ? workOrders.filter(Boolean) : [];
+  const outSet = (typeof selectedOutgoingOrderIds !== 'undefined' && selectedOutgoingOrderIds && typeof selectedOutgoingOrderIds.has === 'function')
+    ? selectedOutgoingOrderIds
+    : new Set();
 
-  document.getElementById('homeIncomingCount').textContent = incomingOpen.length;
-  document.getElementById('homeOutgoingCount').textContent = outgoingCount;
-  document.getElementById('homeInsideCount').textContent = insideRecs.length;
-  document.getElementById('homeTotalCount').textContent = records.length;
+  const incomingOpen = safeWorkOrders.filter(w => w.type === 'GELECEK' && w.status !== 'CONVERTED');
+  const insideRecs = safeRecords.filter(r => !r.GIDEN_TARIH);
+  const outgoingCount = insideRecs.filter(r => outSet.has(r._uid)).length;
 
-  const neviMap = {};
-  const firmaMap = {};
-  const ensure = (map, k) => { if (!map[k]) map[k] = { incoming:0, inside:0, outgoing:0, exited:0 }; return map[k]; };
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = String(val);
+  };
+  setText('homeIncomingCount', incomingOpen.length);
+  setText('homeOutgoingCount', outgoingCount);
+  setText('homeInsideCount', insideRecs.length);
+  setText('homeTotalCount', safeRecords.length);
+
+  const neviMap = Object.create(null);
+  const firmaMap = Object.create(null);
+  const ensure = (map, k) => {
+    const key = String(k || 'BELİRSİZ').trim() || 'BELİRSİZ';
+    if (!map[key]) map[key] = { incoming: 0, inside: 0, outgoing: 0, exited: 0 };
+    return map[key];
+  };
 
   incomingOpen.forEach(w => {
-    const n = w.NEVI || 'BELİRSİZ';
-    const f = w.FIRMA || 'BELİRSİZ';
-    ensure(neviMap, n).incoming++;
-    ensure(firmaMap, f).incoming++;
+    const nm = ensure(neviMap, w.NEVI);
+    const fm = ensure(firmaMap, w.FIRMA);
+    nm.incoming++;
+    fm.incoming++;
   });
 
-  records.forEach(r => {
-    const n = r.NEVI || 'BELİRSİZ';
-    const f = r.FIRMA || 'BELİRSİZ';
-    const nm = ensure(neviMap, n);
-    const fm = ensure(firmaMap, f);
+  safeRecords.forEach(r => {
+    const nm = ensure(neviMap, r.NEVI);
+    const fm = ensure(firmaMap, r.FIRMA);
     if (r.GIDEN_TARIH) {
-      nm.exited++; fm.exited++;
+      nm.exited++;
+      fm.exited++;
     } else {
-      nm.inside++; fm.inside++;
-      if (selectedOutgoingOrderIds.has(r._uid)) { nm.outgoing++; fm.outgoing++; }
+      nm.inside++;
+      fm.inside++;
+      if (outSet.has(r._uid)) {
+        nm.outgoing++;
+        fm.outgoing++;
+      }
     }
   });
 
-  document.getElementById('homeNeviBody').innerHTML = Object.entries(neviMap).sort((a,b)=>a[0].localeCompare(b[0],'tr')).map(([k,v]) =>
-    `<tr><td><strong>${k}</strong></td><td>${v.incoming}</td><td>${v.inside}</td><td>${v.outgoing}</td><td>${v.exited}</td></tr>`
-  ).join('') || '<tr><td colspan="5">Veri yok</td></tr>';
+  const buildRows = (map) => Object.entries(map)
+    .sort((a, b) => a[0].localeCompare(b[0], 'tr'))
+    .map(([k, v]) => `<tr><td><strong>${k}</strong></td><td>${v.incoming}</td><td>${v.inside}</td><td>${v.outgoing}</td><td>${v.exited}</td></tr>`)
+    .join('') || '<tr><td colspan="5">Veri yok</td></tr>';
 
-  document.getElementById('homeFirmaBody').innerHTML = Object.entries(firmaMap).sort((a,b)=>a[0].localeCompare(b[0],'tr')).map(([k,v]) =>
-    `<tr><td><strong>${k}</strong></td><td>${v.incoming}</td><td>${v.inside}</td><td>${v.outgoing}</td><td>${v.exited}</td></tr>`
-  ).join('') || '<tr><td colspan="5">Veri yok</td></tr>';
+  const neviBody = document.getElementById('homeNeviBody');
+  if (neviBody) neviBody.innerHTML = buildRows(neviMap);
+
+  const firmaBody = document.getElementById('homeFirmaBody');
+  if (firmaBody) firmaBody.innerHTML = buildRows(firmaMap);
 }
 
 /* İş Emirleri */
