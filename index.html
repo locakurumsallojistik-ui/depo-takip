@@ -1056,7 +1056,7 @@ async function initSupabaseSync() {
 
     if (sRes.error) showSyncErrorBanner(`Personel alınamadı: ${sRes.error.message}`);
     else if (Array.isArray(sRes.data)) {
-      staffList = aRes.data && sRes.data.filter(Boolean).map(row => {
+      staffList = sRes.data.filter(Boolean).map(row => {
         try { return fromDbStaff(row); } catch (_) { return null; }
       }).filter(Boolean);
     }
