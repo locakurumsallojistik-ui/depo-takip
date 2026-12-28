@@ -512,7 +512,7 @@
     <div class="panel">
       <h3>Personel Onay, Rol (Operatör / Güvenlik / Yönetici), Bilgi Düzenleme, Yetki ve Şifre Talepleri</h3>
       <div class="hint">Yönetici rolüne sahip kişilere tüm yetkiler otomatik tanımlanır. Güvenlik rolü yalnızca ARAÇ GİRİŞ KAYDI ekranını görür.</div>
-      <div class="table-wrap" style="margin-top:10px;">
+      <div class="table-wrap" style="margin-top:10px;display:block;overflow-x:auto;min-height:80px;">
         <table>
           <thead><tr><th>Ad Soyad</th><th>Telefon</th><th>Rol</th><th>Durum</th><th>Şifre Talebi</th><th>Yetkiler</th><th>İşlemler</th></tr></thead>
           <tbody id="staffBody"></tbody>
@@ -1809,16 +1809,29 @@ function saveExit(ev) {
 /* Personel */
 function renderStaff() {
   if (!isAdmin()) return;
-  document.getElementById('staffBody').innerHTML = staffList.map((s,idx)=>{
-    const role = s.role || 'OPERATOR';
+  const tbody = document.getElementById('staffBody');
+  if (!tbody) return;
+
+  const list = Array.isArray(staffList) ? staffList.filter(Boolean) : [];
+  const esc = (v) => String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+  tbody.innerHTML = list.map((s, idx) => {
+    const role = ['ADMIN', 'SECURITY', 'OPERATOR'].includes(s.role) ? s.role : 'OPERATOR';
     const isAdminRole = role === 'ADMIN';
     const isSecRole = role === 'SECURITY';
-    const perms = permsForRole(role, s.perms);
-    const isSelf = session?.phone && session.phone === s.phone;
+    const perms = (typeof permsForRole === 'function')
+      ? (permsForRole(role, s.perms) || {})
+      : (s.perms || {});
+    const isSelf = Boolean(session?.phone && session.phone === s.phone);
     const lockPerms = isAdminRole || isSecRole;
+
     return `<tr>
-      <td><input class="mini-input" value="${(s.name||'').replace(/"/g,'&quot;')}" onchange="editStaffField(${idx},'name',this.value)" /></td>
-      <td><input class="mini-input" value="${(s.phone||'').replace(/"/g,'&quot;')}" onchange="editStaffField(${idx},'phone',this.value)" /></td>
+      <td><input class="mini-input" value="${esc(s.name)}" onchange="editStaffField(${idx},'name',this.value)" /></td>
+      <td><input class="mini-input" value="${esc(s.phone)}" onchange="editStaffField(${idx},'phone',this.value)" /></td>
       <td><select onchange="changeStaffRole(${idx},this.value)"><option value="OPERATOR" ${role==='OPERATOR'?'selected':''}>Operatör</option><option value="SECURITY" ${role==='SECURITY'?'selected':''}>Güvenlik</option><option value="ADMIN" ${role==='ADMIN'?'selected':''}>Yönetici</option></select></td>
       <td>${s.status==='APPROVED'?'Onaylı':'Onay Bekliyor'}</td>
       <td>${s.pendingResetHash?`<button class="ok" onclick="approveReset(${idx})">Şifreyi Onayla</button>`:'-'}</td>
@@ -1827,13 +1840,6 @@ function renderStaff() {
     </tr>`;
   }).join('') || '<tr><td colspan="7">Henüz personel kaydı yok.</td></tr>';
 }
-function editStaffField(idx, field, val) { if (!isAdmin()) return; const s = staffList[idx]; if (!s) return; const oldVal = s[field]; if (field === 'phone') { const clean = normPhone(val); if (clean.length < 10) { alert('Geçerli telefon numarası girin.'); renderStaff(); return; } if (staffList.some((other, i) => i !== idx && other.phone === clean)) { alert('Bu telefon numarası başka bir personelde kayıtlı.'); renderStaff(); return; } s.phone = clean; if (session?.phone === oldVal) session.phone = clean; } else { const cleanName = String(val || '').trim(); if (!cleanName) { alert('Ad soyad boş bırakılamaz.'); renderStaff(); return; } s.name = cleanName; if (session?.phone === s.phone) session.user = cleanName; } pushStaffRemote(s); appendAudit('PERSONEL GÜNCELLEME', s.phone, s.name, null, null); saveAll(); applyRoleUI(); renderStaff(); }
-function changeStaffRole(idx,role){ if (!isAdmin()) return; const s = staffList[idx]; if (!s) return; s.role=['ADMIN','SECURITY','OPERATOR'].includes(role)?role:'OPERATOR'; s.perms = permsForRole(s.role, s.perms); if (session?.phone === s.phone) { session.role = s.role; session.perms = { ...s.perms }; } pushStaffRemote(s); appendAudit('ROL DEĞİŞİKLİĞİ', s.phone, s.name, null, null); saveAll(); applyRoleUI(); renderStaff(); }
-function approveStaff(idx){ if(!isAdmin())return; staffList[idx].status='APPROVED'; pushStaffRemote(staffList[idx]); saveAll(); renderStaff(); }
-function suspendStaff(idx){ if(!isAdmin())return; if(session?.phone===staffList[idx].phone){alert('Kendi aktif hesabınızı askıya alamazsınız.');return;} staffList[idx].status='PENDING'; pushStaffRemote(staffList[idx]); saveAll(); renderStaff(); }
-function approveReset(idx){ if(!isAdmin())return; const s=staffList[idx]; s.passHash=s.pendingResetHash; s.pendingResetHash=''; s.status='APPROVED'; pushStaffRemote(s); appendAudit('ŞİFRE ONAY', s.phone, s.name, null, null); saveAll(); renderStaff(); alert('Yeni şifre onaylandı.'); }
-function setStaffPassword(idx){ if(!isAdmin())return; const s=staffList[idx]; const next=prompt(`${s.name} için yeni şifre (en az 4 karakter):`); if(!next)return; if(next.length<4){alert('Şifre en az 4 karakter olmalı.');return;} s.passHash=hashPass(next); s.pendingResetHash=''; pushStaffRemote(s); appendAudit('ŞİFRE BELİRLEME', s.phone, s.name, null, null); saveAll(); renderStaff(); alert('Şifre güncellendi.'); }
-function togglePerm(idx,key,val){ if(!isAdmin())return; const s=staffList[idx]; if(s.role==='ADMIN'||s.role==='SECURITY')return; s.perms={...DEFAULT_PERMS,...(s.perms||{}),[key]:val}; if(session?.phone===s.phone) session.perms={...s.perms}; pushStaffRemote(s); saveAll(); applyRoleUI(); }
 
 function syncVcmFields(){ const vcm=document.getElementById('x_VCM').value; const needKantar=(vcm==='EVET'&&!isAdmin())||vcm==='BİLMİYORUM'; const needFirma=vcm==='EVET'||vcm==='BİLMİYORUM'; document.getElementById('vcmExtra').style.display=needKantar?'':'none'; document.getElementById('x_VCM_KANTAR').required=needKantar; document.getElementById('vcmFirmaWrap').style.display=needFirma?'':'none'; document.getElementById('x_VCM_FIRMA').required=needFirma; if(vcm==='BİLMİYORUM') playVcmAlert(); }
 function deleteRecord(uid){ if(!isAdmin()){alert('Kayıt silme yalnızca Yönetici içindir.');return;} const rec=records.find(r=>r._uid===uid); if(!rec)return; const label=`${rec.FIRMA} / ${rec.KONTEYNER}`; if(!confirm(`"${label}" kaydını kalıcı olarak silmek istediğinize emin misiniz?`))return; records=records.filter(r=>r._uid!==uid); selectedOutgoingOrderIds.delete(uid); pendingSyncUids.delete(uid); savePendingSyncUids(); appendAudit('SİLME',uid,label,rec,null); deleteRecordRemote(uid); saveAll(); renderAll(); renderHome(); if(activeTabName==='raporlar')renderReports(); if(activeTabName==='denetim')renderAudit(); }
