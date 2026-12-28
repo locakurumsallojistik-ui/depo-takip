@@ -1035,68 +1035,86 @@ async function initSupabaseSync() {
   if (!sb) { updateSyncBadge('Yerel Mod', false); return; }
   updateSyncBadge('Bağlanıyor...', false);
   const epoch = ++syncEpoch;
-  const [rRes, aRes, sRes, wRes] = await Promise.all([
-    sb.from('depo_kayitlari').select('*').order('updated_at', { ascending:false }),
-    sb.from('denetim_kayitlari').select('*').order('ts', { ascending:false }).limit(200),
-    sb.from('personel').select('*'),
-    sb.from('is_emirleri').select('*').order('updated_at', { ascending:false })
-  ]);
-  if (rRes.error) showSyncErrorBanner(`Kayıtlar alınamadı: ${rRes.error.message}`);
-  else if (rRes.data) await mergeRecordsSafe(rRes.data, epoch);
 
-  if (aRes.error) showSyncErrorBanner(`Denetim alınamadı: ${aRes.error.message}`);
-  else if (aRes.data) auditLogs = aRes.data.filter(Boolean).map(fromDbAudit);
+  try {
+    const [rRes, aRes, sRes, wRes] = await Promise.all([
+      sb.from('depo_kayitlari').select('*').order('updated_at', { ascending: false }),
+      sb.from('denetim_kayitlari').select('*').order('ts', { ascending: false }).limit(200),
+      sb.from('personel').select('*'),
+      sb.from('is_emirleri').select('*').order('updated_at', { ascending: false })
+    ]);
 
-  if (sRes.error) showSyncErrorBanner(`Personel alınamadı: ${sRes.error.message}`);
-  else if (sRes.data) staffList = sRes.data.filter(Boolean).map(fromDbStaff);
+    if (rRes.error) showSyncErrorBanner(`Kayıtlar alınamadı: ${rRes.error.message}`);
+    else if (Array.isArray(rRes.data)) await mergeRecordsSafe(rRes.data, epoch);
 
-  if (wRes.error) showSyncErrorBanner(`İş emirleri alınamadı: ${wRes.error.message}`);
-  else if (wRes.data) {
-    const byId = new Map(workOrders.map(w => [w.id, w]));
-    wRes.data.forEach(row => {
-      const mapped = fromDbWorkOrder(row);
-      if (pendingWoSyncIds.has(mapped.id)) return;
-      const local = byId.get(mapped.id);
-      if (!local || Number(mapped.UPDATED_AT || 0) >= Number(local.UPDATED_AT || 0)) {
-        byId.set(mapped.id, mapped);
-      }
-    });
-    workOrders = [...byId.values()].sort((a, b) => Number(b.UPDATED_AT || 0) - Number(a.UPDATED_AT || 0));
-    if (typeof saveWorkOrdersLocal === 'function') saveWorkOrdersLocal();
-  }
+    if (aRes.error) showSyncErrorBanner(`Denetim alınamadı: ${aRes.error.message}`);
+    else if (Array.isArray(aRes.data)) {
+      auditLogs = aRes.data.filter(Boolean).map(row => {
+        try { return fromDbAudit(row); } catch (_) { return null; }
+      }).filter(Boolean);
+    }
 
-  if (epoch !== syncEpoch) return;
-  if (typeof saveAll === 'function') saveAll();
+    if (sRes.error) showSyncErrorBanner(`Personel alınamadı: ${sRes.error.message}`);
+    else if (Array.isArray(sRes.data)) {
+      staffList = aRes.data && sRes.data.filter(Boolean).map(row => {
+        try { return fromDbStaff(row); } catch (_) { return null; }
+      }).filter(Boolean);
+    }
 
-  await flushPendingRecordsRemote();
-  await flushPendingWorkOrdersRemote();
-
-  saveAll();
-  renderAll();
-  if (activeTabName === 'anasayfa') renderHome();
-  if (activeTabName === 'isemirleri') renderWorkOrdersView();
-  if (activeTabName === 'raporlar' && isAdmin()) renderReports();
-  if (activeTabName === 'denetim' && isAdmin()) renderAudit();
-  if (activeTabName === 'personel' && isAdmin()) renderStaff();
-
-  updateSyncBadge('Senkron', true);
-
-  sb.channel('depo-canli-v1')
-    .on('postgres_changes', { event:'*', schema:'public', table:'depo_kayitlari' }, (payload) => {
-      enqueueSyncMerge(() => {
-        if (payload.eventType === 'DELETE') {
-          const deletedUid = payload.old?.uid;
-          if (deletedUid) {
-            records = records.filter(r => r._uid !== deletedUid);
-            pendingSyncUids.delete(deletedUid);
-            savePendingSyncUids();
-          }
+    if (wRes.error) showSyncErrorBanner(`İş emirleri alınamadı: ${wRes.error.message}`);
+    else if (Array.isArray(wRes.data)) {
+      const byId = new Map(workOrders.map(w => [w.id, w]));
+      wRes.data.forEach(row => {
+        const mapped = fromDbWorkOrder(row);
+        if (!mapped || pendingWoSyncIds.has(mapped.id)) return;
+        const local = byId.get(mapped.id);
+        if (!local || Number(mapped.UPDATED_AT || 0) >= Number(local.UPDATED_AT || 0)) {
+          byId.set(mapped.id, mapped);
         }
       });
-    })
-    .subscribe();
-}
+      workOrders = [...byId.values()].sort((a, b) => Number(b.UPDATED_AT || 0) - Number(a.UPDATED_AT || 0));
+      if (typeof saveWorkOrdersLocal === 'function') saveWorkOrdersLocal();
+    }
 
+    if (epoch !== syncEpoch) return;
+
+    await flushPendingRecordsRemote();
+    await flushPendingWorkOrdersRemote();
+
+    if (typeof saveAll === 'function') saveAll();
+    if (typeof renderAll === 'function') renderAll();
+
+    const tab = String(activeTabName || '').toLowerCase();
+    if (tab === 'anasayfa' && typeof renderHome === 'function') renderHome();
+    if (tab === 'isemirleri' && typeof renderWorkOrdersView === 'function') renderWorkOrdersView();
+    if (tab === 'raporlar' && isAdmin() && typeof renderReports === 'function') renderReports();
+    if (tab === 'denetim' && isAdmin() && typeof renderAudit === 'function') renderAudit();
+    if (tab === 'personel' && isAdmin() && typeof renderStaff === 'function') renderStaff();
+
+    updateSyncBadge('Senkron', true);
+
+    if (window._depoRealtimeChannel) {
+      sb.removeChannel(window._depoRealtimeChannel);
+    }
+    window._depoRealtimeChannel = sb.channel('depo-canli-v1')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'depo_kayitlari' }, (payload) => {
+        enqueueSyncMerge(() => {
+          if (payload.eventType === 'DELETE') {
+            const deletedUid = payload.old?.uid;
+            if (deletedUid) {
+              records = records.filter(r => r._uid !== deletedUid);
+              pendingSyncUids.delete(deletedUid);
+              savePendingSyncUids();
+            }
+          }
+        });
+      })
+      .subscribe();
+  } catch (err) {
+    showSyncErrorBanner(`Senkron hatası: ${err?.message || err}`);
+    updateSyncBadge('Hata', false);
+  }
+}
 window.addEventListener('online', () => {
   flushPendingRecordsRemote();
   flushPendingWorkOrdersRemote();
@@ -1737,7 +1755,10 @@ function saveExit(ev) {
 /* Personel */
 function renderStaff() {
   if (!isAdmin()) return;
-  document.getElementById('staffBody').innerHTML = staffList.map((s,idx)=>{
+  const el = document.getElementById('staffBody');
+  if (!el) return;
+  const list = Array.isArray(staffList) ? staffList : [];
+  el.innerHTML = list.map((s, idx) => {
     const role = s.role || 'OPERATOR';
     const isAdminRole = role === 'ADMIN';
     const isSecRole = role === 'SECURITY';
@@ -1754,8 +1775,7 @@ function renderStaff() {
       <td style="display:flex;gap:4px;flex-wrap:wrap;">${s.status!=='APPROVED'?`<button class="ok" onclick="approveStaff(${idx})">Onayla</button>`:`<button class="ghost" ${isSelf?'disabled':''} onclick="suspendStaff(${idx})">Askıya Al</button>`}<button class="ghost" onclick="setStaffPassword(${idx})">Şifre Belirle</button></td>
     </tr>`;
   }).join('') || '<tr><td colspan="7">Henüz personel kaydı yok.</td></tr>';
-}
-function editStaffField(idx, field, val) { if (!isAdmin()) return; const s = staffList[idx]; if (!s) return; const oldVal = s[field]; if (field === 'phone') { const clean = normPhone(val); if (clean.length < 10) { alert('Geçerli telefon numarası girin.'); renderStaff(); return; } if (staffList.some((other, i) => i !== idx && other.phone === clean)) { alert('Bu telefon numarası başka bir personelde kayıtlı.'); renderStaff(); return; } s.phone = clean; if (session?.phone === oldVal) session.phone = clean; } else { const cleanName = String(val || '').trim(); if (!cleanName) { alert('Ad soyad boş bırakılamaz.'); renderStaff(); return; } s.name = cleanName; if (session?.phone === s.phone) session.user = cleanName; } pushStaffRemote(s); appendAudit('PERSONEL GÜNCELLEME', s.phone, s.name, null, null); saveAll(); applyRoleUI(); renderStaff(); }
+}function editStaffField(idx, field, val) { if (!isAdmin()) return; const s = staffList[idx]; if (!s) return; const oldVal = s[field]; if (field === 'phone') { const clean = normPhone(val); if (clean.length < 10) { alert('Geçerli telefon numarası girin.'); renderStaff(); return; } if (staffList.some((other, i) => i !== idx && other.phone === clean)) { alert('Bu telefon numarası başka bir personelde kayıtlı.'); renderStaff(); return; } s.phone = clean; if (session?.phone === oldVal) session.phone = clean; } else { const cleanName = String(val || '').trim(); if (!cleanName) { alert('Ad soyad boş bırakılamaz.'); renderStaff(); return; } s.name = cleanName; if (session?.phone === s.phone) session.user = cleanName; } pushStaffRemote(s); appendAudit('PERSONEL GÜNCELLEME', s.phone, s.name, null, null); saveAll(); applyRoleUI(); renderStaff(); }
 function changeStaffRole(idx,role){ if (!isAdmin()) return; const s = staffList[idx]; if (!s) return; s.role=['ADMIN','SECURITY','OPERATOR'].includes(role)?role:'OPERATOR'; s.perms = permsForRole(s.role, s.perms); if (session?.phone === s.phone) { session.role = s.role; session.perms = { ...s.perms }; } pushStaffRemote(s); appendAudit('ROL DEĞİŞİKLİĞİ', s.phone, s.name, null, null); saveAll(); applyRoleUI(); renderStaff(); }
 function approveStaff(idx){ if(!isAdmin())return; staffList[idx].status='APPROVED'; pushStaffRemote(staffList[idx]); saveAll(); renderStaff(); }
 function suspendStaff(idx){ if(!isAdmin())return; if(session?.phone===staffList[idx].phone){alert('Kendi aktif hesabınızı askıya alamazsınız.');return;} staffList[idx].status='PENDING'; pushStaffRemote(staffList[idx]); saveAll(); renderStaff(); }
