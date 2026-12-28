@@ -1849,12 +1849,26 @@ function renderReports(){
   const exited=rows.filter(r=>r.GIDEN_TARIH&&(!cur||r.FIRMA===cur)); const stays=exited.map(r=>calcStayDays(r));
   const avg=stays.length?Math.round(stays.reduce((a,b)=>a+b,0)/stays.length):0; const min=stays.length?Math.min(...stays):0;const max=stays.length?Math.max(...stays):0;
   document.getElementById('staySummary').textContent=`Kayıt: ${exited.length} | Ort: ${avg} gün | Min: ${min} gün | Max: ${max} gün`;
-  document.getElementById('stayBody').innerHTML=exited.map(r=>`<tr><td>${r.FIRMA}</td><td>${r.GELEN_TARIH}</td><td>${r.GIDEN_TARIH}</td><td>${calcStayDays(r)} gün</td><td>${fmtMoney(calcStayTotal(r),r.BEKLEME_DOVIZ)}</td><td>${r.ACTOR||'-'}</td></tr>`).join('');
-  const actors={};rows.forEach(r=>{const k=r.ACTOR||'Bilinmiyor';if(!actors[k])actors[k]={actor:k,role:r.ROLE||'-',count:0,exited:0,last:r.UPDATED_AT||0};actors[k].count++;if(r.GIDEN_TARIH)actors[k].exited++;if((r.UPDATED_AT||0)>actors[k].last)actors[k].last=r.UPDATED_AT||0;});
+  document.getElementById('stayBody').innerHTML=exited.map(r=>`<tr><td>${r.FIRMA}</td><td>${r.GELEN_TARİH}</td><td>${r.GIDEN_TARİH}</td><td>${calcStayDays(r)} gün</td><td>${fmtMoney(calcStayTotal(r),r.BEKLEME_DOVIZ)}</td><td>${r.ACTOR||'-'}</td></tr>`).join('');
+  const actors={};rows.forEach(r=>{const k=r.ACTOR||'Bilinmiyor';if(!actors[k])actors[k]={actor:k,role:r.ROLE||'-',count:0,exited:0,last:r.UPDATED_AT||0};actors[k].count++;if(r.GIDEN_TARİH)actors[k].exited++;if((r.UPDATED_AT||0)>actors[k].last)actors[k].last=r.UPDATED_AT||0;});
   document.getElementById('actorBody').innerHTML=Object.values(actors).map(a=>`<tr><td>${a.actor}</td><td>${a.role}</td><td>${a.count}</td><td>${a.exited}</td><td>${a.last?new Date(a.last).toLocaleString('tr-TR'):'-'}</td></tr>`).join('');
   const firmMap={};rows.forEach(r=>{const f=r.FIRMA||'Belirsiz';if(!firmMap[f])firmMap[f]={firm:f,total:0,inside:0,out:0,staySum:0,indir:{TRY:0,USD:0},yukle:{TRY:0,USD:0},bekle:{TRY:0,USD:0}};const m=firmMap[f];m.total++;if(r.GIDEN_TARIH)m.out++;else m.inside++;m.staySum+=calcStayDays(r);m.indir[r.INDIRME_DOVIZ==='USD'?'USD':'TRY']+=Number(r.INDIRME_FIYAT||0);m.yukle[r.YUKLEME_DOVIZ==='USD'?'USD':'TRY']+=Number(r.YUKLEME_FIYAT||0);m.bekle[r.BEKLEME_DOVIZ==='USD'?'USD':'TRY']+=calcStayTotal(r);});
   document.getElementById('firmBody').innerHTML=Object.values(firmMap).map(f=>{const gTry=f.indir.TRY+f.yukle.TRY+f.bekle.TRY;const gUsd=f.indir.USD+f.yukle.USD+f.bekle.USD;return`<tr><td><button class="link-btn" onclick="openFirmReport('${f.firm.replace(/'/g,"\\'")}')">${f.firm}</button></td><td>${f.total}</td><td>${f.inside}</td><td>${f.out}</td><td>${Math.round(f.staySum/f.total)} gün</td><td class="price-col">${formatTotalsText(f.indir)}</td><td class="price-col">${formatTotalsText(f.yukle)}</td><td class="price-col">${formatTotalsText(f.bekle)}</td><td class="price-col">${gTry.toFixed(2)} ₺</td><td class="price-col">${gUsd.toFixed(2)} $</td></tr>`;}).join('');
   applyRoleUI();
+}
+function renderAudit() {
+  if (!isAdmin()) return;
+  const el = document.getElementById('auditBody');
+  if (!el) return;
+  const rows = (auditLogs || []).slice(0, 300).map(a => {
+    const dt = a.ts ? new Date(a.ts) : null;
+    const tarih = dt && !Number.isNaN(dt.getTime()) ? dt.toLocaleString('tr-TR') : '-';
+    const kayit = a.recordLabel ?? a.recordUid ?? '-';
+    const ozet = a.summary ?? a.detail ?? '';
+    return `<tr><td>${tarih}</td><td>${a.user || '-'} (${a.phone || '-'})</td><td>${a.role || '-'}</td><td>${a.action || '-'}</td><td>${kayit}</td><td style="white-space:normal;max-width:460px;">${ozet}</td></tr>`;
+  }).join('');
+  el.innerHTML = rows || '<tr><td colspan="6">Henüz değişiklik kaydı yok.</td></tr>';
+}
 function renderAudit() {
   if (!isAdmin()) return;
   const el = document.getElementById('auditBody');
