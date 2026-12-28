@@ -1024,11 +1024,24 @@ async function initSupabaseSync() {
   if (!sb) { updateSyncBadge('Yerel Mod', false); return; }
   updateSyncBadge('Bağlanıyor...', false);
   const epoch = ++syncEpoch;
+
+  try {
+    const savedOut = JSON.parse(localStorage.getItem('depo_wo_out_ids') || '[]');
+    if (Array.isArray(savedOut)) {
+      const current = selectedOutgoingOrderIds instanceof Set ? selectedOutgoingOrderIds : new Set();
+      savedOut.forEach(id => {
+        const k = String(id ?? '').trim();
+        if (k) current.add(k);
+      });
+      selectedOutgoingOrderIds = current;
+    }
+  } catch (_) {}
+
   const [rRes, aRes, sRes, wRes] = await Promise.all([
-    sb.from('depo_kayitlari').select('*').order('updated_at', { ascending:false }),
-    sb.from('denetim_kayitlari').select('*').order('ts', { ascending:false }).limit(200),
+    sb.from('depo_kayitlari').select('*').order('updated_at', { ascending: false }),
+    sb.from('denetim_kayitlari').select('*').order('ts', { ascending: false }).limit(200),
     sb.from('personel').select('*'),
-    sb.from('is_emirleri').select('*').order('updated_at', { ascending:false })
+    sb.from('is_emirleri').select('*').order('updated_at', { ascending: false })
   ]);
   if (rRes.error) showSyncErrorBanner(`Kayıtlar alınamadı: ${rRes.error.message}`);
   else if (rRes.data) await mergeRecordsSafe(rRes.data, epoch);
@@ -1056,7 +1069,6 @@ async function initSupabaseSync() {
 
   if (typeof renderHome === 'function') renderHome();
   if (typeof renderWorkOrdersView === 'function') renderWorkOrdersView();
-  }
 
   await flushPendingRecordsRemote();
   await flushPendingWorkOrdersRemote();
