@@ -1060,15 +1060,19 @@ async function initSupabaseSync() {
 
   await flushPendingRecordsRemote();
   await flushPendingWorkOrdersRemote();
-  saveAll(); renderAll();
-  if (activeTabName === 'anasayfa') renderHome();
-  if (activeTabName === 'isemirleri') renderWorkOrdersView();
-  if (activeTabName === 'raporlar') renderReports();
-  if (activeTabName === 'denetim') renderAudit();
-  if (activeTabName === 'personel') renderStaff();
+  saveAll();
+  if (typeof renderAll === 'function') renderAll();
+  if (activeTabName === 'anasayfa' && typeof renderHome === 'function') renderHome();
+  if (activeTabName === 'isemirleri' && typeof renderWorkOrdersView === 'function') renderWorkOrdersView();
+  if (activeTabName === 'raporlar' && isAdmin() && typeof renderReports === 'function') renderReports();
+  if (activeTabName === 'denetim' && isAdmin() && typeof renderAudit === 'function') renderAudit();
+  if (activeTabName === 'personel' && isAdmin() && typeof renderStaff === 'function') renderStaff();
 
-  sb.channel('depo-canli-v1')
-    .on('postgres_changes', { event:'*', schema:'public', table:'depo_kayitlari' }, (payload) => {
+  if (window._depoRealtimeChannel) {
+    sb.removeChannel(window._depoRealtimeChannel);
+  }
+  window._depoRealtimeChannel = sb.channel('depo-canli-v1')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'depo_kayitlari' }, (payload) => {
       enqueueSyncMerge(() => {
         if (payload.eventType === 'DELETE') {
           const deletedUid = payload.old?.uid;
@@ -1083,20 +1087,21 @@ async function initSupabaseSync() {
           const idx = records.findIndex(r => r._uid === mapped._uid);
           if (idx >= 0) records[idx] = mapped; else records.unshift(mapped);
         }
-        saveAll(); renderAll();
-        if (activeTabName === 'anasayfa') renderHome();
-        if (activeTabName === 'isemirleri') renderWorkOrdersView();
-        if (activeTabName === 'raporlar') renderReports();
+        saveAll();
+        if (typeof renderAll === 'function') renderAll();
+        if (activeTabName === 'anasayfa' && typeof renderHome === 'function') renderHome();
+        if (activeTabName === 'isemirleri' && typeof renderWorkOrdersView === 'function') renderWorkOrdersView();
+        if (activeTabName === 'raporlar' && isAdmin() && typeof renderReports === 'function') renderReports();
       });
     })
-    .on('postgres_changes', { event:'INSERT', schema:'public', table:'denetim_kayitlari' }, (payload) => {
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'denetim_kayitlari' }, (payload) => {
       if (!payload.new) return;
       const mapped = fromDbAudit(payload.new);
       if (!auditLogs.some(a => a.id === mapped.id)) auditLogs.unshift(mapped);
       saveAll();
-      if (activeTabName === 'denetim') renderAudit();
+      if (activeTabName === 'denetim' && isAdmin() && typeof renderAudit === 'function') renderAudit();
     })
-    .on('postgres_changes', { event:'*', schema:'public', table:'personel' }, (payload) => {
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'personel' }, (payload) => {
       if (payload.eventType === 'DELETE') staffList = staffList.filter(s => s.phone !== payload.old.phone);
       else if (payload.new) {
         const mapped = fromDbStaff(payload.new);
@@ -1104,9 +1109,9 @@ async function initSupabaseSync() {
         if (idx >= 0) staffList[idx] = mapped; else staffList.push(mapped);
       }
       saveAll();
-      if (activeTabName === 'personel') renderStaff();
+      if (activeTabName === 'personel' && isAdmin() && typeof renderStaff === 'function') renderStaff();
     })
-    .on('postgres_changes', { event:'*', schema:'public', table:'is_emirleri' }, (payload) => {
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'is_emirleri' }, (payload) => {
       if (payload.eventType === 'DELETE') {
         const deletedId = payload.old?.id;
         if (deletedId) {
@@ -1121,8 +1126,8 @@ async function initSupabaseSync() {
         if (idx >= 0) workOrders[idx] = mapped; else workOrders.unshift(mapped);
       }
       saveAll();
-      if (activeTabName === 'isemirleri') renderWorkOrdersView();
-      if (activeTabName === 'anasayfa') renderHome();
+      if (activeTabName === 'isemirleri' && typeof renderWorkOrdersView === 'function') renderWorkOrdersView();
+      if (activeTabName === 'anasayfa' && typeof renderHome === 'function') renderHome();
     })
     .subscribe((status) => {
       updateSyncBadge(status === 'SUBSCRIBED' ? 'Canlı (Supabase)' : 'Yerel / Yeniden Bağlanıyor', status === 'SUBSCRIBED');
