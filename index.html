@@ -1052,10 +1052,7 @@ async function initSupabaseSync() {
     });
     workOrders = [...byId.values()].sort((a, b) => Number(b.UPDATED_AT || 0) - Number(a.UPDATED_AT || 0));
     if (typeof saveWorkOrdersLocal === 'function') saveWorkOrdersLocal();
-  }
 
-  if (typeof renderHome === 'function') renderHome();
-  if (typeof renderWorkOrdersView === 'function') renderWorkOrdersView();
   }
 
   await flushPendingRecordsRemote();
