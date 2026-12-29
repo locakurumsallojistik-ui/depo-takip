@@ -491,6 +491,26 @@
   <section id="viewDenetim" style="display:none;">
     <div class="panel">
       <h3>Denetim Kayıtları (Giriş/Çıkış Oturumları & Değişiklik Kayıtları)</h3>
+      <div class="firm-filter-bar no-print">
+        <label>Başlangıç Tarihi
+          <input id="auditDateFrom" type="date" onchange="renderAudit()" />
+        </label>
+        <label>Bitiş Tarihi
+          <input id="auditDateTo" type="date" onchange="renderAudit()" />
+        </label>
+        <label>Kullanıcı
+          <input id="auditUserFilter" placeholder="İsim veya telefon..." oninput="renderAudit()" />
+        </label>
+        <label>İşlem Türü
+          <input id="auditActionFilter" placeholder="GİRİŞ, DÜZENLEME, SİLME..." oninput="renderAudit()" />
+        </label>
+        <label>Arama
+          <input id="auditSearchFilter" placeholder="Kayıt veya detay ara..." oninput="renderAudit()" />
+        </label>
+        <div style="display:flex;align-items:flex-end;">
+          <button type="button" class="ghost" style="width:100%;" onclick="resetAuditFilters()">Filtreleri Temizle</button>
+        </div>
+      </div>
       <div class="table-wrap" style="margin-top:10px;">
         <table><thead><tr><th>Tarih / Saat</th><th>Kullanıcı</th><th>Rol</th><th>İşlem</th><th>Kayıt</th><th>Değişiklikler</th></tr></thead><tbody id="auditBody"></tbody></table>
       </div>
@@ -838,6 +858,14 @@ const makeUid = () => 'rec_' + Date.now().toString(36) + '_' + Math.random().toS
 const normPhone = (p) => String(p || '').replace(/\D+/g, '');
 const hashPass = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); };
 const todayStr = () => new Date().toISOString().slice(0, 10);
+const daysAgoStr = (n = 7) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+function fmtDateTR(val) {
+  const s = String(val || '').trim();
+  if (!s) return '-';
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[3]}.${m[2]}.${m[1]}`;
+  return s;
+}
 
 function noLabelForNevi(nevi) {
   if (nevi === 'MERMER') return 'Mermer No';
@@ -1517,6 +1545,7 @@ function playVcmAlert() {
 function dismissVcmAlert() { document.getElementById('vcmAlert').style.display = 'none'; }
 
 function switchTab(tab) {
+  document.getElementById('firmDetailModal')?.classList.remove('open');
   if (isSecurity()) { openSecurityEntryModal(); return; }
   if ((tab==='raporlar'||tab==='denetim'||tab==='personel') && !isAdmin()) { alert('Bu ekran yalnızca Yönetici içindir.'); return; }
   activeTabName = tab;
@@ -1647,7 +1676,7 @@ function renderWorkOrdersView() {
   );
   document.getElementById('woSecurityBody').innerHTML = securityEntries.map(r => `
     <tr>
-      <td>${r.GELEN_TARIH || '-'}</td>
+      <td>${fmtDateTR(r.GELEN_TARIH)}</td>
       <td>${r.SAAT || '-'}</td>
       <td><strong>${r.GELEN_ARAC || '-'}</strong></td>
       <td>${r.GELEN_DORSE || '-'}</td>
@@ -1667,7 +1696,7 @@ function renderWorkOrdersView() {
   const openIncoming = workOrders.filter(w => w.type === 'GELECEK' && w.status !== 'CONVERTED');
   document.getElementById('woIncomingBody').innerHTML = openIncoming.map(w => `
     <tr>
-      <td>${w.TARIH || '-'}</td><td>${w.SAAT || '-'}</td><td>${w.FIRMA || '-'}</td>
+      <td>${fmtDateTR(w.TARIH)}</td><td>${w.SAAT || '-'}</td><td>${w.FIRMA || '-'}</td>
       <td>${w.ARAC || '-'}</td><td>${w.DORSE || '-'}</td><td>${w.NEVI || '-'}</td>
       <td>${w.CESIT || '-'}</td><td>${w.NO || '-'}</td><td>${w.ISLEM || '-'}</td><td>${w.ACIKLAMA || '-'}</td>
       <td style="display:flex;gap:4px;">
@@ -1683,7 +1712,7 @@ function renderWorkOrdersView() {
 
   document.getElementById('woOutgoingAssignedBody').innerHTML = assignedOutgoing.map(r => `
     <tr>
-      <td>${r.GELEN_TARIH || '-'} ${r.SAAT || ''}</td>
+      <td>${fmtDateTR(r.GELEN_TARIH)} ${r.SAAT || ''}</td>
       <td><strong>${r.FIRMA || '-'}</strong></td>
       <td>${r.GELEN_ARAC || '-'}</td>
       <td>${r.NEVI || '-'}</td>
@@ -1700,7 +1729,7 @@ function renderWorkOrdersView() {
 
   document.getElementById('woOutgoingPoolBody').innerHTML = poolOutgoing.map(r => `
     <tr>
-      <td>${r.GELEN_TARIH || '-'} ${r.SAAT || ''}</td>
+      <td>${fmtDateTR(r.GELEN_TARIH)} ${r.SAAT || ''}</td>
       <td><strong>${r.FIRMA || '-'}</strong></td>
       <td>${r.GELEN_ARAC || '-'}</td>
       <td>${r.NEVI || '-'}</td>
@@ -1914,7 +1943,7 @@ function toggleExitCandidate(uid, checked) { if (checked) exitSelectedUids.add(u
 function toggleAllExitCandidates(selectAll) { const neviFilter = document.getElementById('exitNeviFilter').value; records.filter(r => !r.GIDEN_TARIH && (!neviFilter || r.NEVI === neviFilter)).forEach(r => { if (selectAll) exitSelectedUids.add(r._uid); else exitSelectedUids.delete(r._uid); }); renderExitCandidateList(); }
 function renderExitCandidateList() {
   const neviFilter = document.getElementById('exitNeviFilter').value; const pending = records.filter(r => !r.GIDEN_TARIH && (!neviFilter || r.NEVI === neviFilter));
-  document.getElementById('exitCandidateList').innerHTML = pending.map(r => `<label class="exit-row"><div class="exit-row-top"><span style="display:flex;align-items:center;gap:8px;"><input type="checkbox" style="width:auto;" ${exitSelectedUids.has(r._uid)?'checked':''} onchange="toggleExitCandidate('${r._uid}', this.checked)" /><strong>${noLabelForNevi(r.NEVI)}: ${(r.KONTEYNER&&r.KONTEYNER!=='-')?r.KONTEYNER:'NO BEKLENİYOR'}</strong> · ${r.NEVI} · ${r.FIRMA}</span><span style="font-size:12px;color:var(--muted);">Giriş: ${r.GELEN_TARIH} ${r.SAAT} · Araç: ${r.GELEN_ARAC}</span></div></label>`).join('') || '<div class="hint">Bu filtrede bekleyen ürün yok.</div>';
+  document.getElementById('exitCandidateList').innerHTML = pending.map(r => `<label class="exit-row"><div class="exit-row-top"><span style="display:flex;align-items:center;gap:8px;"><input type="checkbox" style="width:auto;" ${exitSelectedUids.has(r._uid)?'checked':''} onchange="toggleExitCandidate('${r._uid}', this.checked)" /><strong>${noLabelForNevi(r.NEVI)}: ${(r.KONTEYNER&&r.KONTEYNER!=='-')?r.KONTEYNER:'NO BEKLENİYOR'}</strong> · ${r.NEVI} · ${r.FIRMA}</span><span style="font-size:12px;color:var(--muted);">Giriş: ${fmtDateTR(r.GELEN_TARIH)} ${r.SAAT} · Araç: ${r.GELEN_ARAC}</span></div></label>`).join('') || '<div class="hint">Bu filtrede bekleyen ürün yok.</div>';
   renderExitPhotos(); updateExitTotalPreview();
 }
 function onExitExtraChange(uid, field, val) { if (!exitExtraFieldsDraft[uid]) exitExtraFieldsDraft[uid] = {}; exitExtraFieldsDraft[uid][field] = val; }
@@ -2047,9 +2076,9 @@ function renderAll(){
   const outgoingOrderList = list.filter(r => !r.GIDEN_TARIH && hasOutId(r));
   const normalList = list.filter(r => !(!r.GIDEN_TARIH && hasOutId(r)));
 
-  document.getElementById('tblOutgoingOrdersBody').innerHTML = outgoingOrderList.map(r => `<tr><td style="display:flex;gap:4px;">${hasPerm('exit')?`<button class="warn" onclick="openExitModal('${r._uid}')">Çıkış Yap</button>`:''}${isAdmin()?`<button class="ghost" onclick="openEntryModal('${r._uid}')">Düzenle</button>`:''}<button class="ghost" onclick="toggleOutgoingOrder('${r._uid}',false)">Emri Kaldır</button></td><td>${r.GELEN_TARIH||'-'}</td><td>${r.SAAT||'-'}</td><td><strong>${r.FIRMA||'-'}</strong></td><td>${r.GELEN_ARAC||'-'}</td><td>${r.NEVI||'-'}</td><td>${r.CESIT||'-'}</td><td>${r.KONTEYNER||'-'}</td><td>${r.MUHUR||'-'}</td><td>${calcStayDays(r)} gün</td></tr>`).join('') || '<tr><td colspan="10">Çıkış iş emri girilmiş kayıt yok.</td></tr>';
+  document.getElementById('tblOutgoingOrdersBody').innerHTML = outgoingOrderList.map(r => `<tr><td style="display:flex;gap:4px;">${hasPerm('exit')?`<button class="warn" onclick="openExitModal('${r._uid}')">Çıkış Yap</button>`:''}${isAdmin()?`<button class="ghost" onclick="openEntryModal('${r._uid}')">Düzenle</button>`:''}<button class="ghost" onclick="toggleOutgoingOrder('${r._uid}',false)">Emri Kaldır</button></td><td>${fmtDateTR(r.GELEN_TARIH)}</td><td>${r.SAAT||'-'}</td><td><strong>${r.FIRMA||'-'}</strong></td><td>${r.GELEN_ARAC||'-'}</td><td>${r.NEVI||'-'}</td><td>${r.CESIT||'-'}</td><td>${r.KONTEYNER||'-'}</td><td>${r.MUHUR||'-'}</td><td>${calcStayDays(r)} gün</td></tr>`).join('') || '<tr><td colspan="10">Çıkış iş emri girilmiş kayıt yok.</td></tr>';
 
-  document.getElementById('tblBody').innerHTML=normalList.map(r=>{const days=calcStayDays(r);const bekleTutar=calcStayTotal(r);const grand=formatTotalsText(calcGrandTotals(r));return`<tr><td style="display:flex;gap:4px;">${(!r.GIDEN_TARIH&&hasPerm('exit'))?`<button class="warn" onclick="openExitModal('${r._uid}')">Çıkış Yap</button>`:''}${isAdmin()?`<button class="ghost" onclick="openEntryModal('${r._uid}')">Düzenle</button>`:''}${isAdmin()?`<button class="ghost" onclick="openRecordHistory('${r._uid}')">Geçmiş</button>`:''}<button class="danger admin-only" onclick="deleteRecord('${r._uid}')">Sil</button></td><td>${r.GELEN_TARIH||'-'}</td><td>${r.SAAT||'-'}</td><td>${r.FIRMA||'-'}</td><td>${r.GELEN_ARAC||'-'}</td><td>${r.GELEN_DORSE||'-'}</td><td>${r.NEVI||'-'}</td><td>${r.CESIT||'-'}</td><td>${r.KONTEYNER||'-'}</td><td>${r.MUHUR||'-'}</td><td>${r.ISLEM||'-'}</td><td class="price-col"><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.INDIRME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','INDIRME_FIYAT',this.value)" /> ${sym(r.INDIRME_DOVIZ)}</td><td class="price-col"><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.YUKLEME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','YUKLEME_FIYAT',this.value)" /> ${sym(r.YUKLEME_DOVIZ)}</td><td class="price-col"><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.BEKLEME_GUN_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','BEKLEME_GUN_FIYAT',this.value)" /> ${sym(r.BEKLEME_DOVIZ)}</td><td class="price-col">${fmtMoney(bekleTutar,r.BEKLEME_DOVIZ)}</td><td class="price-col"><strong>${grand}</strong></td><td>${r.GIDEN_TARIH||'-'}</td><td>${r.SAAT1||'-'}</td><td>${r.GIDEN_ARAC||'-'}</td><td>${days} gün</td><td>${r.VCM||'-'}</td><td><button class="ghost" onclick="openPhotos('${r._uid}')">📷</button></td><td>${r.ACTOR||'-'}</td></tr>`;}).join('');
+  document.getElementById('tblBody').innerHTML=normalList.map(r=>{const days=calcStayDays(r);const bekleTutar=calcStayTotal(r);const grand=formatTotalsText(calcGrandTotals(r));return`<tr><td style="display:flex;gap:4px;">${(!r.GIDEN_TARIH&&hasPerm('exit'))?`<button class="warn" onclick="openExitModal('${r._uid}')">Çıkış Yap</button>`:''}${isAdmin()?`<button class="ghost" onclick="openEntryModal('${r._uid}')">Düzenle</button>`:''}${isAdmin()?`<button class="ghost" onclick="openRecordHistory('${r._uid}')">Geçmiş</button>`:''}<button class="danger admin-only" onclick="deleteRecord('${r._uid}')">Sil</button></td><td>${fmtDateTR(r.GELEN_TARIH)}</td><td>${r.SAAT||'-'}</td><td>${r.FIRMA||'-'}</td><td>${r.GELEN_ARAC||'-'}</td><td>${r.GELEN_DORSE||'-'}</td><td>${r.NEVI||'-'}</td><td>${r.CESIT||'-'}</td><td>${r.KONTEYNER||'-'}</td><td>${r.MUHUR||'-'}</td><td>${r.ISLEM||'-'}</td><td class="price-col"><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.INDIRME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','INDIRME_FIYAT',this.value)" /> ${sym(r.INDIRME_DOVIZ)}</td><td class="price-col"><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.YUKLEME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','YUKLEME_FIYAT',this.value)" /> ${sym(r.YUKLEME_DOVIZ)}</td><td class="price-col"><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.BEKLEME_GUN_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','BEKLEME_GUN_FIYAT',this.value)" /> ${sym(r.BEKLEME_DOVIZ)}</td><td class="price-col">${fmtMoney(bekleTutar,r.BEKLEME_DOVIZ)}</td><td class="price-col"><strong>${grand}</strong></td><td>${fmtDateTR(r.GIDEN_TARIH)}</td><td>${r.SAAT1||'-'}</td><td>${r.GIDEN_ARAC||'-'}</td><td>${days} gün</td><td>${r.VCM||'-'}</td><td><button class="ghost" onclick="openPhotos('${r._uid}')">📷</button></td><td>${r.ACTOR||'-'}</td></tr>`;}).join('');
 
   document.getElementById('cardList').innerHTML=normalList.map(r=>{const days=calcStayDays(r);const bekleTutar=calcStayTotal(r);const grand=formatTotalsText(calcGrandTotals(r));return`<div class="m-card"><div class="m-top"><span>${r.FIRMA}</span><span>${r.GIDEN_TARIH?'Çıktı':'Depoda'}</span></div><div class="m-actions">${(!r.GIDEN_TARIH&&hasPerm('exit'))?`<button class="warn" onclick="openExitModal('${r._uid}')">Çıkış Yap</button>`:''}${isAdmin()?`<button class="primary" onclick="openEntryModal('${r._uid}')">Düzenle</button>`:''}${isAdmin()?`<button class="ghost" onclick="openRecordHistory('${r._uid}')">Geçmiş</button>`:''}<button class="danger admin-only" onclick="deleteRecord('${r._uid}')">Sil</button><button class="ghost" onclick="openPhotos('${r._uid}')">Fotoğraflar</button></div><div class="m-meta"><div>${noLabelForNevi(r.NEVI)}: ${r.KONTEYNER||'-'} · Araç: ${r.GELEN_ARAC} → ${r.GIDEN_ARAC||'-'}</div><div>${r.NEVI} (${r.CESIT||'-'}) · ${r.ISLEM||'-'}</div><div>Bekleme: <strong>${days} gün</strong> · VCM: ${r.VCM||'-'}</div><div class="price-row">İndirme: ${fmtMoney(r.INDIRME_FIYAT,r.INDIRME_DOVIZ)} · Yükleme: ${fmtMoney(r.YUKLEME_FIYAT,r.YUKLEME_DOVIZ)}</div><div class="price-row">Bekleme: ${fmtMoney(bekleTutar,r.BEKLEME_DOVIZ)} · <strong>Genel: ${grand}</strong></div><div>Son İşlem: ${r.ACTOR||'-'}</div></div></div>`;}).join('');
 
@@ -2081,10 +2110,10 @@ function openFirmReport(firmName){
   document.getElementById('firmStatusFilter').value='';
   document.getElementById('firmNeviFilter').value='';
   document.getElementById('firmIslemFilter').value='';
-  document.getElementById('firmDateFrom').value=document.getElementById('rFrom').value||'';
-  document.getElementById('firmDateTo').value=document.getElementById('rTo').value||'';
-  document.getElementById('firmInvDateFrom').value='';
-  document.getElementById('firmInvDateTo').value='';
+  document.getElementById('firmDateFrom').value=document.getElementById('rFrom').value||daysAgoStr(7);
+  document.getElementById('firmDateTo').value=document.getElementById('rTo').value||todayStr();
+  document.getElementById('firmInvDateFrom').value=daysAgoStr(7);
+  document.getElementById('firmInvDateTo').value=todayStr();
   document.getElementById('firmSearchFilter').value='';
   positionFirmDetailModal();
   refreshActiveFirmReport();
@@ -2160,7 +2189,7 @@ function refreshActiveFirmReport(){
     const days=calcStayDays(r);
     const bekleTutar=calcStayTotal(r);
     const grand=formatTotalsText(calcGrandTotals(r));
-    return `<tr><td><input type="checkbox" ${r.FATURALANDI?'checked':''} onchange="toggleInvoice('${r._uid}',this.checked)" /></td><td>${r.FATURA_TARIHI||'-'}</td><td>${r.GELEN_TARIH||'-'} ${r.SAAT||''}</td><td>${r.GIDEN_TARIH||'-'} ${r.SAAT1||''}</td><td>${r.GELEN_ARAC||'-'}</td><td>${r.NEVI||'-'}</td><td>${r.CESIT||'-'}</td><td>${r.KONTEYNER||'-'}</td><td>${r.MUHUR||'-'}</td><td>${r.ISLEM||'-'}</td><td>${days} gün</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.INDIRME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','INDIRME_FIYAT',this.value)" /> ${sym(r.INDIRME_DOVIZ)}</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.YUKLEME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','YUKLEME_FIYAT',this.value)" /> ${sym(r.YUKLEME_DOVIZ)}</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.BEKLEME_GUN_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','BEKLEME_GUN_FIYAT',this.value)" /> ${sym(r.BEKLEME_DOVIZ)}</td><td>${fmtMoney(bekleTutar,r.BEKLEME_DOVIZ)}</td><td><strong>${grand}</strong></td><td>${r.GIDEN_TARIH?'Çıktı':'Depoda'}</td></tr>`;
+    return `<tr><td><input type="checkbox" ${r.FATURALANDI?'checked':''} onchange="toggleInvoice('${r._uid}',this.checked)" /></td><td>${fmtDateTR(r.FATURA_TARIHI)}</td><td>${fmtDateTR(r.GELEN_TARIH)} ${r.SAAT||''}</td><td>${fmtDateTR(r.GIDEN_TARIH)} ${r.SAAT1||''}</td><td>${r.GELEN_ARAC||'-'}</td><td>${r.NEVI||'-'}</td><td>${r.CESIT||'-'}</td><td>${r.KONTEYNER||'-'}</td><td>${r.MUHUR||'-'}</td><td>${r.ISLEM||'-'}</td><td>${days} gün</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.INDIRME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','INDIRME_FIYAT',this.value)" /> ${sym(r.INDIRME_DOVIZ)}</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.YUKLEME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','YUKLEME_FIYAT',this.value)" /> ${sym(r.YUKLEME_DOVIZ)}</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.BEKLEME_GUN_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','BEKLEME_GUN_FIYAT',this.value)" /> ${sym(r.BEKLEME_DOVIZ)}</td><td>${fmtMoney(bekleTutar,r.BEKLEME_DOVIZ)}</td><td><strong>${grand}</strong></td><td>${r.GIDEN_TARIH?'Çıktı':'Depoda'}</td></tr>`;
   }).join('')||'<tr><td colspan="17">Bu filtrede kayıt yok.</td></tr>';
 }
 function exportFirmDetailExcel(){
@@ -2177,20 +2206,51 @@ function renderReports(){
   const exited=rows.filter(r=>r.GIDEN_TARIH&&(!cur||r.FIRMA===cur)); const stays=exited.map(r=>calcStayDays(r));
   const avg=stays.length?Math.round(stays.reduce((a,b)=>a+b,0)/stays.length):0; const min=stays.length?Math.min(...stays):0;const max=stays.length?Math.max(...stays):0;
   document.getElementById('staySummary').textContent=`Kayıt: ${exited.length} | Ort: ${avg} gün | Min: ${min} gün | Max: ${max} gün`;
-  document.getElementById('stayBody').innerHTML=exited.map(r=>`<tr><td>${r.FIRMA}</td><td>${r.GELEN_TARIH}</td><td>${r.GIDEN_TARIH}</td><td>${calcStayDays(r)} gün</td><td>${fmtMoney(calcStayTotal(r),r.BEKLEME_DOVIZ)}</td><td>${r.ACTOR||'-'}</td></tr>`).join('');
+  document.getElementById('stayBody').innerHTML=exited.map(r=>`<tr><td>${r.FIRMA}</td><td>${fmtDateTR(r.GELEN_TARIH)}</td><td>${fmtDateTR(r.GIDEN_TARIH)}</td><td>${calcStayDays(r)} gün</td><td>${fmtMoney(calcStayTotal(r),r.BEKLEME_DOVIZ)}</td><td>${r.ACTOR||'-'}</td></tr>`).join('');
   const actors={};rows.forEach(r=>{const k=r.ACTOR||'Bilinmiyor';if(!actors[k])actors[k]={actor:k,role:r.ROLE||'-',count:0,exited:0,last:r.UPDATED_AT||0};actors[k].count++;if(r.GIDEN_TARIH)actors[k].exited++;if((r.UPDATED_AT||0)>actors[k].last)actors[k].last=r.UPDATED_AT||0;});
   document.getElementById('actorBody').innerHTML=Object.values(actors).map(a=>`<tr><td>${a.actor}</td><td>${a.role}</td><td>${a.count}</td><td>${a.exited}</td><td>${a.last?new Date(a.last).toLocaleString('tr-TR'):'-'}</td></tr>`).join('');
   const firmMap={};rows.forEach(r=>{const f=r.FIRMA||'Belirsiz';if(!firmMap[f])firmMap[f]={firm:f,total:0,inside:0,out:0,staySum:0,indir:{TRY:0,USD:0},yukle:{TRY:0,USD:0},bekle:{TRY:0,USD:0}};const m=firmMap[f];m.total++;if(r.GIDEN_TARIH)m.out++;else m.inside++;m.staySum+=calcStayDays(r);m.indir[r.INDIRME_DOVIZ==='USD'?'USD':'TRY']+=Number(r.INDIRME_FIYAT||0);m.yukle[r.YUKLEME_DOVIZ==='USD'?'USD':'TRY']+=Number(r.YUKLEME_FIYAT||0);m.bekle[r.BEKLEME_DOVIZ==='USD'?'USD':'TRY']+=calcStayTotal(r);});
   document.getElementById('firmBody').innerHTML=Object.values(firmMap).map(f=>{const gTry=f.indir.TRY+f.yukle.TRY+f.bekle.TRY;const gUsd=f.indir.USD+f.yukle.USD+f.bekle.USD;return`<tr><td><button class="link-btn" onclick="openFirmReport('${f.firm.replace(/'/g,"\\'")}')">${f.firm}</button></td><td>${f.total}</td><td>${f.inside}</td><td>${f.out}</td><td>${Math.round(f.staySum/f.total)} gün</td><td class="price-col">${formatTotalsText(f.indir)}</td><td class="price-col">${formatTotalsText(f.yukle)}</td><td class="price-col">${formatTotalsText(f.bekle)}</td><td class="price-col">${gTry.toFixed(2)} ₺</td><td class="price-col">${gUsd.toFixed(2)} $</td></tr>`;}).join('');
   applyRoleUI();
 }
-function renderAudit(){if(!isAdmin())return;document.getElementById('auditBody').innerHTML=auditLogs.slice(0,300).map(a=>`<tr><td>${new Date(a.ts).toLocaleString('tr-TR')}</td><td>${a.user} (${a.phone})</td><td>${a.role}</td><td>${a.action}</td><td>${a.recordLabel}</td><td style="white-space:normal;max-width:460px;">${a.summary}</td></tr>`).join('')||'<tr><td colspan="6">Henüz değişiklik kaydı yok.</td></tr>';}
+function resetAuditFilters(){
+  document.getElementById('auditDateFrom').value = daysAgoStr(7);
+  document.getElementById('auditDateTo').value = todayStr();
+  document.getElementById('auditUserFilter').value = '';
+  document.getElementById('auditActionFilter').value = '';
+  document.getElementById('auditSearchFilter').value = '';
+  renderAudit();
+}
+function renderAudit(){
+  if(!isAdmin()) return;
+  const dfEl = document.getElementById('auditDateFrom');
+  const dtEl = document.getElementById('auditDateTo');
+  if (dfEl && !dfEl.value) dfEl.value = daysAgoStr(7);
+  if (dtEl && !dtEl.value) dtEl.value = todayStr();
+  const dFrom = dfEl?.value || '';
+  const dTo = dtEl?.value || '';
+  const uQ = (document.getElementById('auditUserFilter')?.value || '').toLowerCase().trim();
+  const aQ = (document.getElementById('auditActionFilter')?.value || '').toLowerCase().trim();
+  const sQ = (document.getElementById('auditSearchFilter')?.value || '').toLowerCase().trim();
+  const filtered = auditLogs.filter(a => {
+    const day = String(a.ts || '').slice(0, 10);
+    if (dFrom && day < dFrom) return false;
+    if (dTo && day > dTo) return false;
+    if (uQ && !`${a.user} ${a.phone}`.toLowerCase().includes(uQ)) return false;
+    if (aQ && !String(a.action || '').toLowerCase().includes(aQ)) return false;
+    if (sQ && !`${a.recordLabel} ${a.summary}`.toLowerCase().includes(sQ)) return false;
+    return true;
+  });
+  document.getElementById('auditBody').innerHTML = filtered.slice(0,300).map(a=>`<tr><td>${new Date(a.ts).toLocaleString('tr-TR')}</td><td>${a.user} (${a.phone})</td><td>${a.role}</td><td>${a.action}</td><td>${a.recordLabel}</td><td style="white-space:normal;max-width:460px;">${a.summary}</td></tr>`).join('')||'<tr><td colspan="6">Bu kriterde denetim kaydı yok.</td></tr>';
+}
 
 function importExcel(ev){if(!isAdmin()||typeof XLSX==='undefined')return;const file=ev.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{const wb=XLSX.read(reader.result,{type:'array'});const json=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});if(!json.length)return;records=json.map((row,i)=>{const d=row['PARA BİRİMİ']==='USD'?'USD':'TRY';const indir=Number(row['İNDİRME FİYAT']??row['FİYAT']??0);const yukle=Number(row['YÜKLEME FİYAT']??0);const gunF=Number(row['GÜNLÜK BEKLEME FİYAT']??0);const faturaTarihi=String(row['FATURA TARİHİ']||'').slice(0,10);const faturalandi=Boolean(faturaTarihi||row['FATURALANDI']==='EVET'||row['FATURALANDI']===true);const r={_uid:'xl_'+i+'_'+Date.now().toString(36),BATCH_ID:'xl_batch',FATURALANDI:faturalandi,FATURA_TARIHI:faturaTarihi,GELEN_TARIH:String(row['GELEN TARİH']||'').slice(0,10),SAAT:String(row['SAAT']||'').slice(0,5),FIRMA:toUpperTR(row['FİRMA']||''),GELEN_ARAC:toUpperTR(row['GELEN ARAÇ PLAKA']||''),GELEN_DORSE:toUpperTR(row['GELEN DORSE PLAKA']||''),NEVI:toUpperTR(row['NEVİ']||'MERMER'),CESIT:toUpperTR(row['ÇEŞİT']||'-'),KONTEYNER:toUpperTR(row['KONTEYNER NO']||''),MUHUR:toUpperTR(row['MÜHÜR NO']||''),ISLEM:toUpperTR(row['YAPILAN İŞLEM']||'İNDİRME'),INDIRME_FIYAT:indir,INDIRME_DOVIZ:d,YUKLEME_FIYAT:yukle,YUKLEME_DOVIZ:d,BEKLEME_GUN_FIYAT:gunF,BEKLEME_DOVIZ:d,GIDEN_TARIH:String(row['GİDEN TARİH']||'').slice(0,10),SAAT1:String(row['SAAT.1']||'').slice(0,5),GIDEN_ARAC:toUpperTR(row['GİDEN ARAÇ PLAKA']||''),GIDEN_DORSE:toUpperTR(row['GİDEN DORSE PLAKA']||''),VCM:toUpperTR(row['VCM DURUMU']||'HAYIR'),VCM_KANTAR:toUpperTR(row['VCM KANTAR']||''),VCM_FIRMA:toUpperTR(row['VCM FİRMA']||''),ACIKLAMA1:toUpperTR(row['AÇIKLAMA 1']||''),ACIKLAMA2:toUpperTR(row['AÇIKLAMA 2 ']||row['AÇIKLAMA 2']||''),FOTOS:{},ACTOR:`${session.user} (Excel)`,ROLE:session.role,UPDATED_AT:Date.now()};pushRecordRemote(r);return r;});appendAudit('EXCEL İÇE AKTAR','bulk',`${records.length} kayıt`,null,null);saveAll();renderAll();renderHome();};reader.readAsArrayBuffer(file);}
 function toExcelRows(list){return list.map(r=>{const days=calcStayDays(r);const bekleT=calcStayTotal(r);const grand=calcGrandTotals(r);const base={'FATURALANDI':r.FATURALANDI?'EVET':'HAYIR','FATURA TARİHİ':r.FATURA_TARIHI,'GELEN TARİH':r.GELEN_TARIH,'SAAT':r.SAAT,'FİRMA':r.FIRMA,'GELEN ARAÇ PLAKA':r.GELEN_ARAC,'GELEN DORSE PLAKA':r.GELEN_DORSE,'NEVİ':r.NEVI,'ÇEŞİT':r.CESIT,'MERMER / KONTEYNER / TANK NO':r.KONTEYNER,'MÜHÜR NO':r.MUHUR,'YAPILAN İŞLEM':r.ISLEM};if(isAdmin()){base['İNDİRME FİYAT']=r.INDIRME_FIYAT??0;base['İNDİRME DÖVİZ']=r.INDIRME_DOVIZ||'TRY';base['YÜKLEME FİYAT']=r.YUKLEME_FIYAT??0;base['YÜKLEME DÖVİZ']=r.YUKLEME_DOVIZ||'TRY';base['GÜNLÜK BEKLEME FİYAT']=r.BEKLEME_GUN_FIYAT??0;base['BEKLEME TUTAR']=bekleT;base['BEKLEME DÖVİZ']=r.BEKLEME_DOVIZ||'TRY';base['GENEL TOPLAM TRY']=grand.TRY;base['GENEL TOPLAM USD']=grand.USD;}return{...base,'GİDEN TARİH':r.GIDEN_TARIH,'SAAT.1':r.SAAT1,'GİDEN ARAÇ PLAKA':r.GIDEN_ARAC,'GİDEN DORSE PLAKA':r.GIDEN_DORSE,'BEKLEME GÜN':days,'VCM DURUMU':r.VCM,'VCM KANTAR':r.VCM_KANTAR,'VCM FİRMA':r.VCM_FIRMA,'SON İŞLEMİ YAPAN':r.ACTOR,'AÇIKLAMA 1':r.ACIKLAMA1,'AÇIKLAMA 2 ':r.ACIKLAMA2};});}
 function exportMainExcel(){if(!hasPerm('export')||typeof XLSX==='undefined')return;const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(toExcelRows(records)),'Sayfa1');XLSX.writeFile(wb,'GELEN_GIDEN_DEPO_TAKIP_GUNCELL.xlsx');}
 function exportReportExcel(){if(!isAdmin()||typeof XLSX==='undefined')return;const wb=XLSX.utils.book_new();const rows=getReportRecords();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(toExcelRows(rows)),'Detay');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(auditLogs),'Denetim Kaydi');XLSX.writeFile(wb,'DEPO_RAPOR.xlsx');}
 
+if (!document.getElementById('rTo').value) document.getElementById('rTo').value = todayStr();
+if (!document.getElementById('rFrom').value) document.getElementById('rFrom').value = daysAgoStr(7);
 syncGateVisibility();
 applyRoleUI();
 renderHome();
