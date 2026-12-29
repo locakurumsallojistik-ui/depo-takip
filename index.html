@@ -125,6 +125,20 @@
     .collapsible-panel.expanded-full { position:fixed; left:0; right:0; bottom:0; top:var(--header-h, 64px); z-index:45; margin:0; border-radius:0; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 12px 40px rgba(15,23,42,.35); }
     .collapsible-panel.expanded-full .collapsible-body { flex:1; overflow:auto; padding:16px; }
 
+
+    /* Tüm sayı/rakam alanları ve hücreleri sağa yasla */
+    input[type="number"],
+    .price-edit,
+    td.num,
+    td.price-col,
+    .kpi .val,
+    .firm-summary-chip {
+      text-align: right !important;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi { display: flex; flex-direction: column; }
+    .kpi .lbl { text-align: left; }
+
   </style>
 </head>
 <body class="locked">
@@ -1972,6 +1986,20 @@ function switchTab(tab) {
   if (tab==='personel') renderStaff();
 }
 
+
+function applyRightAlignToNumericCells() {
+  const numPattern = /^[\s]*[+-]?(?:\d[\d.,]*)(?:\s*(?:₺|\$|€|USD|TRY|gün|%))?[\s]*$/i;
+  document.querySelectorAll('td').forEach(td => {
+    if (td.querySelector('button, input, select, textarea')) return;
+    const txt = (td.textContent || '').trim();
+    if (!txt || txt === '-') return;
+    if (numPattern.test(txt)) {
+      td.style.textAlign = 'right';
+      td.style.fontVariantNumeric = 'tabular-nums';
+    }
+  });
+}
+
 function applyRoleUI() {
   if (!isLoggedIn()) return;
   if (isSecurity()) { openSecurityEntryModal(); return; }
@@ -1985,6 +2013,7 @@ function applyRoleUI() {
   document.getElementById('btnImportWrap').style.display = isAdmin() ? '' : 'none';
   document.getElementById('btnExport').style.display = hasPerm('export') ? '' : 'none';
   if (!isAdmin() && ['raporlar','denetim','personel'].includes(activeTabName)) switchTab('anasayfa');
+  applyRightAlignToNumericCells();
 }
 
 /* Ana Sayfa Dağılımları */
@@ -2050,6 +2079,7 @@ function renderHome() {
   const firmaBody = document.getElementById('homeFirmaBody');
   if (firmaBody) firmaBody.innerHTML = buildRows(firmaMap);
 }
+  applyRightAlignToNumericCells();
 
 /* İş Emirleri */
 function cesitOptionsFor(nevi) {
