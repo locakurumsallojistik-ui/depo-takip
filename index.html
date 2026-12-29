@@ -566,13 +566,13 @@
             <option value="DOLUM İÇİN GELEN ÜRÜN">DOLUM İÇİN GELEN ÜRÜN</option>
           </select>
         </label>
-        <label>Yapılan İşlem
+        <label>İşlem Tipi
           <select id="perfIslemFilter" onchange="renderAudit()">
             <option value="">Tümü</option>
             <option value="İNDİRME">İNDİRME</option>
-            <option value="BİNDİRME">BİNDİRME</option>
-            <option value="KONTEYNER DOLUM">KONTEYNER DOLUM</option>
-            <option value="KONTEYNER BOŞALTMA">KONTEYNER BOŞALTMA</option>
+            <option value="YÜKLEME">YÜKLEME</option>
+            <option value="DOLUM">DOLUM</option>
+            <option value="BOŞALTMA">BOŞALTMA</option>
           </select>
         </label>
         <div style="display:flex;align-items:flex-end;">
@@ -582,10 +582,13 @@
       <div class="table-wrap" style="margin-top:8px;">
         <table>
           <thead>
-            <tr>
-              <th>Ay</th><th>Personel</th><th>Rol</th><th>Nevi</th><th>Yapılan İşlem</th>
-              <th>Toplam İşlem</th><th>Giriş</th><th>Çıkış</th><th>Düzenleme</th>
-              <th>Silme</th><th>İş Emri</th><th>Oturum Giriş</th><th>Son İşlem</th>
+            <tr id="auditPerfHeadRow">
+              <th>Ay</th><th>Personel</th><th>Rol</th>
+              <th>KONTEYNER İNDİRME</th><th>KONTEYNER YÜKLEME</th><th>KONTEYNER DOLUM</th><th>KONTEYNER BOŞALTMA</th>
+              <th>MERMER İNDİRME</th><th>MERMER YÜKLEME</th>
+              <th>TANK İNDİRME</th><th>TANK YÜKLEME</th><th>TANK DOLUM</th><th>TANK BOŞALTMA</th>
+              <th>DOLUM ÜRÜN İNDİRME</th><th>DOLUM ÜRÜN YÜKLEME</th>
+              <th>Toplam İşlem</th><th>Oturum Giriş</th><th>Son İşlem</th>
             </tr>
           </thead>
           <tbody id="auditPerfBody"></tbody>
@@ -2723,6 +2726,53 @@ function renderAudit(){
   const nFilter = (document.getElementById('perfNeviFilter')?.value || '').toUpperCase().trim();
   const iFilter = (document.getElementById('perfIslemFilter')?.value || '').toUpperCase().trim();
 
+  const perfCols = [
+    { key: 'KONTEYNER_INDIRME', label: 'KONTEYNER İNDİRME', nevi: 'KONTEYNER', op: 'İNDİRME' },
+    { key: 'KONTEYNER_YUKLEME', label: 'KONTEYNER YÜKLEME', nevi: 'KONTEYNER', op: 'YÜKLEME' },
+    { key: 'KONTEYNER_DOLUM', label: 'KONTEYNER DOLUM', nevi: 'KONTEYNER', op: 'DOLUM' },
+    { key: 'KONTEYNER_BOSALTMA', label: 'KONTEYNER BOŞALTMA', nevi: 'KONTEYNER', op: 'BOŞALTMA' },
+    { key: 'MERMER_INDIRME', label: 'MERMER İNDİRME', nevi: 'MERMER', op: 'İNDİRME' },
+    { key: 'MERMER_YUKLEME', label: 'MERMER YÜKLEME', nevi: 'MERMER', op: 'YÜKLEME' },
+    { key: 'TANK_INDIRME', label: 'TANK İNDİRME', nevi: 'TANK', op: 'İNDİRME' },
+    { key: 'TANK_YUKLEME', label: 'TANK YÜKLEME', nevi: 'TANK', op: 'YÜKLEME' },
+    { key: 'TANK_DOLUM', label: 'TANK DOLUM', nevi: 'TANK', op: 'DOLUM' },
+    { key: 'TANK_BOSALTMA', label: 'TANK BOŞALTMA', nevi: 'TANK', op: 'BOŞALTMA' },
+    { key: 'DOLUM_URUN_INDIRME', label: 'DOLUM ÜRÜN İNDİRME', nevi: 'DOLUM İÇİN GELEN ÜRÜN', op: 'İNDİRME' },
+    { key: 'DOLUM_URUN_YUKLEME', label: 'DOLUM ÜRÜN YÜKLEME', nevi: 'DOLUM İÇİN GELEN ÜRÜN', op: 'YÜKLEME' }
+  ];
+
+  const classifyPerfCol = (nevi, islem, action) => {
+    const act = String(action || '').toUpperCase();
+    const isl = String(islem || '').toUpperCase();
+    let op = '';
+    if (isl.includes('İNDİRME') || act.includes('GİRİŞ')) op = 'İNDİRME';
+    else if (isl.includes('BİNDİRME') || isl.includes('YÜKLEME') || act.includes('ÇIKIŞ')) op = 'YÜKLEME';
+    else if (isl.includes('DOLUM')) op = 'DOLUM';
+    else if (isl.includes('BOŞALTMA')) op = 'BOŞALTMA';
+    if (!op) return null;
+    if (nevi === 'KONTEYNER') {
+      if (op === 'İNDİRME') return 'KONTEYNER_INDIRME';
+      if (op === 'YÜKLEME') return 'KONTEYNER_YUKLEME';
+      if (op === 'DOLUM') return 'KONTEYNER_DOLUM';
+      if (op === 'BOŞALTMA') return 'KONTEYNER_BOSALTMA';
+    }
+    if (nevi === 'MERMER') {
+      if (op === 'İNDİRME') return 'MERMER_INDIRME';
+      if (op === 'YÜKLEME' || op === 'DOLUM' || op === 'BOŞALTMA') return 'MERMER_YUKLEME';
+    }
+    if (nevi === 'TANK') {
+      if (op === 'İNDİRME') return 'TANK_INDIRME';
+      if (op === 'YÜKLEME') return 'TANK_YUKLEME';
+      if (op === 'DOLUM') return 'TANK_DOLUM';
+      if (op === 'BOŞALTMA') return 'TANK_BOSALTMA';
+    }
+    if (nevi === 'DOLUM İÇİN GELEN ÜRÜN') {
+      if (op === 'İNDİRME') return 'DOLUM_URUN_INDIRME';
+      if (op === 'YÜKLEME' || op === 'DOLUM' || op === 'BOŞALTMA') return 'DOLUM_URUN_YUKLEME';
+    }
+    return null;
+  };
+
   const perfMap = {};
   auditLogs.forEach(a => {
     const dtObj = new Date(a.ts);
@@ -2737,29 +2787,56 @@ function renderAudit(){
     }
     const { nevi, islem } = extractAuditNeviAndIslem(a);
     if (nFilter && nevi !== nFilter) return;
-    if (iFilter && islem !== iFilter) return;
+
+    const colKey = classifyPerfCol(nevi, islem, a.action);
+    if (iFilter && (!colKey || !colKey.includes(iFilter.replace('Ü','U').replace('Ü','U').replace('Ş','S').replace('İ','I').replace('Ö','O').replace('Ç','C')))) {
+      const matchOp = (iFilter === 'İNDİRME' && colKey?.endsWith('INDIRME'))
+        || (iFilter === 'YÜKLEME' && colKey?.endsWith('YUKLEME'))
+        || (iFilter === 'DOLUM' && colKey?.endsWith('DOLUM'))
+        || (iFilter === 'BOŞALTMA' && colKey?.endsWith('BOSALTMA'));
+      if (!matchOp) return;
+    }
 
     const userLabel = `${a.user} (${a.phone})`;
-    const key = `${monthKey}__${userLabel}__${nevi}__${islem}`;
+    const key = `${monthKey}__${userLabel}`;
     if (!perfMap[key]) {
-      perfMap[key] = { month: monthKey, name: userLabel, role: a.role || '-', nevi, islem, total: 0, giris: 0, cikis: 0, duzenleme: 0, silme: 0, isEmri: 0, oturum: 0, lastTs: 0 };
+      perfMap[key] = { month: monthKey, name: userLabel, role: a.role || '-', counts: {}, total: 0, oturum: 0, lastTs: 0 };
+      perfCols.forEach(c => { perfMap[key].counts[c.key] = 0; });
     }
     const p = perfMap[key];
-    p.total++;
     const act = String(a.action || '').toUpperCase();
-    if (act.includes('PROGRAMA GİRİŞ') || act.includes('PROGRAMDAN ÇIKIŞ')) p.oturum++;
-    else if (act.includes('GİRİŞ') && !act.includes('PROGRAMA')) p.giris++;
-    else if (act.includes('ÇIKIŞ') && !act.includes('PROGRAMDAN')) p.cikis++;
-    else if (act.includes('DÜZENLEME') || act.includes('GÜNCELLEME')) p.duzenleme++;
-    else if (act.includes('SİLME')) p.silme++;
-    else if (act.includes('İŞ EMRİ')) p.isEmri++;
+    if (act.includes('PROGRAMA GİRİŞ') || act.includes('PROGRAMDAN ÇIKIŞ')) {
+      p.oturum++;
+    } else if (colKey) {
+      p.counts[colKey] = (p.counts[colKey] || 0) + 1;
+      p.total++;
+    }
     const t = dtObj.getTime() || 0;
     if (t > p.lastTs) p.lastTs = t;
   });
+
+  const activeCols = perfCols.filter(c => {
+    if (nFilter && c.nevi !== nFilter) return false;
+    if (iFilter && c.op !== iFilter) return false;
+    return true;
+  });
+
+  const headRow = document.getElementById('auditPerfHeadRow');
+  if (headRow) {
+    headRow.innerHTML = `<th>Ay</th><th>Personel</th><th>Rol</th>`
+      + activeCols.map(c => `<th>${c.label}</th>`).join('')
+      + `<th>Toplam İşlem</th><th>Oturum Giriş</th><th>Son İşlem</th>`;
+  }
+
   const perfRows = Object.values(perfMap).sort((a, b) => b.month.localeCompare(a.month) || b.total - a.total);
   const perfBody = document.getElementById('auditPerfBody');
+  const colSpan = 5 + activeCols.length;
   if (perfBody) {
-    perfBody.innerHTML = perfRows.map(p => `<tr><td>${p.month}</td><td><strong>${p.name}</strong></td><td>${p.role}</td><td>${p.nevi}</td><td>${p.islem}</td><td>${p.total}</td><td>${p.giris}</td><td>${p.cikis}</td><td>${p.duzenleme}</td><td>${p.silme}</td><td>${p.isEmri}</td><td>${p.oturum}</td><td>${p.lastTs ? new Date(p.lastTs).toLocaleString('tr-TR') : '-'}</td></tr>`).join('') || '<tr><td colspan="13">Bu kriterde performans verisi yok.</td></tr>';
+    perfBody.innerHTML = perfRows.map(p =>
+      `<tr><td>${p.month}</td><td><strong>${p.name}</strong></td><td>${p.role}</td>`
+      + activeCols.map(c => `<td>${p.counts[c.key] || 0}</td>`).join('')
+      + `<td><strong>${p.total}</strong></td><td>${p.oturum}</td><td>${p.lastTs ? new Date(p.lastTs).toLocaleString('tr-TR') : '-'}</td></tr>`
+    ).join('') || `<tr><td colspan="${colSpan}">Bu kriterde performans verisi yok.</td></tr>`;
   }
   document.getElementById('auditBody').innerHTML = filtered.slice(0,300).map(a=>`<tr><td>${new Date(a.ts).toLocaleString('tr-TR')}</td><td>${a.user} (${a.phone})</td><td>${a.role}</td><td>${a.action}</td><td>${a.recordLabel}</td><td style="white-space:normal;max-width:460px;">${a.summary}</td></tr>`).join('')||'<tr><td colspan="6">Bu kriterde denetim kaydı yok.</td></tr>';
 }
