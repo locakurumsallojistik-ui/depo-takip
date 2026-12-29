@@ -611,7 +611,7 @@
           <input id="auditSearchFilter" placeholder="Kayıt veya detay ara..." oninput="renderAudit()" />
         </label>
         <div style="display:flex;align-items:flex-end;">
-          <button type="button" class="ghost" style="width:100%;" onclick="resetAuditFilters()">Filtreleri Temizle</button>
+          <div style="display:flex;gap:6px;"><button id="btnOverwriteAuditFilter" type="button" class="ghost" style="flex:1;" onclick="toggleOverwriteAuditFilter()">Üzerine Yazmalar</button><button type="button" class="ghost" onclick="resetAuditFilters()">Temizle</button></div>
         </div>
       </div>
       <div class="table-wrap" style="margin-top:10px;">
@@ -1586,7 +1586,7 @@ function saveSecurityEntry(ev) {
     UPDATED_AT: Date.now()
   };
   records.unshift(rec);
-  appendAudit('GÜVENLİK ARAÇ GİRİŞİ', rec._uid, `${rec.GELEN_ARAC} / ${rec.NEVI}`, null, rec);
+  appendAudit('GÜVENLİK ARAÇ GİRİŞİ', rec._uid, `${rec.GELEN_ARAC} / ${rec.NEVI}`, null, rec); if (autoOverwriteLog.length) { appendAudit('ÜZERİNE YAZMA KAYDI', rec._uid, rec.KONTEYNER || rec.GELEN_ARAC, null, null); autoOverwriteLog = []; }
   pushRecordRemote(rec);
   saveAll();
   alert('Araç giriş kaydı kaydedildi.');
@@ -1594,64 +1594,244 @@ function saveSecurityEntry(ev) {
 }
 
 /* Canlı Öneri */
+let autoOverwriteLog = [];
+let _autoFillLock = false;
+
 function getActiveDepotRecords() {
   return records.filter(r => !r.GIDEN_TARIH);
 }
-function findMatchingActiveRecord(field, rawVal) {
-  const q = String(rawVal || '').trim().toLocaleUpperCase('tr-TR');
+function getOpenIncomingWorkOrders() {
+  return workOrders.filter(w => w.type === 'GELECEK' && w.status !== 'CONVERTED');
+}
+function normalizeLookupNo(val) {
+  return String(val || '').trim().toLocaleUpperCase('tr-TR').replace(/\s+/g, '');
+}
+function findMatchingActiveSource(field, rawVal) {
+  const q = normalizeLookupNo(rawVal);
   if (!q || q === '-') return null;
   const activeRecs = getActiveDepotRecords();
+  const openWos = getOpenIncomingWorkOrders();
+
   if (field === 'GELEN_ARAC' || field === 'GIDEN_ARAC') {
-    return activeRecs.find(r =>
-      String(r.GELEN_ARAC || '').trim().toLocaleUpperCase('tr-TR') === q ||
-      String(r.GIDEN_ARAC || '').trim().toLocaleUpperCase('tr-TR') === q
-    ) || null;
+    const rec = activeRecs.find(r =>
+      normalizeLookupNo(r.GELEN_ARAC) === q ||
+      normalizeLookupNo(r.GIDEN_ARAC) === q
+    );
+    if (rec) return { kind: 'RECORD', data: rec };
+    const wo = openWos.find(w => normalizeLookupNo(w.ARAC) === q);
+    if (wo) return { kind: 'WO', data: wo };
+    return null;
   }
   if (field === 'KONTEYNER') {
-    return activeRecs.find(r =>
-      String(r.KONTEYNER || '').trim().toLocaleUpperCase('tr-TR') === q
-    ) || null;
+    const rec = activeRecs.find(r => normalizeLookupNo(r.KONTEYNER) === q);
+    if (rec) return { kind: 'RECORD', data: rec };
+    const wo = openWos.find(w => normalizeLookupNo(w.NO) === q);
+    if (wo) return { kind: 'WO', data: wo };
+    return null;
   }
   return null;
 }
-function applyActiveAutoFill(input, field) {
-  const match = findMatchingActiveRecord(field, input.value);
-  if (!match) return;
-  const setIfEmpty = (el, val) => {
-    if (el && !String(el.value || '').trim() && val && val !== '-') {
-      el.value = val;
-      el.dispatchEvent(new Event('change', { bubbles: true }));
-    }
+function recordOverwriteEntry(screenId, fieldLabel, oldVal, newVal, sourceLabel) {
+  const o = String(oldVal ?? '').trim();
+  const n = String(newVal ?? '').trim();
+  if (!o || o === '-' || o === n) return;
+  const entry = {
+    ts: new Date().toISOString(),
+    screen: screenId,
+    field: fieldLabel,
+    oldVal: o,
+    newVal: n,
+    source: sourceLabel
   };
-  if (input.id === 'sec_ARAC' || input.id === 'sec_DORSE' || input.id === 'sec_KONTEYNER') {
-    setIfEmpty(document.getElementById('sec_ARAC'), match.GELEN_ARAC);
-    setIfEmpty(document.getElementById('sec_DORSE'), match.GELEN_DORSE);
-    const neviEl = document.getElementById('sec_NEVI');
-    if (neviEl && !neviEl.value && match.NEVI) {
-      neviEl.value = match.NEVI;
-      syncSecurityNeviFields();
+  autoOverwriteLog.push(entry);
+  if (isLoggedIn()) {
+    const aud = {
+      id: 'aud_ov_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+      ts: entry.ts,
+      user: session.user,
+      phone: session.phone,
+      role: session.role,
+      action: 'OTOMATİK ÜZERİNE YAZMA',
+      recordUid: sourceLabel,
+      recordLabel: `${screenId} · ${fieldLabel}`,
+      summary: `"${o}" → "${n}" (Kaynak: ${sourceLabel})`
+    };
+    auditLogs.unshift(aud);
+    pushAuditRemote(aud);
+  }
+}
+let onlyOverwriteAuditFilter = false;
+
+function confirmOverwriteValue(fieldLabel, prevVal, newVal, srcLabel) {
+  const key = `${fieldLabel}::${prevVal}::${newVal}::${srcLabel}`;
+  if (input._lastConfirmedOverwrite === key) return true;
+  const ok = confirm(
+    `${fieldLabel} alanı dolu ("${prevVal}"). "${newVal}" değeriyle üzerine yazılsın mı?\nKaynak: ${srcLabel}`
+  );
+  if (ok) input._lastConfirmedOverwrite = key;
+  return ok;
+}
+
+function findMatchingEntryDraftRow(matchData, isRec, inputNo) {
+  if (!Array.isArray(entryItemsDraft) || !entryItemsDraft.length) return null;
+  const targetNo = normalizeLookupNo(inputNo || (isRec ? matchData.KONTEYNER : matchData.NO));
+  if (targetNo && targetNo !== '-') {
+    const exact = entryItemsDraft.find(it => normalizeLookupNo(it.KONTEYNER) === targetNo);
+    if (exact) return exact;
+  }
+  const emptyRow = entryItemsDraft.find(it =>
+    !it.NEVI && (!it.KONTEYNER || it.KONTEYNER === '-') && (!it.MUHUR || it.MUHUR === '-')
+  );
+  if (emptyRow) return emptyRow;
+  return entryItemsDraft[0];
+}
+
+function applyActiveAutoFill(input, field, allowOverwrite = false) {
+  if (_autoFillLock || !input) return;
+  const match = findMatchingActiveSource(field, input.value);
+  if (!match) return;
+
+  _autoFillLock = true;
+  try {
+    const d = match.data;
+    const isRec = match.kind === 'RECORD';
+    const srcLabel = isRec ? `Aktif Kayıt (${d._uid})` : `Gelecek İş Emri (${d.id})`;
+    const firma = isRec ? d.FIRMA : d.FIRMA;
+    const arac = isRec ? d.GELEN_ARAC : d.ARAC;
+    const dorse = isRec ? d.GELEN_DORSE : d.DORSE;
+    const nevi = d.NEVI;
+    const cesit = d.CESIT;
+    const noVal = isRec ? d.KONTEYNER : d.NO;
+    const muhur = isRec ? d.MUHUR : '-';
+    const islem = isRec ? d.ISLEM : d.ISLEM;
+    const aciklama = isRec ? d.ACIKLAMA1 : d.ACIKLAMA;
+
+    const setVal = (el, val, fieldLabel, skipId = '') => {
+      if (!el || el.id === skipId || !val || val === '-') return;
+      const prev = String(el.value || '').trim();
+      if (prev && prev !== val) {
+        if (!allowOverwrite) return;
+        const key = `${input.id}::${fieldLabel}::${prev}::${val}::${srcLabel}`;
+        if (input._lastOverwriteKey !== key) {
+          const ok = confirm(`${fieldLabel} alanı dolu ("${prev}"). "${val}" değeriyle üzerine yazılsın mı?\nKaynak: ${srcLabel}`);
+          if (!ok) return;
+          input._lastOverwriteKey = key;
+        }
+        recordOverwriteEntry(input.id, fieldLabel, prev, val, srcLabel);
+      }
+      if (el.value !== val) {
+        el.value = val;
+      }
+    };
+
+    if (input.id === 'sec_ARAC' || input.id === 'sec_DORSE' || input.id === 'sec_KONTEYNER') {
+      setVal(document.getElementById('sec_ARAC'), arac, 'Araç Plaka', input.id);
+      setVal(document.getElementById('sec_DORSE'), dorse, 'Dorse Plaka', input.id);
+      const neviEl = document.getElementById('sec_NEVI');
+      if (neviEl && nevi) {
+        const prevN = neviEl.value;
+        if (prevN && prevN !== nevi && allowOverwrite) {
+          const ok = confirm(`Nevi alanı dolu ("${prevN}"). "${nevi}" değeriyle üzerine yazılsın mı?\nKaynak: ${srcLabel}`);
+          if (ok) {
+            recordOverwriteEntry(input.id, 'Nevi', prevN, nevi, srcLabel);
+            neviEl.value = nevi;
+            syncSecurityNeviFields();
+          }
+        } else if (!prevN) {
+          neviEl.value = nevi;
+          syncSecurityNeviFields();
+        }
+      }
+      const cesitEl = document.getElementById('sec_CESIT');
+      if (cesitEl && cesit && cesit !== '-') {
+        const prevC = cesitEl.value;
+        if (prevC && prevC !== cesit && allowOverwrite) {
+          const ok = confirm(`Çeşit alanı dolu ("${prevC}"). "${cesit}" değeriyle üzerine yazılsın mı?\nKaynak: ${srcLabel}`);
+          if (ok) {
+            recordOverwriteEntry(input.id, 'Çeşit', prevC, cesit, srcLabel);
+            cesitEl.value = cesit;
+          }
+        } else if (!prevC) {
+          cesitEl.value = cesit;
+        }
+      }
+      setVal(document.getElementById('sec_KONTEYNER'), noVal, 'No', input.id);
+      setVal(document.getElementById('sec_MUHUR'), muhur, 'Mühür', input.id);
+    } else if (input.id === 'wo_ARAC' || input.id === 'wo_DORSE' || input.id === 'wo_NO') {
+      setVal(document.getElementById('wo_FIRMA'), firma, 'Firma', input.id);
+      setVal(document.getElementById('wo_ARAC'), arac, 'Araç Plaka', input.id);
+      setVal(document.getElementById('wo_DORSE'), dorse, 'Dorse Plaka', input.id);
+      const neviEl = document.getElementById('wo_NEVI');
+      if (neviEl && nevi) {
+        const prevN = neviEl.value;
+        if (prevN && prevN !== nevi && allowOverwrite) {
+          const ok = confirm(`Nevi alanı dolu ("${prevN}"). "${nevi}" değeriyle üzerine yazılsın mı?\nKaynak: ${srcLabel}`);
+          if (ok) {
+            recordOverwriteEntry(input.id, 'Nevi', prevN, nevi, srcLabel);
+            neviEl.value = nevi;
+            syncWorkOrderCesitOptions();
+          }
+        } else if (!prevN) {
+          neviEl.value = nevi;
+          syncWorkOrderCesitOptions();
+        }
+      }
+      const cesitEl = document.getElementById('wo_CESIT');
+      if (cesitEl && cesit && cesit !== '-') {
+        const prevC = cesitEl.value;
+        if (prevC && prevC !== cesit && allowOverwrite) {
+          const ok = confirm(`Çeşit alanı dolu ("${prevC}"). "${cesit}" değeriyle üzerine yazılsın mı?\nKaynak: ${srcLabel}`);
+          if (ok) {
+            recordOverwriteEntry(input.id, 'Çeşit', prevC, cesit, srcLabel);
+            cesitEl.value = cesit;
+          }
+        } else if (!prevC) {
+          cesitEl.value = cesit;
+        }
+      }
+      setVal(document.getElementById('wo_NO'), noVal, 'No', input.id);
+      if (islem) setVal(document.getElementById('wo_ISLEM'), islem, 'İşlem', input.id);
+      if (aciklama) setVal(document.getElementById('wo_ACIKLAMA'), aciklama, 'Açıklama', input.id);
+    } else if (input.id === 'e_GELEN_ARAC' || input.id === 'e_GELEN_DORSE' || input.dataset.suggestField === 'KONTEYNER') {
+      const fEl = document.getElementById('e_FIRMA');
+      const aEl = document.getElementById('e_GELEN_ARAC');
+      const dEl = document.getElementById('e_GELEN_DORSE');
+      if (firma && firma !== 'GÜVENLİK GİRİŞİ') setVal(fEl, firma, 'Firma', input.id);
+      setVal(aEl, arac, 'Gelen Araç', input.id);
+      setVal(dEl, dorse, 'Gelen Dorse', input.id);
+
+      if (entryItemsDraft && entryItemsDraft.length) {
+        const targetRow = findMatchingEntryDraftRow(d, isRec, input.dataset.suggestField === 'KONTEYNER' ? input.value : '');
+        if (!targetRow) return;
+        const applyItemField = (prop, label, nextVal) => {
+          if (!nextVal || nextVal === '-') return;
+          const prev = String(targetRow[prop] || '').trim();
+          if (prev && prev !== nextVal) {
+            if (!allowOverwrite) return;
+            const key = `${input.id}::${targetRow.tempId}::${label}::${prev}::${nextVal}::${srcLabel}`;
+            if (input._lastOverwriteKey !== key) {
+              const ok = confirm(`${label} alanı dolu ("${prev}"). "${nextVal}" değeriyle üzerine yazılsın mı?\nKaynak: ${srcLabel}`);
+              if (!ok) return;
+              input._lastOverwriteKey = key;
+            }
+            recordOverwriteEntry(input.id, label, prev, nextVal, srcLabel);
+          }
+          targetRow[prop] = nextVal;
+        };
+        applyItemField('NEVI', 'Nevi', nevi);
+        applyItemField('CESIT', 'Çeşit', cesit);
+        if (input.dataset.suggestField === 'KONTEYNER' || allowOverwrite) applyItemField('KONTEYNER', 'No', noVal);
+        applyItemField('MUHUR', 'Mühür', muhur);
+        if (ISLEM_OPTIONS.includes(islem)) applyItemField('ISLEM', 'İşlem', islem);
+        applyItemField('ACIKLAMA1', 'Açıklama', aciklama);
+        if (isRec && d.FOTOS) targetRow.FOTOS = { ...d.FOTOS, ...targetRow.FOTOS };
+        renderEntryItems();
+      }
+    } else if (input.id === 'x_GIDEN_ARAC' || input.id === 'x_GIDEN_DORSE') {
+      setVal(document.getElementById('x_GIDEN_DORSE'), (isRec && d.GIDEN_DORSE) || dorse, 'Giden Dorse', input.id);
     }
-    const cesitEl = document.getElementById('sec_CESIT');
-    if (cesitEl && !cesitEl.value && match.CESIT) cesitEl.value = match.CESIT;
-    setIfEmpty(document.getElementById('sec_KONTEYNER'), match.KONTEYNER);
-    setIfEmpty(document.getElementById('sec_MUHUR'), match.MUHUR);
-  } else if (input.id === 'wo_ARAC' || input.id === 'wo_DORSE' || input.id === 'wo_NO') {
-    setIfEmpty(document.getElementById('wo_FIRMA'), match.FIRMA);
-    setIfEmpty(document.getElementById('wo_ARAC'), match.GELEN_ARAC);
-    setIfEmpty(document.getElementById('wo_DORSE'), match.GELEN_DORSE);
-    const neviEl = document.getElementById('wo_NEVI');
-    if (neviEl && !neviEl.value && match.NEVI) {
-      neviEl.value = match.NEVI;
-      syncWorkOrderCesitOptions();
-    }
-    const cesitEl = document.getElementById('wo_CESIT');
-    if (cesitEl && !cesitEl.value && match.CESIT) cesitEl.value = match.CESIT;
-    setIfEmpty(document.getElementById('wo_NO'), match.KONTEYNER);
-  } else if (input.id === 'e_GELEN_ARAC' || input.id === 'e_GELEN_DORSE') {
-    setIfEmpty(document.getElementById('e_FIRMA'), match.FIRMA);
-    setIfEmpty(document.getElementById('e_GELEN_DORSE'), match.GELEN_DORSE);
-  } else if (input.id === 'x_GIDEN_ARAC' || input.id === 'x_GIDEN_DORSE') {
-    setIfEmpty(document.getElementById('x_GIDEN_DORSE'), match.GIDEN_DORSE || match.GELEN_DORSE);
+  } finally {
+    _autoFillLock = false;
   }
 }
 function getFieldSuggestions(field, query) {
@@ -1694,8 +1874,9 @@ function bindSuggestInput(input) {
   if (!input || input.dataset.suggestBound) return;
   input.dataset.suggestBound = '1';
   input.addEventListener('focus', () => renderSuggestForInput(input));
-  input.addEventListener('input', () => { renderSuggestForInput(input); applyActiveAutoFill(input, input.dataset.suggestField); });
-  input.addEventListener('change', () => applyActiveAutoFill(input, input.dataset.suggestField));
+  input.addEventListener('input', () => { renderSuggestForInput(input); applyActiveAutoFill(input, input.dataset.suggestField, false); });
+  input.addEventListener('change', () => applyActiveAutoFill(input, input.dataset.suggestField, true));
+  input.addEventListener('blur', () => applyActiveAutoFill(input, input.dataset.suggestField, true));
   input.addEventListener('keydown', (e) => {
     const menu = input.closest('.suggest-wrap')?.querySelector('.suggest-menu'); if (!menu?.classList.contains('open')) return;
     const items = [...menu.querySelectorAll('.suggest-item')]; const cur = items.findIndex(el => el.classList.contains('active'));
@@ -2433,7 +2614,16 @@ function renderReports(){
   document.getElementById('firmBody').innerHTML=Object.values(firmMap).map(f=>{const gTry=f.indir.TRY+f.yukle.TRY+f.bekle.TRY;const gUsd=f.indir.USD+f.yukle.USD+f.bekle.USD;return`<tr><td><button class="link-btn" onclick="openFirmReport('${f.firm.replace(/'/g,"\\'")}')">${f.firm}</button></td><td>${f.total}</td><td>${f.inside}</td><td>${f.out}</td><td>${Math.round(f.staySum/f.total)} gün</td><td class="price-col">${formatTotalsText(f.indir)}</td><td class="price-col">${formatTotalsText(f.yukle)}</td><td class="price-col">${formatTotalsText(f.bekle)}</td><td class="price-col">${gTry.toFixed(2)} ₺</td><td class="price-col">${gUsd.toFixed(2)} $</td></tr>`;}).join('');
   applyRoleUI();
 }
+function toggleOverwriteAuditFilter(){
+  onlyOverwriteAuditFilter = !onlyOverwriteAuditFilter;
+  const btn = document.getElementById('btnOverwriteAuditFilter');
+  if (btn) btn.classList.toggle('active', onlyOverwriteAuditFilter);
+  renderAudit();
+}
 function resetAuditFilters(){
+  onlyOverwriteAuditFilter = false;
+  const btn = document.getElementById('btnOverwriteAuditFilter');
+  if (btn) btn.classList.remove('active');
   document.getElementById('auditDateFrom').value = daysAgoStr(7);
   document.getElementById('auditDateTo').value = todayStr();
   document.getElementById('auditUserFilter').value = '';
@@ -2480,6 +2670,7 @@ function renderAudit(){
   const aQ = (document.getElementById('auditActionFilter')?.value || '').toLowerCase().trim();
   const sQ = (document.getElementById('auditSearchFilter')?.value || '').toLowerCase().trim();
   const filtered = auditLogs.filter(a => {
+    if (onlyOverwriteAuditFilter && !String(a.action || '').toUpperCase().includes('ÜZERİNE YAZMA')) return false;
     const day = String(a.ts || '').slice(0, 10);
     if (dFrom && day < dFrom) return false;
     if (dTo && day > dTo) return false;
