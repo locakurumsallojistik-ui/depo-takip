@@ -54,6 +54,7 @@
     tbody tr:hover td { background: #e2e8f0; }
   </style>
 </head>
+
 BEKLEME_GUN_FIYAT: Number(r.BEKLEME_GUN_FIYAT ?? 0),
   BEKLEME_DOVIZ: r.BEKLEME_DOVIZ || r.DOVIZ || 'TRY'
 }));
@@ -339,6 +340,7 @@ function saveAll() {
   if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   else localStorage.removeItem(SESSION_KEY);
 }
+
 reader.readAsArrayBuffer(file);
     }
     function toExcelRows(list) {
