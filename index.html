@@ -490,13 +490,39 @@
   <!-- DENETİM -->
   <section id="viewDenetim" style="display:none;">
     <div class="panel" style="margin-bottom:12px;">
-      <h3>Personel Performans Özeti (Seçili Tarih Aralığı)</h3>
+      <h3>Personel Performans Özeti (Ay, Nevi ve Yapılan İşlem Bazında)</h3>
+      <div class="firm-filter-bar no-print">
+        <label>Ay Bazı
+          <input id="perfMonthFilter" type="month" onchange="renderAudit()" />
+        </label>
+        <label>Nevi
+          <select id="perfNeviFilter" onchange="renderAudit()">
+            <option value="">Tümü</option>
+            <option value="MERMER">MERMER</option>
+            <option value="KONTEYNER">KONTEYNER</option>
+            <option value="TANK">TANK</option>
+            <option value="DOLUM İÇİN GELEN ÜRÜN">DOLUM İÇİN GELEN ÜRÜN</option>
+          </select>
+        </label>
+        <label>Yapılan İşlem
+          <select id="perfIslemFilter" onchange="renderAudit()">
+            <option value="">Tümü</option>
+            <option value="İNDİRME">İNDİRME</option>
+            <option value="BİNDİRME">BİNDİRME</option>
+            <option value="KONTEYNER DOLUM">KONTEYNER DOLUM</option>
+            <option value="KONTEYNER BOŞALTMA">KONTEYNER BOŞALTMA</option>
+          </select>
+        </label>
+        <div style="display:flex;align-items:flex-end;">
+          <button type="button" class="ghost" style="width:100%;" onclick="resetPerfFilters()">Performans Filtresini Sıfırla</button>
+        </div>
+      </div>
       <div class="table-wrap" style="margin-top:8px;">
         <table>
           <thead>
             <tr>
-              <th>Personel</th><th>Rol</th><th>Toplam İşlem</th>
-              <th>Giriş</th><th>Çıkış</th><th>Düzenleme</th>
+              <th>Ay</th><th>Personel</th><th>Rol</th><th>Nevi</th><th>Yapılan İşlem</th>
+              <th>Toplam İşlem</th><th>Giriş</th><th>Çıkış</th><th>Düzenleme</th>
               <th>Silme</th><th>İş Emri</th><th>Oturum Giriş</th><th>Son İşlem</th>
             </tr>
           </thead>
@@ -2236,6 +2262,33 @@ function resetAuditFilters(){
   document.getElementById('auditSearchFilter').value = '';
   renderAudit();
 }
+function resetPerfFilters(){
+  const mEl = document.getElementById('perfMonthFilter');
+  const nEl = document.getElementById('perfNeviFilter');
+  const iEl = document.getElementById('perfIslemFilter');
+  if (mEl) mEl.value = '';
+  if (nEl) nEl.value = '';
+  if (iEl) iEl.value = '';
+  renderAudit();
+}
+function extractAuditNeviAndIslem(a){
+  const rec = a.recordUid ? records.find(r => r._uid === a.recordUid) : null;
+  const wo = !rec && a.recordUid ? workOrders.find(w => w.id === a.recordUid) : null;
+  let nevi = String(rec?.NEVI || wo?.NEVI || '').toUpperCase().trim();
+  let islem = String(rec?.ISLEM || wo?.ISLEM || '').toUpperCase().trim();
+  const hay = `${a.recordLabel || ''} ${a.summary || ''}`.toUpperCase();
+  if (!nevi) {
+    for (const n of ['MERMER', 'KONTEYNER', 'TANK', 'DOLUM İÇİN GELEN ÜRÜN']) {
+      if (hay.includes(n)) { nevi = n; break; }
+    }
+  }
+  if (!islem) {
+    for (const op of ISLEM_OPTIONS) {
+      if (hay.includes(op)) { islem = op; break; }
+    }
+  }
+  return { nevi: nevi || 'BELİRSİZ', islem: islem || 'BELİRSİZ' };
+}
 function renderAudit(){
   if(!isAdmin()) return;
   const dfEl = document.getElementById('auditDateFrom');
@@ -2256,11 +2309,31 @@ function renderAudit(){
     if (sQ && !`${a.recordLabel} ${a.summary}`.toLowerCase().includes(sQ)) return false;
     return true;
   });
+
+  const mFilter = document.getElementById('perfMonthFilter')?.value || '';
+  const nFilter = (document.getElementById('perfNeviFilter')?.value || '').toUpperCase().trim();
+  const iFilter = (document.getElementById('perfIslemFilter')?.value || '').toUpperCase().trim();
+
   const perfMap = {};
-  filtered.forEach(a => {
-    const key = `${a.user} (${a.phone})`;
+  auditLogs.forEach(a => {
+    const dtObj = new Date(a.ts);
+    const monthKey = isNaN(dtObj.getTime())
+      ? 'BİLİNMİYOR'
+      : `${dtObj.getFullYear()}-${String(dtObj.getMonth() + 1).padStart(2, '0')}`;
+    if (mFilter && monthKey !== mFilter) return;
+    if (!mFilter) {
+      const day = String(a.ts || '').slice(0, 10);
+      if (dFrom && day < dFrom) return;
+      if (dTo && day > dTo) return;
+    }
+    const { nevi, islem } = extractAuditNeviAndIslem(a);
+    if (nFilter && nevi !== nFilter) return;
+    if (iFilter && islem !== iFilter) return;
+
+    const userLabel = `${a.user} (${a.phone})`;
+    const key = `${monthKey}__${userLabel}__${nevi}__${islem}`;
     if (!perfMap[key]) {
-      perfMap[key] = { name: key, role: a.role || '-', total: 0, giris: 0, cikis: 0, duzenleme: 0, silme: 0, isEmri: 0, oturum: 0, lastTs: 0 };
+      perfMap[key] = { month: monthKey, name: userLabel, role: a.role || '-', nevi, islem, total: 0, giris: 0, cikis: 0, duzenleme: 0, silme: 0, isEmri: 0, oturum: 0, lastTs: 0 };
     }
     const p = perfMap[key];
     p.total++;
@@ -2271,13 +2344,13 @@ function renderAudit(){
     else if (act.includes('DÜZENLEME') || act.includes('GÜNCELLEME')) p.duzenleme++;
     else if (act.includes('SİLME')) p.silme++;
     else if (act.includes('İŞ EMRİ')) p.isEmri++;
-    const t = new Date(a.ts).getTime() || 0;
+    const t = dtObj.getTime() || 0;
     if (t > p.lastTs) p.lastTs = t;
   });
-  const perfRows = Object.values(perfMap).sort((a, b) => b.total - a.total);
+  const perfRows = Object.values(perfMap).sort((a, b) => b.month.localeCompare(a.month) || b.total - a.total);
   const perfBody = document.getElementById('auditPerfBody');
   if (perfBody) {
-    perfBody.innerHTML = perfRows.map(p => `<tr><td><strong>${p.name}</strong></td><td>${p.role}</td><td>${p.total}</td><td>${p.giris}</td><td>${p.cikis}</td><td>${p.duzenleme}</td><td>${p.silme}</td><td>${p.isEmri}</td><td>${p.oturum}</td><td>${p.lastTs ? new Date(p.lastTs).toLocaleString('tr-TR') : '-'}</td></tr>`).join('') || '<tr><td colspan="10">Bu kriterde performans verisi yok.</td></tr>';
+    perfBody.innerHTML = perfRows.map(p => `<tr><td>${p.month}</td><td><strong>${p.name}</strong></td><td>${p.role}</td><td>${p.nevi}</td><td>${p.islem}</td><td>${p.total}</td><td>${p.giris}</td><td>${p.cikis}</td><td>${p.duzenleme}</td><td>${p.silme}</td><td>${p.isEmri}</td><td>${p.oturum}</td><td>${p.lastTs ? new Date(p.lastTs).toLocaleString('tr-TR') : '-'}</td></tr>`).join('') || '<tr><td colspan="13">Bu kriterde performans verisi yok.</td></tr>';
   }
   document.getElementById('auditBody').innerHTML = filtered.slice(0,300).map(a=>`<tr><td>${new Date(a.ts).toLocaleString('tr-TR')}</td><td>${a.user} (${a.phone})</td><td>${a.role}</td><td>${a.action}</td><td>${a.recordLabel}</td><td style="white-space:normal;max-width:460px;">${a.summary}</td></tr>`).join('')||'<tr><td colspan="6">Bu kriterde denetim kaydı yok.</td></tr>';
 }
