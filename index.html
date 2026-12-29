@@ -933,21 +933,20 @@
     document.getElementById('recStatusFilter').addEventListener('change', renderRecords);
 
     document.getElementById('exportCsvBtn').addEventListener('click', () => {
-      const recs = state.records.filter((r) => !state.tombstones.has(r.id));
-      const header = ['Tarih', 'Yon', 'Durum', 'Firma', 'Plaka', 'Nevi', 'Muhur', 'VCM', 'TRY', 'USD', 'Not'];
-      const lines = [header.join(';')].concat(
-        recs.map((r) => [r.date, r.dir, r.status, r.company, r.plate, r.type, r.seal, r.vcm ?? '', r.tryAmt, r.usdAmt, r.note]
-          .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'))
-      );
-      const blob = new Blob(['﻿' + lines.join('
-')], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'loca-depo-kayitlari.csv';
-      a.click();
-      URL.revokeObjectURL(a.href);
-      logAudit('CSV_DISA_AKTAR', `${recs.length} kayıt`);
-    });
+  const recs = state.records.filter((r) => !state.tombstones.has(r.id));
+  const header = ['Tarih', 'Yon', 'Durum', 'Firma', 'Plaka', 'Nevi', 'Muhur', 'VCM', 'TRY', 'USD', 'Not'];
+  const lines = [header.join(';')].concat(
+    recs.map((r) => [r.date, r.dir, r.status, r.company, r.plate, r.type, r.seal, r.vcm ?? '', r.tryAmt, r.usdAmt, r.note]
+      .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'))
+  );
+  const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'loca-depo-kayitlari.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  logAudit('CSV_DISA_AKTAR', `${recs.length} kayıt`);
+});
 
     document.getElementById('gateForm').addEventListener('submit', async (e) => {
       e.preventDefault();
