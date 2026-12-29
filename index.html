@@ -1183,25 +1183,36 @@ const toDbWorkOrder = (w) => ({
   no_val: w.NO || '-',
   islem: w.ISLEM || 'İNDİRME',
   aciklama: w.ACIKLAMA || '-',
+  target_uids: Array.isArray(w.targetUids) ? [...new Set(w.targetUids.map(u => String(u ?? '').trim()).filter(Boolean))] : [],
   updated_at: Number(w.UPDATED_AT || Date.now())
 });
 
-const fromDbWorkOrder = (row) => ({
-  id: row.id,
-  type: row.type || 'GELECEK',
-  status: row.status || 'OPEN',
-  TARIH: row.tarih || '',
-  SAAT: row.saat || '',
-  FIRMA: row.firma || '-',
-  ARAC: row.arac || '-',
-  DORSE: row.dorse || '-',
-  NEVI: row.nevi || 'MERMER',
-  CESIT: row.cesit || '-',
-  NO: row.no_val || '-',
-  ISLEM: row.islem || 'İNDİRME',
-  ACIKLAMA: row.aciklama || '-',
-  UPDATED_AT: Number(row.updated_at || Date.now())
-});
+const fromDbWorkOrder = (row) => {
+  const targets = Array.isArray(row.target_uids)
+    ? [...new Set(row.target_uids.map(u => String(u ?? '').trim()).filter(Boolean))]
+    : [];
+  if (targets.length && (row.type || 'GELECEK') === 'GIDEN' && row.status !== 'CONVERTED') {
+    if (!(selectedOutgoingOrderIds instanceof Set)) selectedOutgoingOrderIds = new Set();
+    targets.forEach(u => selectedOutgoingOrderIds.add(u));
+  }
+  return {
+    id: row.id,
+    type: row.type || 'GELECEK',
+    status: row.status || 'OPEN',
+    TARIH: row.tarih || '',
+    SAAT: row.saat || '',
+    FIRMA: row.firma || '-',
+    ARAC: row.arac || '-',
+    DORSE: row.dorse || '-',
+    NEVI: row.nevi || 'MERMER',
+    CESIT: row.cesit || '-',
+    NO: row.no_val || '-',
+    ISLEM: row.islem || 'İNDİRME',
+    ACIKLAMA: row.aciklama || '-',
+    targetUids: targets,
+    UPDATED_AT: Number(row.updated_at || Date.now())
+  };
+};
 
 async function pushWorkOrderRemote(wo) {
   pendingWoSyncIds.add(wo.id);
@@ -1415,6 +1426,7 @@ const outSet = (typeof selectedOutgoingOrderIds !== 'undefined' && selectedOutgo
         if (idx >= 0) workOrders[idx] = mapped; else workOrders.unshift(mapped);
       }
       saveAll();
+      if (typeof renderAll === 'function') renderAll();
       if (activeTabName === 'isemirleri' && typeof renderWorkOrdersView === 'function') renderWorkOrdersView();
       if (activeTabName === 'anasayfa' && typeof renderHome === 'function') renderHome();
     })
@@ -2153,9 +2165,36 @@ function convertWorkOrderToEntry(id) {
   entryItemsDraft = [createEmptyEntryItem({ NEVI: wo.NEVI || 'MERMER', CESIT: wo.CESIT === '-' ? '' : wo.CESIT, KONTEYNER: wo.NO === '-' ? '' : wo.NO, ISLEM: wo.ISLEM || 'İNDİRME', ACIKLAMA1: wo.ACIKLAMA === '-' ? '' : wo.ACIKLAMA })];
   renderEntryItems(); renderWorkOrdersView(); renderHome();
 }
+
+function syncOutgoingOrdersRemote() {
+  const targets = [...new Set([...(selectedOutgoingOrderIds instanceof Set ? selectedOutgoingOrderIds : [])].map(u => String(u ?? '').trim()).filter(Boolean))];
+  const existing = workOrders.find(w => w.id === 'wo_outgoing_targets');
+  const wo = existing
+    ? { ...existing, type: 'GIDEN', status: 'OPEN', targetUids: targets, UPDATED_AT: Date.now() }
+    : {
+        id: 'wo_outgoing_targets',
+        type: 'GIDEN',
+        status: 'OPEN',
+        TARIH: todayStr(),
+        SAAT: new Date().toTimeString().slice(0, 5),
+        FIRMA: 'SİSTEM',
+        ARAC: '-',
+        DORSE: '-',
+        NEVI: 'KONTEYNER',
+        CESIT: '-',
+        NO: '-',
+        ISLEM: 'BİNDİRME',
+        ACIKLAMA: 'GİDECEK EMİR LİSTESİ',
+        targetUids: targets,
+        UPDATED_AT: Date.now()
+      };
+  if (existing) workOrders = workOrders.map(w => w.id === wo.id ? wo : w);
+  else workOrders.unshift(wo);
+  pushWorkOrderRemote(wo);
+}
 function toggleOutgoingOrder(uid, checked) {
   if (checked) selectedOutgoingOrderIds.add(uid); else selectedOutgoingOrderIds.delete(uid);
-  saveAll(); renderWorkOrdersView(); renderAll(); renderHome();
+  saveAll(); syncOutgoingOrdersRemote(); renderWorkOrdersView(); renderAll(); renderHome();
 }
 
 /* Fatura İşaretleme & Hızlı Fiyat Değiştirme */
@@ -2349,7 +2388,7 @@ function saveExit(ev) {
     const rec = records.find(r => r._uid === uid); if (!rec) return;
     const p = exitPhotosDraft[uid], ex = exitExtraFieldsDraft[uid] || {};
     const updated = { ...rec, KONTEYNER:ex.KONTEYNER?toUpperTR(ex.KONTEYNER):rec.KONTEYNER, MUHUR:ex.MUHUR?toUpperTR(ex.MUHUR):rec.MUHUR, GIDEN_TARIH:gTarih, SAAT1:gSaat, GIDEN_ARAC:gArac, GIDEN_DORSE:gDorse, YUKLEME_FIYAT:yukleF, YUKLEME_DOVIZ:yukleD, VCM:vcm, VCM_KANTAR:vcmK, VCM_FIRMA:vcmF, FOTOS:{...(rec.FOTOS||{}),giden:p.giden,dolum:p.dolum}, ACTOR:`${session.user} (${session.phone})`, ROLE:session.role, UPDATED_AT:Date.now() };
-    selectedOutgoingOrderIds.delete(uid); records = records.map(r => r._uid === uid ? updated : r);
+    selectedOutgoingOrderIds.delete(uid); records = records.map(r => r._uid === uid ? updated : r); syncOutgoingOrdersRemote();
     appendAudit(ids.length>1?'ÇOKLU ÇIKIŞ':'ÇIKIŞ', uid, `${rec.FIRMA} / ${updated.KONTEYNER}`, rec, updated); pushRecordRemote(updated);
   });
   if (vcm === 'BİLMİYORUM') playVcmAlert();
