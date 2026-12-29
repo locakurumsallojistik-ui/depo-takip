@@ -62,8 +62,11 @@
     .table-wrap { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:auto; }
     table { width:100%; border-collapse:collapse; font-size:12.5px; }
     td { border-bottom:1px solid var(--line); padding:7px 8px; text-align:left; white-space:nowrap; }
-    th { background:#f8fafc; position:sticky; top:0; z-index:2; border-bottom:1px solid var(--line); padding:6px 5px; text-align:center; vertical-align:middle; white-space:normal; line-height:1.15; font-size:11px; min-width:64px; max-width:108px; }
-    th.perf-th, th.compact-th { white-space:normal; line-height:1.15; text-align:center; vertical-align:middle; min-width:62px; max-width:96px; padding:6px 4px; font-size:11px; }
+    th { background:#f8fafc; position:sticky; top:0; z-index:2; border-bottom:1px solid var(--line); padding:6px 4px; text-align:center; vertical-align:middle; white-space:normal; line-height:1.12; font-size:10.5px; min-width:56px; max-width:96px; }
+    th.perf-th, th.compact-th { white-space:normal; line-height:1.12; text-align:center; vertical-align:middle; min-width:56px; max-width:92px; padding:5px 4px; font-size:10.5px; }
+    #viewKayitlar .collapsible-panel:last-of-type th { min-width:54px; max-width:86px; padding:5px 3px; font-size:10.5px; }
+    #viewKayitlar .collapsible-panel:last-of-type td { padding:6px 5px; font-size:12px; }
+    .price-edit { width:76px; padding:4px 5px; font-size:11.5px; }
     .cards { display:none; gap:10px; }
     .m-card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; }
     .m-top { display:flex; justify-content:space-between; font-weight:700; margin-bottom:6px; }
@@ -369,7 +372,7 @@
       <h3>GİDECEK Ürünler — İş Emri Girilmiş Olanlar</h3>
       <div class="table-wrap" style="margin-top:8px;">
         <table>
-          <thead><tr><th class="compact-th">Giriş<br>Tarihi</th><th class="compact-th">Firma</th><th class="compact-th">Gelen<br>Araç</th><th class="compact-th">Nevi</th><th class="compact-th">Çeşit</th><th class="compact-th">No</th><th class="compact-th">Mühür</th><th class="compact-th">Bekleme</th><th class="compact-th">İşlemler</th></tr></thead>
+          <thead><tr><th class="compact-th">Giriş<br>Tarihi</th><th class="compact-th">Firma</th><th class="compact-th">Araç</th><th class="compact-th">Nevi</th><th class="compact-th">Çeşit</th><th class="compact-th">No</th><th class="compact-th">Mühür</th><th class="compact-th">Bekleme</th><th class="compact-th">İşlemler</th></tr></thead>
           <tbody id="woOutgoingAssignedBody"></tbody>
         </table>
       </div>
@@ -377,7 +380,7 @@
       <h3 style="margin-top:16px;">Gidecek İş Emri Girilmemiş Bekleyen Ürünler (Seçim Havuzu)</h3>
       <div class="table-wrap" style="margin-top:8px;">
         <table>
-          <thead><tr><th class="compact-th">Giriş<br>Tarihi</th><th class="compact-th">Firma</th><th class="compact-th">Gelen<br>Araç</th><th class="compact-th">Nevi</th><th class="compact-th">Çeşit</th><th class="compact-th">No</th><th class="compact-th">Mühür</th><th class="compact-th">Bekleme</th><th class="compact-th">İşlem</th></tr></thead>
+          <thead><tr><th class="compact-th">Giriş<br>Tarihi</th><th class="compact-th">Firma</th><th class="compact-th">Araç</th><th class="compact-th">Nevi</th><th class="compact-th">Çeşit</th><th class="compact-th">No</th><th class="compact-th">Mühür</th><th class="compact-th">Bekleme</th><th class="compact-th">İşlem</th></tr></thead>
           <tbody id="woOutgoingPoolBody"></tbody>
         </table>
       </div>
@@ -423,7 +426,7 @@
             <table>
               <thead>
                 <tr>
-                  <th class="compact-th">İşlemler</th><th class="compact-th">Gelen<br>Tarih</th><th class="compact-th">Saat</th><th class="compact-th">Firma</th><th class="compact-th">Gelen<br>Araç</th><th class="compact-th">Dorse</th>
+                  <th class="compact-th">İşlemler</th><th class="compact-th">Gelen<br>Tarih</th><th class="compact-th">Saat</th><th class="compact-th">Firma</th><th class="compact-th">Araç</th><th class="compact-th">Dorse</th>
                   <th class="compact-th">Nevi</th><th class="compact-th">Çeşit</th><th class="compact-th">No</th><th class="compact-th">Mühür</th><th class="compact-th">Foto</th><th class="compact-th">Kaydeden</th>
                 </tr>
               </thead>
@@ -463,7 +466,7 @@
               <thead>
                 <tr>
                   <th class="compact-th">İşlemler</th>
-                  <th class="compact-th">Gelen<br>Tarih</th><th class="compact-th">Saat</th><th class="compact-th">Firma</th><th class="compact-th">Gelen<br>Araç</th><th class="compact-th">Nevi</th><th class="compact-th">Çeşit</th><th class="compact-th">No</th><th class="compact-th">Mühür</th><th class="compact-th">Bekleme<br>Gün</th>
+                  <th class="compact-th">Gelen<br>Tarih</th><th class="compact-th">Saat</th><th class="compact-th">Firma</th><th class="compact-th">Araç</th><th class="compact-th">Nevi</th><th class="compact-th">Çeşit</th><th class="compact-th">No</th><th class="compact-th">Mühür</th><th class="compact-th">Bekleme</th>
                 </tr>
               </thead>
               <tbody id="tblOutgoingOrdersBody"></tbody>
@@ -483,15 +486,15 @@
               <thead>
                 <tr>
                   <th class="compact-th">İşlemler</th>
-                  <th class="compact-th">Gelen<br>Tarih</th><th class="compact-th">Saat</th><th class="compact-th">Firma</th><th class="compact-th">Gelen<br>Araç</th><th class="compact-th">Dorse</th>
-                  <th class="compact-th">Nevi</th><th class="compact-th">Çeşit</th><th class="compact-th">Mermer /<br>Konteyner /<br>Tank No</th><th class="compact-th">Mühür</th><th class="compact-th">İşlem</th>
-                  <th class="price-col compact-th">İndirme<br>Fiyat</th>
-                  <th class="price-col compact-th">Yükleme<br>Fiyat</th>
+                  <th class="compact-th">Gelen<br>Tarih</th><th class="compact-th">Saat</th><th class="compact-th">Firma</th><th class="compact-th">Araç</th><th class="compact-th">Dorse</th>
+                  <th class="compact-th">Nevi</th><th class="compact-th">Çeşit</th><th class="compact-th">No</th><th class="compact-th">Mühür</th><th class="compact-th">İşlem</th>
+                  <th class="price-col compact-th">İndirme<br>₺/$</th>
+                  <th class="price-col compact-th">Yükleme<br>₺/$</th>
                   <th class="price-col compact-th">Günlük<br>Bekleme</th>
                   <th class="price-col compact-th">Bekleme<br>Tutar</th>
                   <th class="price-col compact-th">Genel<br>Toplam</th>
-                  <th class="compact-th">Giden<br>Tarih</th><th class="compact-th">Saat</th><th class="compact-th">Giden<br>Araç</th>
-                  <th class="compact-th">Bekleme<br>Gün</th><th class="compact-th">VCM</th><th class="compact-th">Foto</th><th class="compact-th">Son İşlemi<br>Yapan</th>
+                  <th class="compact-th">Giden<br>Tarih</th><th class="compact-th">Saat</th><th class="compact-th">Çıkış<br>Araç</th>
+                  <th class="compact-th">Bekleme</th><th class="compact-th">VCM</th><th class="compact-th">Foto</th><th class="compact-th">Son<br>İşlem</th>
                 </tr>
               </thead>
               <tbody id="tblBody"></tbody>
@@ -538,13 +541,13 @@
         <h3>Firma Seçimli Çıkış Bekleme Günleri</h3>
         <div id="staySummary" style="font-size:13px;color:var(--muted);margin-bottom:8px;"></div>
         <div class="table-wrap" style="max-height:320px;">
-          <table><thead><tr><th class="compact-th">Firma</th><th class="compact-th">Giriş</th><th class="compact-th">Çıkış</th><th class="compact-th">Bekleme<br>Gün</th><th class="compact-th">Bekleme<br>Tutar</th><th class="compact-th">İşlemi<br>Yapan</th></tr></thead><tbody id="stayBody"></tbody></table>
+          <table><thead><tr><th class="compact-th">Firma</th><th class="compact-th">Giriş</th><th class="compact-th">Çıkış</th><th class="compact-th">Bekleme</th><th class="compact-th">Bekleme<br>₺/$</th><th class="compact-th">İşlem<br>Yapan</th></tr></thead><tbody id="stayBody"></tbody></table>
         </div>
       </div>
       <div class="panel">
         <h3>Kullanıcı İşlem Özeti</h3>
         <div class="table-wrap" style="max-height:320px;">
-          <table><thead><tr><th class="compact-th">Kullanıcı<br>(Tel)</th><th class="compact-th">Rol</th><th class="compact-th">İşlem</th><th class="compact-th">Çıkış</th><th class="compact-th">Son<br>İşlem</th></tr></thead><tbody id="actorBody"></tbody></table>
+          <table><thead><tr><th class="compact-th">Kullanıcı</th><th class="compact-th">Rol</th><th class="compact-th">İşlem</th><th class="compact-th">Çıkış</th><th class="compact-th">Son<br>İşlem</th></tr></thead><tbody id="actorBody"></tbody></table>
         </div>
       </div>
     </div>
@@ -629,7 +632,7 @@
         </div>
       </div>
       <div class="table-wrap" style="margin-top:10px;">
-        <table><thead><tr><th class="compact-th">Tarih /<br>Saat</th><th class="compact-th">Kullanıcı</th><th class="compact-th">Rol</th><th class="compact-th">İşlem</th><th class="compact-th">Kayıt</th><th class="compact-th">Değişiklikler</th></tr></thead><tbody id="auditBody"></tbody></table>
+        <table><thead><tr><th class="compact-th">Tarih<br>Saat</th><th class="compact-th">Kullanıcı</th><th class="compact-th">Rol</th><th class="compact-th">İşlem</th><th class="compact-th">Kayıt</th><th class="compact-th">Değişiklikler</th></tr></thead><tbody id="auditBody"></tbody></table>
       </div>
     </div>
   </section>
@@ -641,7 +644,7 @@
       <div class="hint">Yönetici rolüne sahip kişilere tüm yetkiler otomatik tanımlanır. Güvenlik rolü yalnızca ARAÇ GİRİŞ KAYDI ekranını görür.</div>
       <div class="table-wrap" style="margin-top:10px;display:block;overflow-x:auto;min-height:80px;">
         <table>
-          <thead><tr><th class="compact-th">Ad<br>Soyad</th><th class="compact-th">Telefon</th><th class="compact-th">Rol</th><th class="compact-th">Durum</th><th class="compact-th">Şifre<br>Talebi</th><th class="compact-th">Yetkiler</th><th class="compact-th">İşlemler</th></tr></thead>
+          <thead><tr><th class="compact-th">Ad<br>Soyad</th><th class="compact-th">Telefon</th><th class="compact-th">Rol</th><th class="compact-th">Durum</th><th class="compact-th">Şifre</th><th class="compact-th">Yetkiler</th><th class="compact-th">İşlemler</th></tr></thead>
           <tbody id="staffBody"></tbody>
         </table>
       </div>
@@ -815,7 +818,7 @@
 <div id="historyModal" class="modal-bg" onclick="closeModal('historyModal')">
   <div class="modal" style="max-width:860px;" onclick="event.stopPropagation()">
     <h3 style="margin-top:0;">Kayıt Değişiklik Geçmişi</h3>
-    <div class="table-wrap"><table><thead><tr><th class="compact-th">Tarih /<br>Saat</th><th class="compact-th">Kullanıcı</th><th class="compact-th">İşlem</th><th class="compact-th">Değişiklikler</th></tr></thead><tbody id="recHistoryBody"></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th class="compact-th">Tarih<br>Saat</th><th class="compact-th">Kullanıcı</th><th class="compact-th">İşlem</th><th class="compact-th">Değişiklikler</th></tr></thead><tbody id="recHistoryBody"></tbody></table></div>
     <div style="text-align:right;margin-top:12px;"><button class="ghost" onclick="closeModal('historyModal')">Kapat</button></div>
   </div>
 </div>
@@ -895,9 +898,9 @@
         <table>
           <thead>
             <tr>
-              <th class="compact-th">FATURALANDI</th><th class="compact-th">FATURA<br>TARİHİ</th>
-              <th class="compact-th">Giriş</th><th class="compact-th">Çıkış</th><th class="compact-th">Gelen<br>Araç</th><th class="compact-th">Nevi</th><th class="compact-th">Çeşit</th><th class="compact-th">No</th><th class="compact-th">Mühür</th><th class="compact-th">İşlem</th>
-              <th class="compact-th">Bekleme<br>Gün</th><th class="compact-th">İndirme<br>Fiyat</th><th class="compact-th">Yükleme<br>Fiyat</th><th class="compact-th">Günlük<br>Bekleme</th><th class="compact-th">Bekleme<br>Tutar</th><th class="compact-th">Genel<br>Toplam</th><th class="compact-th">Durum</th>
+              <th class="compact-th">FATURALANDI</th><th class="compact-th">Fatura<br>Tarihi</th>
+              <th class="compact-th">Giriş</th><th class="compact-th">Çıkış</th><th class="compact-th">Araç</th><th class="compact-th">Nevi</th><th class="compact-th">Çeşit</th><th class="compact-th">No</th><th class="compact-th">Mühür</th><th class="compact-th">İşlem</th>
+              <th class="compact-th">Bekleme</th><th class="compact-th">İndirme<br>Fiyat</th><th class="compact-th">Yükleme<br>Fiyat</th><th class="compact-th">Günlük<br>Bekleme</th><th class="compact-th">Bekleme<br>₺/$</th><th class="compact-th">Genel<br>Toplam</th><th class="compact-th">Durum</th>
             </tr>
           </thead>
           <tbody id="firmDetailBody"></tbody>
@@ -2503,7 +2506,7 @@ function renderAll(){
 
   document.getElementById('tblOutgoingOrdersBody').innerHTML = outgoingOrderList.map(r => `<tr><td style="display:flex;gap:4px;">${hasPerm('exit')?`<button class="warn" onclick="openExitModal('${r._uid}')">Çıkış Yap</button>`:''}${isAdmin()?`<button class="ghost" onclick="openEntryModal('${r._uid}')">Düzenle</button>`:''}<button class="ghost" onclick="toggleOutgoingOrder('${r._uid}',false)">Emri Kaldır</button></td><td>${fmtDateTR(r.GELEN_TARIH)}</td><td>${r.SAAT||'-'}</td><td><strong>${r.FIRMA||'-'}</strong></td><td>${r.GELEN_ARAC||'-'}</td><td>${r.NEVI||'-'}</td><td>${r.CESIT||'-'}</td><td>${r.KONTEYNER||'-'}</td><td>${r.MUHUR||'-'}</td><td>${calcStayDays(r)} gün</td></tr>`).join('') || '<tr><td colspan="10">Çıkış iş emri girilmiş kayıt yok.</td></tr>';
 
-  document.getElementById('tblBody').innerHTML=normalList.map(r=>{const days=calcStayDays(r);const bekleTutar=calcStayTotal(r);const grand=formatTotalsText(calcGrandTotals(r));return`<tr><td style="display:flex;gap:4px;">${(!r.GIDEN_TARIH&&hasPerm('exit'))?`<button class="warn" onclick="openExitModal('${r._uid}')">Çıkış Yap</button>`:''}${isAdmin()?`<button class="ghost" onclick="openEntryModal('${r._uid}')">Düzenle</button>`:''}${isAdmin()?`<button class="ghost" onclick="openRecordHistory('${r._uid}')">Geçmiş</button>`:''}<button class="danger admin-only" onclick="deleteRecord('${r._uid}')">Sil</button></td><td>${fmtDateTR(r.GELEN_TARIH)}</td><td>${r.SAAT||'-'}</td><td>${r.FIRMA||'-'}</td><td>${r.GELEN_ARAC||'-'}</td><td>${r.GELEN_DORSE||'-'}</td><td>${r.NEVI||'-'}</td><td>${r.CESIT||'-'}</td><td>${r.KONTEYNER||'-'}</td><td>${r.MUHUR||'-'}</td><td>${r.ISLEM||'-'}</td><td class="price-col"><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.INDIRME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','INDIRME_FIYAT',this.value)" /> ${sym(r.INDIRME_DOVIZ)}</td><td class="price-col"><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.YUKLEME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','YUKLEME_FIYAT',this.value)" /> ${sym(r.YUKLEME_DOVIZ)}</td><td class="price-col"><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.BEKLEME_GUN_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','BEKLEME_GUN_FIYAT',this.value)" /> ${sym(r.BEKLEME_DOVIZ)}</td><td class="price-col">${fmtMoney(bekleTutar,r.BEKLEME_DOVIZ)}</td><td class="price-col"><strong>${grand}</strong></td><td>${fmtDateTR(r.GIDEN_TARIH)}</td><td>${r.SAAT1||'-'}</td><td>${r.GIDEN_ARAC||'-'}</td><td>${days} gün</td><td>${r.VCM||'-'}</td><td><button class="ghost" onclick="openPhotos('${r._uid}')">📷</button></td><td>${r.ACTOR||'-'}</td></tr>`;}).join('');
+  document.getElementById('tblBody').innerHTML=normalList.map(r=>{const days=calcStayDays(r);const bekleTutar=calcStayTotal(r);const grand=formatTotalsText(calcGrandTotals(r));return`<tr><td style="display:flex;gap:3px;flex-wrap:wrap;max-width:190px;">${(!r.GIDEN_TARIH&&hasPerm('exit'))?`<button class="warn" style="padding:4px 6px;font-size:11px;" onclick="openExitModal('${r._uid}')">Çıkış</button>`:''}${isAdmin()?`<button class="ghost" style="padding:4px 6px;font-size:11px;" onclick="openEntryModal('${r._uid}')">Düzenle</button>`:''}${isAdmin()?`<button class="ghost" style="padding:4px 6px;font-size:11px;" onclick="openRecordHistory('${r._uid}')">Geçmiş</button>`:''}<button class="danger admin-only" style="padding:4px 6px;font-size:11px;" onclick="deleteRecord('${r._uid}')">Sil</button></td><td>${fmtDateTR(r.GELEN_TARIH)}</td><td>${r.SAAT||'-'}</td><td>${r.FIRMA||'-'}</td><td>${r.GELEN_ARAC||'-'}</td><td>${r.GELEN_DORSE||'-'}</td><td>${r.NEVI||'-'}</td><td>${r.CESIT||'-'}</td><td>${r.KONTEYNER||'-'}</td><td>${r.MUHUR||'-'}</td><td>${r.ISLEM||'-'}</td><td class="price-col"><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.INDIRME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','INDIRME_FIYAT',this.value)" /> ${sym(r.INDIRME_DOVIZ)}</td><td class="price-col"><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.YUKLEME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','YUKLEME_FIYAT',this.value)" /> ${sym(r.YUKLEME_DOVIZ)}</td><td class="price-col"><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.BEKLEME_GUN_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','BEKLEME_GUN_FIYAT',this.value)" /> ${sym(r.BEKLEME_DOVIZ)}</td><td class="price-col">${fmtMoney(bekleTutar,r.BEKLEME_DOVIZ)}</td><td class="price-col"><strong>${grand}</strong></td><td>${fmtDateTR(r.GIDEN_TARIH)}</td><td>${r.SAAT1||'-'}</td><td>${r.GIDEN_ARAC||'-'}</td><td>${days} gün</td><td>${r.VCM||'-'}</td><td><button class="ghost" onclick="openPhotos('${r._uid}')">📷</button></td><td>${r.ACTOR||'-'}</td></tr>`;}).join('');
 
   document.getElementById('cardList').innerHTML=normalList.map(r=>{const days=calcStayDays(r);const bekleTutar=calcStayTotal(r);const grand=formatTotalsText(calcGrandTotals(r));return`<div class="m-card"><div class="m-top"><span>${r.FIRMA}</span><span>${r.GIDEN_TARIH?'Çıktı':'Depoda'}</span></div><div class="m-actions">${(!r.GIDEN_TARIH&&hasPerm('exit'))?`<button class="warn" onclick="openExitModal('${r._uid}')">Çıkış Yap</button>`:''}${isAdmin()?`<button class="primary" onclick="openEntryModal('${r._uid}')">Düzenle</button>`:''}${isAdmin()?`<button class="ghost" onclick="openRecordHistory('${r._uid}')">Geçmiş</button>`:''}<button class="danger admin-only" onclick="deleteRecord('${r._uid}')">Sil</button><button class="ghost" onclick="openPhotos('${r._uid}')">Fotoğraflar</button></div><div class="m-meta"><div>${noLabelForNevi(r.NEVI)}: ${r.KONTEYNER||'-'} · Araç: ${r.GELEN_ARAC} → ${r.GIDEN_ARAC||'-'}</div><div>${r.NEVI} (${r.CESIT||'-'}) · ${r.ISLEM||'-'}</div><div>Bekleme: <strong>${days} gün</strong> · VCM: ${r.VCM||'-'}</div><div class="price-row">İndirme: ${fmtMoney(r.INDIRME_FIYAT,r.INDIRME_DOVIZ)} · Yükleme: ${fmtMoney(r.YUKLEME_FIYAT,r.YUKLEME_DOVIZ)}</div><div class="price-row">Bekleme: ${fmtMoney(bekleTutar,r.BEKLEME_DOVIZ)} · <strong>Genel: ${grand}</strong></div><div>Son İşlem: ${r.ACTOR||'-'}</div></div></div>`;}).join('');
 
