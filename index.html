@@ -111,6 +111,16 @@
 .panel { overflow-x: auto; max-width: 100%; }
 .table-wrap { display: block; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; min-height: 80px; }
 .table-wrap table { width: 100%; min-width: 680px; border-collapse: collapse; }
+
+    .stack-sections { display:grid; gap:12px; }
+    .collapsible-panel { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+    .collapsible-header { width:100%; background:#f8fafc; color:var(--ink); border:0; border-radius:0; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:14px; text-align:left; }
+    .collapsible-header:hover { background:#eff6ff; }
+    .collapsible-count { background:#0f172a; color:#fff; font-size:12px; padding:2px 9px; border-radius:999px; font-weight:700; }
+    .collapsible-body { padding:12px; }
+    .collapsible-panel.expanded-full { position:fixed; left:0; right:0; bottom:0; top:var(--header-h, 64px); z-index:45; margin:0; border-radius:0; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 12px 40px rgba(15,23,42,.35); }
+    .collapsible-panel.expanded-full .collapsible-body { flex:1; overflow:auto; padding:16px; }
+
   </style>
 </head>
 <body class="locked">
@@ -290,7 +300,7 @@
       <div class="kpi"><div class="lbl">Depoda Bekleyen Sayısı</div><div class="val" id="homeInsideCount">0</div></div>
       <div class="kpi"><div class="lbl">Toplam Kayıt</div><div class="val" id="homeTotalCount">0</div></div>
     </div>
-    <div class="report-grid">
+    <div class="stack-sections">
       <div class="panel">
         <h3>Nev'ine Göre Dağılım</h3>
         <div class="table-wrap" style="margin-top:8px;display:block;overflow-x:auto;min-height:80px;">
@@ -401,43 +411,95 @@
       <button id="btnNewExit" class="warn" onclick="openExitModal()">Çıkış Yap</button>
     </div>
 
-    <div id="recordsOutgoingOrdersPanel" class="panel" style="margin-bottom:12px;border-color:#fde68a;background:#fffbeb;">
-      <h3 style="margin-top:0;">Çıkış Yapılacak İş Emri Girilmiş Kayıtlar</h3>
-      <div class="table-wrap" style="margin-top:8px;">
-        <table>
-          <thead>
-            <tr>
-              <th>İşlemler</th>
-              <th>Gelen Tarih</th><th>Saat</th><th>Firma</th><th>Gelen Araç</th><th>Nevi</th><th>Çeşit</th><th>No</th><th>Mühür</th><th>Bekleme Gün</th>
-            </tr>
-          </thead>
-          <tbody id="tblOutgoingOrdersBody"></tbody>
-        </table>
+    <div class="stack-sections">
+      <div id="secPanelGirisYapanlar" class="collapsible-panel">
+        <button type="button" class="collapsible-header" onclick="toggleFullSection('secPanelGirisYapanlar')">
+          <span>Giriş Yapanlar Listesi</span>
+          <span id="cntGirisYapanlar" class="collapsible-count">0</span>
+        </button>
+        <div class="collapsible-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>İşlemler</th><th>Gelen Tarih</th><th>Saat</th><th>Firma</th><th>Gelen Araç</th><th>Dorse</th>
+                  <th>Nevi</th><th>Çeşit</th><th>No</th><th>Mühür</th><th>Foto</th><th>Kaydeden</th>
+                </tr>
+              </thead>
+              <tbody id="tblGirisYapanlarBody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
-    </div>
 
-    <div class="panel" style="padding:0;border:0;background:transparent;">
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>İşlemler</th>
-              <th>Gelen Tarih</th><th>Saat</th><th>Firma</th><th>Gelen Araç</th><th>Dorse</th>
-              <th>Nevi</th><th>Çeşit</th><th>Mermer / Konteyner / Tank No</th><th>Mühür</th><th>İşlem</th>
-              <th class="price-col">İndirme Fiyat</th>
-              <th class="price-col">Yükleme Fiyat</th>
-              <th class="price-col">Günlük Bekleme</th>
-              <th class="price-col">Bekleme Tutar</th>
-              <th class="price-col">Genel Toplam</th>
-              <th>Giden Tarih</th><th>Saat</th><th>Giden Araç</th>
-              <th>Bekleme Gün</th><th>VCM</th><th>Foto</th><th>Son İşlemi Yapan</th>
-            </tr>
-          </thead>
-          <tbody id="tblBody"></tbody>
-        </table>
+      <div id="secPanelGelecekEmir" class="collapsible-panel">
+        <button type="button" class="collapsible-header" onclick="toggleFullSection('secPanelGelecekEmir')">
+          <span>Gelecek İş Emirleri</span>
+          <span id="cntGelecekEmir" class="collapsible-count">0</span>
+        </button>
+        <div class="collapsible-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tarih</th><th>Saat</th><th>Firma</th><th>Araç</th><th>Dorse</th><th>Nevi</th><th>Çeşit</th><th>No</th><th>İşlem</th><th>Açıklama</th><th>İşlemler</th>
+                </tr>
+              </thead>
+              <tbody id="tblKayitGelecekEmirBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="recordsOutgoingOrdersPanel" class="collapsible-panel" style="border-color:#fde68a;background:#fffbeb;">
+        <button type="button" class="collapsible-header" onclick="toggleFullSection('recordsOutgoingOrdersPanel')">
+          <span>Çıkış Yapacak İş Emir Listesi</span>
+          <span id="cntCikisEmir" class="collapsible-count">0</span>
+        </button>
+        <div class="collapsible-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>İşlemler</th>
+                  <th>Gelen Tarih</th><th>Saat</th><th>Firma</th><th>Gelen Araç</th><th>Nevi</th><th>Çeşit</th><th>No</th><th>Mühür</th><th>Bekleme Gün</th>
+                </tr>
+              </thead>
+              <tbody id="tblOutgoingOrdersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="secPanelIslemler" class="collapsible-panel">
+        <button type="button" class="collapsible-header" onclick="toggleFullSection('secPanelIslemler')">
+          <span>İşlemler</span>
+          <span id="cntIslemler" class="collapsible-count">0</span>
+        </button>
+        <div class="collapsible-body" style="padding:0;">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>İşlemler</th>
+                  <th>Gelen Tarih</th><th>Saat</th><th>Firma</th><th>Gelen Araç</th><th>Dorse</th>
+                  <th>Nevi</th><th>Çeşit</th><th>Mermer / Konteyner / Tank No</th><th>Mühür</th><th>İşlem</th>
+                  <th class="price-col">İndirme Fiyat</th>
+                  <th class="price-col">Yükleme Fiyat</th>
+                  <th class="price-col">Günlük Bekleme</th>
+                  <th class="price-col">Bekleme Tutar</th>
+                  <th class="price-col">Genel Toplam</th>
+                  <th>Giden Tarih</th><th>Saat</th><th>Giden Araç</th>
+                  <th>Bekleme Gün</th><th>VCM</th><th>Foto</th><th>Son İşlemi Yapan</th>
+                </tr>
+              </thead>
+              <tbody id="tblBody"></tbody>
+            </table>
+          </div>
+          <div class="cards" id="cardList" style="padding:10px;"></div>
+        </div>
       </div>
     </div>
-    <div class="cards" id="cardList"></div>
   </section>
 
   <!-- RAPORLAR -->
@@ -1532,20 +1594,108 @@ function saveSecurityEntry(ev) {
 }
 
 /* Canlı Öneri */
+function getActiveDepotRecords() {
+  return records.filter(r => !r.GIDEN_TARIH);
+}
+function findMatchingActiveRecord(field, rawVal) {
+  const q = String(rawVal || '').trim().toLocaleUpperCase('tr-TR');
+  if (!q || q === '-') return null;
+  const activeRecs = getActiveDepotRecords();
+  if (field === 'GELEN_ARAC' || field === 'GIDEN_ARAC') {
+    return activeRecs.find(r =>
+      String(r.GELEN_ARAC || '').trim().toLocaleUpperCase('tr-TR') === q ||
+      String(r.GIDEN_ARAC || '').trim().toLocaleUpperCase('tr-TR') === q
+    ) || null;
+  }
+  if (field === 'KONTEYNER') {
+    return activeRecs.find(r =>
+      String(r.KONTEYNER || '').trim().toLocaleUpperCase('tr-TR') === q
+    ) || null;
+  }
+  return null;
+}
+function applyActiveAutoFill(input, field) {
+  const match = findMatchingActiveRecord(field, input.value);
+  if (!match) return;
+  const setIfEmpty = (el, val) => {
+    if (el && !String(el.value || '').trim() && val && val !== '-') {
+      el.value = val;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  };
+  if (input.id === 'sec_ARAC' || input.id === 'sec_DORSE' || input.id === 'sec_KONTEYNER') {
+    setIfEmpty(document.getElementById('sec_ARAC'), match.GELEN_ARAC);
+    setIfEmpty(document.getElementById('sec_DORSE'), match.GELEN_DORSE);
+    const neviEl = document.getElementById('sec_NEVI');
+    if (neviEl && !neviEl.value && match.NEVI) {
+      neviEl.value = match.NEVI;
+      syncSecurityNeviFields();
+    }
+    const cesitEl = document.getElementById('sec_CESIT');
+    if (cesitEl && !cesitEl.value && match.CESIT) cesitEl.value = match.CESIT;
+    setIfEmpty(document.getElementById('sec_KONTEYNER'), match.KONTEYNER);
+    setIfEmpty(document.getElementById('sec_MUHUR'), match.MUHUR);
+  } else if (input.id === 'wo_ARAC' || input.id === 'wo_DORSE' || input.id === 'wo_NO') {
+    setIfEmpty(document.getElementById('wo_FIRMA'), match.FIRMA);
+    setIfEmpty(document.getElementById('wo_ARAC'), match.GELEN_ARAC);
+    setIfEmpty(document.getElementById('wo_DORSE'), match.GELEN_DORSE);
+    const neviEl = document.getElementById('wo_NEVI');
+    if (neviEl && !neviEl.value && match.NEVI) {
+      neviEl.value = match.NEVI;
+      syncWorkOrderCesitOptions();
+    }
+    const cesitEl = document.getElementById('wo_CESIT');
+    if (cesitEl && !cesitEl.value && match.CESIT) cesitEl.value = match.CESIT;
+    setIfEmpty(document.getElementById('wo_NO'), match.KONTEYNER);
+  } else if (input.id === 'e_GELEN_ARAC' || input.id === 'e_GELEN_DORSE') {
+    setIfEmpty(document.getElementById('e_FIRMA'), match.FIRMA);
+    setIfEmpty(document.getElementById('e_GELEN_DORSE'), match.GELEN_DORSE);
+  } else if (input.id === 'x_GIDEN_ARAC' || input.id === 'x_GIDEN_DORSE') {
+    setIfEmpty(document.getElementById('x_GIDEN_DORSE'), match.GIDEN_DORSE || match.GELEN_DORSE);
+  }
+}
 function getFieldSuggestions(field, query) {
   const q = String(query || '').trim().toLowerCase();
   const counts = new Map();
-  const sources = { FIRMA:['FIRMA','VCM_FIRMA'], GELEN_ARAC:['GELEN_ARAC','GIDEN_ARAC'], GIDEN_ARAC:['GIDEN_ARAC','GELEN_ARAC'], GELEN_DORSE:['GELEN_DORSE','GIDEN_DORSE'], GIDEN_DORSE:['GIDEN_DORSE','GELEN_DORSE'], VCM_FIRMA:['VCM_FIRMA','FIRMA'], VCM_KANTAR:['VCM_KANTAR'], KONTEYNER:['KONTEYNER'], MUHUR:['MUHUR'], ACIKLAMA1:['ACIKLAMA1'], ACIKLAMA2:['ACIKLAMA2'] };
+  const activeOnlyFields = new Set(['GELEN_ARAC', 'GIDEN_ARAC', 'KONTEYNER']);
+  const sourceRecords = activeOnlyFields.has(field) ? getActiveDepotRecords() : records;
+  const sources = {
+    FIRMA:['FIRMA','VCM_FIRMA'],
+    GELEN_ARAC:['GELEN_ARAC'],
+    GIDEN_ARAC:['GIDEN_ARAC','GELEN_ARAC'],
+    GELEN_DORSE:['GELEN_DORSE','GIDEN_DORSE'],
+    GIDEN_DORSE:['GIDEN_DORSE','GELEN_DORSE'],
+    VCM_FIRMA:['VCM_FIRMA','FIRMA'],
+    VCM_KANTAR:['VCM_KANTAR'],
+    KONTEYNER:['KONTEYNER'],
+    MUHUR:['MUHUR'],
+    ACIKLAMA1:['ACIKLAMA1'],
+    ACIKLAMA2:['ACIKLAMA2']
+  };
   const keys = sources[field] || [field];
-  records.forEach(r => keys.forEach(k => { const val = String(r[k] ?? '').trim(); if (!val || val === '-') return; counts.set(val, (counts.get(val) || 0) + (k === field ? 2 : 1)); }));
-  return [...counts.entries()].map(([val, count]) => ({ val, count })).filter(item => !q || item.val.toLowerCase().includes(q)).sort((a,b) => (q ? ((a.val.toLowerCase().startsWith(q)?0:1)-(b.val.toLowerCase().startsWith(q)?0:1)) : 0) || b.count - a.count || a.val.localeCompare(b.val, 'tr')).slice(0, 8);
+  sourceRecords.forEach(r => keys.forEach(k => {
+    const val = String(r[k] ?? '').trim();
+    if (!val || val === '-') return;
+    counts.set(val, (counts.get(val) || 0) + (k === field ? 2 : 1));
+  }));
+  workOrders.filter(w => w.status !== 'CONVERTED').forEach(w => {
+    if (field === 'GELEN_ARAC' && w.ARAC && w.ARAC !== '-') counts.set(w.ARAC, (counts.get(w.ARAC) || 0) + 1);
+    if (field === 'KONTEYNER' && w.NO && w.NO !== '-') counts.set(w.NO, (counts.get(w.NO) || 0) + 1);
+    if (field === 'FIRMA' && w.FIRMA && w.FIRMA !== '-') counts.set(w.FIRMA, (counts.get(w.FIRMA) || 0) + 1);
+  });
+  return [...counts.entries()]
+    .map(([val, count]) => ({ val, count }))
+    .filter(item => !q || item.val.toLowerCase().includes(q))
+    .sort((a,b) => (q ? ((a.val.toLowerCase().startsWith(q)?0:1)-(b.val.toLowerCase().startsWith(q)?0:1)) : 0) || b.count - a.count || a.val.localeCompare(b.val, 'tr'))
+    .slice(0, 8);
 }
 function closeAllSuggestMenus(exceptWrap = null) { document.querySelectorAll('.suggest-wrap').forEach(wrap => { if (wrap !== exceptWrap) wrap.querySelector('.suggest-menu')?.classList.remove('open'); }); }
 function bindSuggestInput(input) {
   if (!input || input.dataset.suggestBound) return;
   input.dataset.suggestBound = '1';
   input.addEventListener('focus', () => renderSuggestForInput(input));
-  input.addEventListener('input', () => renderSuggestForInput(input));
+  input.addEventListener('input', () => { renderSuggestForInput(input); applyActiveAutoFill(input, input.dataset.suggestField); });
+  input.addEventListener('change', () => applyActiveAutoFill(input, input.dataset.suggestField));
   input.addEventListener('keydown', (e) => {
     const menu = input.closest('.suggest-wrap')?.querySelector('.suggest-menu'); if (!menu?.classList.contains('open')) return;
     const items = [...menu.querySelectorAll('.suggest-item')]; const cur = items.findIndex(el => el.classList.contains('active'));
@@ -2123,7 +2273,36 @@ function renderAll(){
 
   document.getElementById('cardList').innerHTML=normalList.map(r=>{const days=calcStayDays(r);const bekleTutar=calcStayTotal(r);const grand=formatTotalsText(calcGrandTotals(r));return`<div class="m-card"><div class="m-top"><span>${r.FIRMA}</span><span>${r.GIDEN_TARIH?'Çıktı':'Depoda'}</span></div><div class="m-actions">${(!r.GIDEN_TARIH&&hasPerm('exit'))?`<button class="warn" onclick="openExitModal('${r._uid}')">Çıkış Yap</button>`:''}${isAdmin()?`<button class="primary" onclick="openEntryModal('${r._uid}')">Düzenle</button>`:''}${isAdmin()?`<button class="ghost" onclick="openRecordHistory('${r._uid}')">Geçmiş</button>`:''}<button class="danger admin-only" onclick="deleteRecord('${r._uid}')">Sil</button><button class="ghost" onclick="openPhotos('${r._uid}')">Fotoğraflar</button></div><div class="m-meta"><div>${noLabelForNevi(r.NEVI)}: ${r.KONTEYNER||'-'} · Araç: ${r.GELEN_ARAC} → ${r.GIDEN_ARAC||'-'}</div><div>${r.NEVI} (${r.CESIT||'-'}) · ${r.ISLEM||'-'}</div><div>Bekleme: <strong>${days} gün</strong> · VCM: ${r.VCM||'-'}</div><div class="price-row">İndirme: ${fmtMoney(r.INDIRME_FIYAT,r.INDIRME_DOVIZ)} · Yükleme: ${fmtMoney(r.YUKLEME_FIYAT,r.YUKLEME_DOVIZ)}</div><div class="price-row">Bekleme: ${fmtMoney(bekleTutar,r.BEKLEME_DOVIZ)} · <strong>Genel: ${grand}</strong></div><div>Son İşlem: ${r.ACTOR||'-'}</div></div></div>`;}).join('');
 
+  const girisYapanlar = records.filter(r => !r.GIDEN_TARIH && (r.ROLE === 'SECURITY' || r.FIRMA === 'GÜVENLİK GİRİŞİ'));
+  const gelecekEmirler = workOrders.filter(w => w.type === 'GELECEK' && w.status !== 'CONVERTED');
+
+  const setCnt = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = String(n); };
+  setCnt('cntGirisYapanlar', girisYapanlar.length);
+  setCnt('cntGelecekEmir', gelecekEmirler.length);
+  setCnt('cntCikisEmir', outgoingOrderList.length);
+  setCnt('cntIslemler', normalList.length);
+
+  const gyBody = document.getElementById('tblGirisYapanlarBody');
+  if (gyBody) {
+    gyBody.innerHTML = girisYapanlar.map(r => `<tr><td style="display:flex;gap:4px;">${hasPerm('entry')?`<button class="ok" onclick="openEntryModal('${r._uid}')">Girişe Al</button>`:''}${isAdmin()?`<button class="danger" onclick="deleteRecord('${r._uid}')">Sil</button>`:''}</td><td>${fmtDateTR(r.GELEN_TARIH)}</td><td>${r.SAAT||'-'}</td><td><strong>${r.FIRMA||'-'}</strong></td><td>${r.GELEN_ARAC||'-'}</td><td>${r.GELEN_DORSE||'-'}</td><td>${r.NEVI||'-'}</td><td>${r.CESIT||'-'}</td><td>${r.KONTEYNER||'-'}</td><td>${r.MUHUR||'-'}</td><td><button class="ghost" onclick="openPhotos('${r._uid}')">📷</button></td><td>${r.ACTOR||'-'}</td></tr>`).join('') || '<tr><td colspan="12">Aktif giriş yapan araç kaydı yok.</td></tr>';
+  }
+
+  const geBody = document.getElementById('tblKayitGelecekEmirBody');
+  if (geBody) {
+    geBody.innerHTML = gelecekEmirler.map(w => `<tr><td>${fmtDateTR(w.TARIH)}</td><td>${w.SAAT||'-'}</td><td>${w.FIRMA||'-'}</td><td>${w.ARAC||'-'}</td><td>${w.DORSE||'-'}</td><td>${w.NEVI||'-'}</td><td>${w.CESIT||'-'}</td><td>${w.NO||'-'}</td><td>${w.ISLEM||'-'}</td><td>${w.ACIKLAMA||'-'}</td><td style="display:flex;gap:4px;"><button class="ok" onclick="convertWorkOrderToEntry('${w.id}')">Girişe Al</button><button class="danger" onclick="deleteWorkOrder('${w.id}')">Sil</button></td></tr>`).join('') || '<tr><td colspan="11">Bekleyen gelecek iş emri yok.</td></tr>';
+  }
+
   applyRoleUI();
+}
+function toggleFullSection(panelId) {
+  const hdr = document.querySelector('header');
+  const h = hdr ? Math.ceil(hdr.getBoundingClientRect().height) : 64;
+  document.documentElement.style.setProperty('--header-h', h + 'px');
+  const panels = document.querySelectorAll('#viewKayitlar .collapsible-panel');
+  panels.forEach(p => {
+    if (p.id === panelId) p.classList.toggle('expanded-full');
+    else p.classList.remove('expanded-full');
+  });
 }
 
 function setQuickRange(days){const to=new Date();const from=new Date(Date.now()-days*86400000);document.getElementById('rTo').value=to.toISOString().slice(0,10);document.getElementById('rFrom').value=from.toISOString().slice(0,10);renderReports();}
