@@ -72,6 +72,13 @@
     .fab { border-radius:999px; padding:13px 17px; font-weight:700; box-shadow:0 8px 24px rgba(15,23,42,.25); }
     .modal-bg { display:none; position:fixed; inset:0; background:rgba(15,23,42,.55); z-index:50; align-items:center; justify-content:center; padding:12px; }
     .modal-bg.open { display:flex; }
+    #firmDetailModal { z-index:90; padding:0; align-items:stretch; justify-content:stretch; }
+    #firmDetailModal .modal { width:100vw; max-width:100vw; height:100vh; max-height:100vh; border-radius:0; padding:18px 20px; display:flex; flex-direction:column; overflow:hidden; }
+    #firmDetailModal .firm-detail-scroll { flex:1; overflow:auto; margin-top:10px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+    .firm-filter-bar { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:8px; background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:10px; margin-top:10px; }
+    .firm-filter-bar label { font-size:11.5px; color:var(--muted); display:grid; gap:3px; }
+    .firm-summary-bar { display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; font-size:12.5px; }
+    .firm-summary-chip { background:#eff6ff; border:1px solid #bfdbfe; color:#1e3a8a; border-radius:8px; padding:6px 10px; font-weight:600; }
     #securityModal { z-index:110; background:linear-gradient(135deg,#0f172a 0%,#1e293b 55%,#334155 100%); }
     .modal { background:#fff; border-radius:14px; width:min(1100px,100%); max-height:92vh; overflow:auto; padding:18px; }
     .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; }
@@ -461,31 +468,7 @@
       </div>
     </div>
 
-    <div id="firmDetailPanel" class="panel" style="display:none;margin-bottom:12px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <h3 id="firmDetailTitle" style="margin:0;">Firma İşlem Raporu</h3>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <select id="firmInvoiceFilter" style="width:auto;" onchange="refreshActiveFirmReport()">
-            <option value="UNINVOICED" selected>Faturalanmadı (Boş)</option>
-            <option value="INVOICED">Faturalandı</option>
-            <option value="ALL">Tümü</option>
-          </select>
-          <button class="ghost" onclick="document.getElementById('firmDetailPanel').style.display='none'">Kapat</button>
-        </div>
-      </div>
-      <div class="table-wrap" style="margin-top:8px;">
-        <table>
-          <thead>
-            <tr>
-              <th>FATURALANDI</th><th>FATURA TARİHİ</th>
-              <th>Giriş</th><th>Çıkış</th><th>Nevi</th><th>No</th><th>İşlem</th>
-              <th>İndirme Fiyat</th><th>Yükleme Fiyat</th><th>Günlük Bekleme</th><th>Durum</th>
-            </tr>
-          </thead>
-          <tbody id="firmDetailBody"></tbody>
-        </table>
-      </div>
-    </div>
+
 
     <div class="report-grid">
       <div class="panel">
@@ -697,6 +680,84 @@
     <h3 style="margin-top:0;">Kayıt Değişiklik Geçmişi</h3>
     <div class="table-wrap"><table><thead><tr><th>Tarih / Saat</th><th>Kullanıcı</th><th>İşlem</th><th>Değişiklikler</th></tr></thead><tbody id="recHistoryBody"></tbody></table></div>
     <div style="text-align:right;margin-top:12px;"><button class="ghost" onclick="closeModal('historyModal')">Kapat</button></div>
+  </div>
+</div>
+
+<!-- TAM EKRAN FİRMA İŞLEM DÖKÜMÜ MODAL -->
+<div id="firmDetailModal" class="modal-bg" onclick="closeModal('firmDetailModal')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <h3 id="firmDetailTitle" style="margin:0;">Firma İşlem Raporu</h3>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button type="button" class="ok" onclick="exportFirmDetailExcel()">Excel İndir</button>
+        <button type="button" class="primary" onclick="window.print()">Yazdır / PDF</button>
+        <button type="button" class="danger" onclick="closeModal('firmDetailModal')">✕ Kapat</button>
+      </div>
+    </div>
+
+    <div class="firm-filter-bar no-print">
+      <label>Fatura Durumu
+        <select id="firmInvoiceFilter" onchange="refreshActiveFirmReport()">
+          <option value="UNINVOICED" selected>Faturalanmadı (Boş)</option>
+          <option value="INVOICED">Faturalandı</option>
+          <option value="ALL">Tümü</option>
+        </select>
+      </label>
+      <label>Durum
+        <select id="firmStatusFilter" onchange="refreshActiveFirmReport()">
+          <option value="">Tümü</option>
+          <option value="DEPODA">Depoda</option>
+          <option value="CIKTI">Çıktı</option>
+        </select>
+      </label>
+      <label>Nevi
+        <select id="firmNeviFilter" onchange="refreshActiveFirmReport()">
+          <option value="">Tümü</option>
+          <option value="MERMER">MERMER</option>
+          <option value="KONTEYNER">KONTEYNER</option>
+          <option value="TANK">TANK</option>
+          <option value="DOLUM İÇİN GELEN ÜRÜN">DOLUM İÇİN GELEN ÜRÜN</option>
+        </select>
+      </label>
+      <label>İşlem
+        <select id="firmIslemFilter" onchange="refreshActiveFirmReport()">
+          <option value="">Tümü</option>
+          <option value="İNDİRME">İNDİRME</option>
+          <option value="BİNDİRME">BİNDİRME</option>
+          <option value="KONTEYNER DOLUM">KONTEYNER DOLUM</option>
+          <option value="KONTEYNER BOŞALTMA">KONTEYNER BOŞALTMA</option>
+        </select>
+      </label>
+      <label>Giriş Başlangıç
+        <input id="firmDateFrom" type="date" onchange="refreshActiveFirmReport()" />
+      </label>
+      <label>Giriş Bitiş
+        <input id="firmDateTo" type="date" onchange="refreshActiveFirmReport()" />
+      </label>
+      <label>Arama (No / Plaka / Mühür)
+        <input id="firmSearchFilter" placeholder="Ara..." oninput="refreshActiveFirmReport()" />
+      </label>
+      <div style="display:flex;align-items:flex-end;">
+        <button type="button" class="ghost" style="width:100%;" onclick="resetFirmDetailFilters()">Filtreleri Temizle</button>
+      </div>
+    </div>
+
+    <div id="firmDetailSummary" class="firm-summary-bar"></div>
+
+    <div class="firm-detail-scroll">
+      <div class="table-wrap" style="border:0;border-radius:0;">
+        <table>
+          <thead>
+            <tr>
+              <th>FATURALANDI</th><th>FATURA TARİHİ</th>
+              <th>Giriş</th><th>Çıkış</th><th>Gelen Araç</th><th>Nevi</th><th>Çeşit</th><th>No</th><th>Mühür</th><th>İşlem</th>
+              <th>Bekleme Gün</th><th>İndirme Fiyat</th><th>Yükleme Fiyat</th><th>Günlük Bekleme</th><th>Bekleme Tutar</th><th>Genel Toplam</th><th>Durum</th>
+            </tr>
+          </thead>
+          <tbody id="firmDetailBody"></tbody>
+        </table>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -1988,15 +2049,90 @@ function renderAll(){
 
 function setQuickRange(days){const to=new Date();const from=new Date(Date.now()-days*86400000);document.getElementById('rTo').value=to.toISOString().slice(0,10);document.getElementById('rFrom').value=from.toISOString().slice(0,10);renderReports();}
 function getReportRecords(){const from=document.getElementById('rFrom').value;const to=document.getElementById('rTo').value;return records.filter(r=>(!from||r.GELEN_TARIH>=from)&&(!to||r.GELEN_TARIH<=to));}
-function openFirmReport(firmName){activeFirmReportName=firmName;document.getElementById('firmInvoiceFilter').value='UNINVOICED';refreshActiveFirmReport();}
+function openFirmReport(firmName){
+  activeFirmReportName=firmName;
+  document.getElementById('firmInvoiceFilter').value='UNINVOICED';
+  document.getElementById('firmStatusFilter').value='';
+  document.getElementById('firmNeviFilter').value='';
+  document.getElementById('firmIslemFilter').value='';
+  document.getElementById('firmDateFrom').value=document.getElementById('rFrom').value||'';
+  document.getElementById('firmDateTo').value=document.getElementById('rTo').value||'';
+  document.getElementById('firmSearchFilter').value='';
+  refreshActiveFirmReport();
+  document.getElementById('firmDetailModal').classList.add('open');
+}
+function resetFirmDetailFilters(){
+  document.getElementById('firmInvoiceFilter').value='ALL';
+  document.getElementById('firmStatusFilter').value='';
+  document.getElementById('firmNeviFilter').value='';
+  document.getElementById('firmIslemFilter').value='';
+  document.getElementById('firmDateFrom').value='';
+  document.getElementById('firmDateTo').value='';
+  document.getElementById('firmSearchFilter').value='';
+  refreshActiveFirmReport();
+}
+function getFilteredFirmDetailRows(){
+  if(!activeFirmReportName) return { allFirmRows:[], rows:[] };
+  const invFilter=document.getElementById('firmInvoiceFilter').value;
+  const stFilter=document.getElementById('firmStatusFilter').value;
+  const neviFilter=document.getElementById('firmNeviFilter').value;
+  const islemFilter=document.getElementById('firmIslemFilter').value;
+  const dFrom=document.getElementById('firmDateFrom').value;
+  const dTo=document.getElementById('firmDateTo').value;
+  const q=(document.getElementById('firmSearchFilter').value||'').toLowerCase().trim();
+  const allFirmRows=records.filter(r=>(r.FIRMA||'Belirsiz')===activeFirmReportName);
+  const rows=allFirmRows.filter(r=>{
+    if(invFilter==='UNINVOICED'&&r.FATURALANDI) return false;
+    if(invFilter==='INVOICED'&&!r.FATURALANDI) return false;
+    if(stFilter==='DEPODA'&&r.GIDEN_TARIH) return false;
+    if(stFilter==='CIKTI'&&!r.GIDEN_TARIH) return false;
+    if(neviFilter&&r.NEVI!==neviFilter) return false;
+    if(islemFilter&&r.ISLEM!==islemFilter) return false;
+    if(dFrom&&(r.GELEN_TARIH||'')<dFrom) return false;
+    if(dTo&&(r.GELEN_TARIH||'')>dTo) return false;
+    if(q){
+      const hay=[r.KONTEYNER,r.MUHUR,r.GELEN_ARAC,r.GIDEN_ARAC,r.NEVI,r.CESIT,r.ISLEM,r.ACIKLAMA1,r.ACIKLAMA2].join(' ').toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  return { allFirmRows, rows };
+}
 function refreshActiveFirmReport(){
   if(!activeFirmReportName)return;
-  const invFilter=document.getElementById('firmInvoiceFilter').value;
-  const allFirmRows=getReportRecords().filter(r=>(r.FIRMA||'Belirsiz')===activeFirmReportName);
-  const rows=allFirmRows.filter(r=>invFilter==='UNINVOICED'?!r.FATURALANDI:(invFilter==='INVOICED'?Boolean(r.FATURALANDI):true));
+  const { allFirmRows, rows }=getFilteredFirmDetailRows();
+  const insideCount=rows.filter(r=>!r.GIDEN_TARIH).length;
+  const outCount=rows.length-insideCount;
+  const totals=sumByCurrency(rows.flatMap(r=>{
+    const d=calcStayDays(r);
+    return [
+      { amt:Number(r.INDIRME_FIYAT||0), d:r.INDIRME_DOVIZ },
+      { amt:Number(r.YUKLEME_FIYAT||0), d:r.YUKLEME_DOVIZ },
+      { amt:d*Number(r.BEKLEME_GUN_FIYAT||0), d:r.BEKLEME_DOVIZ }
+    ];
+  }));
   document.getElementById('firmDetailTitle').textContent=`${activeFirmReportName} — Tüm İşlemler (${rows.length} / ${allFirmRows.length} kayıt)`;
-  document.getElementById('firmDetailBody').innerHTML=rows.map(r=>`<tr><td><input type="checkbox" ${r.FATURALANDI?'checked':''} onchange="toggleInvoice('${r._uid}',this.checked)" /></td><td>${r.FATURA_TARIHI||'-'}</td><td>${r.GELEN_TARIH||'-'} ${r.SAAT||''}</td><td>${r.GIDEN_TARIH||'-'} ${r.SAAT1||''}</td><td>${r.NEVI||'-'}</td><td>${r.KONTEYNER||'-'}</td><td>${r.ISLEM||'-'}</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.INDIRME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','INDIRME_FIYAT',this.value)" /> ${sym(r.INDIRME_DOVIZ)}</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.YUKLEME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','YUKLEME_FIYAT',this.value)" /> ${sym(r.YUKLEME_DOVIZ)}</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.BEKLEME_GUN_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','BEKLEME_GUN_FIYAT',this.value)" /> ${sym(r.BEKLEME_DOVIZ)}</td><td>${r.GIDEN_TARIH?'Çıktı':'Depoda'}</td></tr>`).join('')||'<tr><td colspan="11">Bu filtrede kayıt yok.</td></tr>';
-  document.getElementById('firmDetailPanel').style.display='';
+  document.getElementById('firmDetailSummary').innerHTML=`
+    <span class="firm-summary-chip">Kayıt: ${rows.length}</span>
+    <span class="firm-summary-chip">Depoda: ${insideCount}</span>
+    <span class="firm-summary-chip">Çıkan: ${outCount}</span>
+    <span class="firm-summary-chip">Toplam TRY: ${totals.TRY.toFixed(2)} ₺</span>
+    <span class="firm-summary-chip">Toplam USD: ${totals.USD.toFixed(2)} $</span>
+  `;
+  document.getElementById('firmDetailBody').innerHTML=rows.map(r=>{
+    const days=calcStayDays(r);
+    const bekleTutar=calcStayTotal(r);
+    const grand=formatTotalsText(calcGrandTotals(r));
+    return `<tr><td><input type="checkbox" ${r.FATURALANDI?'checked':''} onchange="toggleInvoice('${r._uid}',this.checked)" /></td><td>${r.FATURA_TARIHI||'-'}</td><td>${r.GELEN_TARIH||'-'} ${r.SAAT||''}</td><td>${r.GIDEN_TARIH||'-'} ${r.SAAT1||''}</td><td>${r.GELEN_ARAC||'-'}</td><td>${r.NEVI||'-'}</td><td>${r.CESIT||'-'}</td><td>${r.KONTEYNER||'-'}</td><td>${r.MUHUR||'-'}</td><td>${r.ISLEM||'-'}</td><td>${days} gün</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.INDIRME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','INDIRME_FIYAT',this.value)" /> ${sym(r.INDIRME_DOVIZ)}</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.YUKLEME_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','YUKLEME_FIYAT',this.value)" /> ${sym(r.YUKLEME_DOVIZ)}</td><td><input class="price-edit" type="number" step="0.01" min="0" value="${Number(r.BEKLEME_GUN_FIYAT||0)}" onchange="updateRecordPriceInline('${r._uid}','BEKLEME_GUN_FIYAT',this.value)" /> ${sym(r.BEKLEME_DOVIZ)}</td><td>${fmtMoney(bekleTutar,r.BEKLEME_DOVIZ)}</td><td><strong>${grand}</strong></td><td>${r.GIDEN_TARIH?'Çıktı':'Depoda'}</td></tr>`;
+  }).join('')||'<tr><td colspan="17">Bu filtrede kayıt yok.</td></tr>';
+}
+function exportFirmDetailExcel(){
+  if(!isAdmin()||typeof XLSX==='undefined') return;
+  const { rows }=getFilteredFirmDetailRows();
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(toExcelRows(rows)),'Firma Detay');
+  const safeName=String(activeFirmReportName||'FIRMA').replace(/[^a-zA-Z0-9ğüşıöçĞÜŞİÖÇ_-]/g,'_');
+  XLSX.writeFile(wb,`FIRMA_RAPOR_${safeName}.xlsx`);
 }
 function renderReports(){
   if(!isAdmin())return; const rows=getReportRecords(); const firms=[...new Set(records.map(r=>r.FIRMA).filter(Boolean))].sort(); const rSel=document.getElementById('rFirma');const cur=rSel.value;
