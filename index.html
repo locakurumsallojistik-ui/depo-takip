@@ -42,6 +42,11 @@
     input, select, textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:#fff; color:var(--ink); font-size:13px; }
     input[type="checkbox"] { width:auto; }
     input:disabled, select:disabled { background:#f1f5f9; color:#64748b; cursor:not-allowed; }
+    /* Metin alanlarını büyük harf göster (şifre, telefon, tarih, saat, sayı hariç) */
+    input:not([type="password"]):not([type="date"]):not([type="time"]):not([type="number"]):not([type="checkbox"]):not([type="file"]):not([type="hidden"]):not([id*="Phone"]):not([id*="phone"]),
+    textarea {
+      text-transform: uppercase;
+    }
     .suggest-wrap { position:relative; }
     .suggest-menu { display:none; position:absolute; left:0; right:0; top:calc(100% + 4px); z-index:80; background:#fff; border:1px solid var(--line); border-radius:10px; box-shadow:0 12px 28px rgba(15,23,42,.16); max-height:210px; overflow:auto; }
     .suggest-menu.open { display:block; }
@@ -106,7 +111,7 @@
 <!-- TAM EKRAN GİRİŞ EKRANI -->
 <div id="loginGate">
   <div class="gate-card">
-    <img class="gate-logo" src="ChatGPT-Image-19-Mar-2026-23_18_3755.png" alt="LOCA KURUMSAL" />
+    <img class="gate-logo" src="logo.jpeg" alt="LOCA KURUMSAL" />
     <div class="gate-sub">Gelen Giden Depo Takip Sistemi</div>
 
     <div id="gateLoginPane" style="display:grid;gap:10px;">
@@ -232,7 +237,7 @@
 
 <header>
   <div class="brand">
-    <img src="ChatGPT-Image-19-Mar-2026-23_18_3755.png" alt="LOCA KURUMSAL" />
+    <img src="logo.jpeg" alt="LOCA KURUMSAL" />
     <span>Gelen Giden Depo Takip</span>
     <span id="roleBadge" class="badge">Oturum Kapalı</span>
     <span id="syncBadge" class="badge local">Yerel Mod</span>
@@ -696,6 +701,25 @@
 </div>
 
 <script>
+/* Türkçe karakter uyumlu büyük harf çevirici */
+const toUpperTR = (val) => String(val ?? '').trim().toLocaleUpperCase('tr-TR');
+
+/* Kullanıcı yazarken metin kutularını anlık Türkçe büyük harfe çevir */
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')) return;
+  const type = (el.getAttribute('type') || 'text').toLowerCase();
+  if (['password', 'date', 'time', 'number', 'checkbox', 'file', 'hidden', 'email'].includes(type)) return;
+  if (el.id && el.id.toLowerCase().includes('phone')) return;
+  const start = el.selectionStart;
+  const end = el.selectionEnd;
+  const upper = el.value.toLocaleUpperCase('tr-TR');
+  if (el.value !== upper) {
+    el.value = upper;
+    try { el.setSelectionRange(start, end); } catch (_) {}
+  }
+});
+
 function showSyncErrorBanner(msg) {
   const b = document.getElementById('errBanner');
   const t = document.getElementById('errBannerText');
@@ -1086,7 +1110,6 @@ async function initSupabaseSync() {
     const outSet = ensureOutSet();
     wRes.data.forEach(row => {
       const mapped = fromDbWorkOrder(row);
-      // İş emri satırında çıkışa bağlanmış kayıt uid'leri varsa cihazlar arası eşitle
       if (Array.isArray(mapped.targetUids)) {
         mapped.targetUids.forEach(u => { if (u) outSet.add(String(u).trim()); });
       }
@@ -1266,7 +1289,7 @@ function gateLoginStaff() {
   else { renderHome(); renderAll(); }
 }
 function gateRegisterStaff() {
-  const name = document.getElementById('gateRegName').value.trim(); const phone = normPhone(document.getElementById('gateRegPhone').value); const pass = document.getElementById('gateRegPass').value;
+  const name = toUpperTR(document.getElementById('gateRegName').value); const phone = normPhone(document.getElementById('gateRegPhone').value); const pass = document.getElementById('gateRegPass').value;
   if (!name || phone.length < 10 || pass.length < 4) { alert('Ad soyad, geçerli telefon ve en az 4 karakter şifre girin.'); return; }
   if (staffList.some(s => s.phone === phone)) { alert('Bu telefon numarası zaten kayıtlı.'); return; }
   const nextStaff = { name, phone, passHash:hashPass(pass), role:'OPERATOR', status:'PENDING', pendingResetHash:'', perms:{...DEFAULT_PERMS}, createdAt:new Date().toISOString() };
@@ -1339,19 +1362,19 @@ function saveSecurityEntry(ev) {
     GELEN_TARIH: document.getElementById('sec_TARIH').value,
     SAAT: document.getElementById('sec_SAAT').value,
     FIRMA: 'GÜVENLİK GİRİŞİ',
-    GELEN_ARAC: document.getElementById('sec_ARAC').value.trim(),
-    GELEN_DORSE: document.getElementById('sec_DORSE').value.trim(),
-    NEVI: nevi,
-    CESIT: document.getElementById('sec_CESIT').value || '-',
-    KONTEYNER: document.getElementById('sec_KONTEYNER').value.trim() || '-',
-    MUHUR: document.getElementById('sec_MUHUR').value.trim() || '-',
+    GELEN_ARAC: toUpperTR(document.getElementById('sec_ARAC').value),
+    GELEN_DORSE: toUpperTR(document.getElementById('sec_DORSE').value),
+    NEVI: toUpperTR(nevi),
+    CESIT: toUpperTR(document.getElementById('sec_CESIT').value) || '-',
+    KONTEYNER: toUpperTR(document.getElementById('sec_KONTEYNER').value) || '-',
+    MUHUR: toUpperTR(document.getElementById('sec_MUHUR').value) || '-',
     ISLEM: 'İNDİRME',
     INDIRME_FIYAT: 0, INDIRME_DOVIZ: 'TRY',
     YUKLEME_FIYAT: 0, YUKLEME_DOVIZ: 'TRY',
     BEKLEME_GUN_FIYAT: 0, BEKLEME_DOVIZ: 'TRY',
     GIDEN_TARIH: '', SAAT1: '', GIDEN_ARAC: '', GIDEN_DORSE: '',
     VCM: 'HAYIR', VCM_KANTAR: '', VCM_FIRMA: '',
-    ACIKLAMA1: 'Güvenlik kapı girişi', ACIKLAMA2: '-',
+    ACIKLAMA1: 'GÜVENLİK KAPI GİRİŞİ', ACIKLAMA2: '-',
     FOTOS: {
       arac: securityPhotosDraft.arac,
       dorse: securityPhotosDraft.dorse,
@@ -1549,7 +1572,6 @@ function renderWorkOrdersView() {
   document.getElementById('woOutgoingPanel').style.display = type === 'GİDECEK' ? '' : 'none';
   document.getElementById('btnNewWorkOrder').style.display = type === 'GELECEK' ? '' : 'none';
 
-  // Güvenlik tarafından kaydedilen araçları listele (Çıkış yapmamış ve henüz firma girilmemiş)
   const securityEntries = records.filter(r =>
     !r.GIDEN_TARIH && (r.ROLE === 'SECURITY' || r.FIRMA === 'GÜVENLİK GİRİŞİ')
   );
@@ -1633,14 +1655,14 @@ function saveWorkOrder(ev) {
     id: 'wo_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,6),
     type: 'GELECEK', status: 'OPEN',
     TARIH: document.getElementById('wo_TARIH').value, SAAT: document.getElementById('wo_SAAT').value,
-    FIRMA: document.getElementById('wo_FIRMA').value.trim() || '-',
-    ARAC: document.getElementById('wo_ARAC').value.trim() || '-',
-    DORSE: document.getElementById('wo_DORSE').value.trim() || '-',
-    NEVI: document.getElementById('wo_NEVI').value || 'MERMER',
-    CESIT: document.getElementById('wo_CESIT').value || '-',
-    NO: document.getElementById('wo_NO').value.trim() || '-',
-    ISLEM: document.getElementById('wo_ISLEM').value || 'İNDİRME',
-    ACIKLAMA: document.getElementById('wo_ACIKLAMA').value.trim() || '-',
+    FIRMA: toUpperTR(document.getElementById('wo_FIRMA').value) || '-',
+    ARAC: toUpperTR(document.getElementById('wo_ARAC').value) || '-',
+    DORSE: toUpperTR(document.getElementById('wo_DORSE').value) || '-',
+    NEVI: toUpperTR(document.getElementById('wo_NEVI').value) || 'MERMER',
+    CESIT: toUpperTR(document.getElementById('wo_CESIT').value) || '-',
+    NO: toUpperTR(document.getElementById('wo_NO').value) || '-',
+    ISLEM: toUpperTR(document.getElementById('wo_ISLEM').value) || 'İNDİRME',
+    ACIKLAMA: toUpperTR(document.getElementById('wo_ACIKLAMA').value) || '-',
     UPDATED_AT: Date.now()
   };
   workOrders.unshift(wo);
@@ -1782,11 +1804,11 @@ function saveEntry(ev) {
   ev.preventDefault();
   const existingUid = document.getElementById('entryUid').value; const oldRec = existingUid ? records.find(r => r._uid === existingUid) : null;
   for (let i = 0; i < entryItemsDraft.length; i++) { if (!entryItemsDraft[i].FOTOS?.gelen || !entryItemsDraft[i].FOTOS?.irsaliye) { alert(`Ürün #${i+1} için Gelen Ürün Foto ve Sevk İrsaliyesi Foto zorunludur.`); return; } }
-  const baseGelenTarih = document.getElementById('e_GELEN_TARIH').value, baseSaat = document.getElementById('e_SAAT').value, baseFirma = document.getElementById('e_FIRMA').value.trim(), baseArac = document.getElementById('e_GELEN_ARAC').value.trim(), baseDorse = document.getElementById('e_GELEN_DORSE').value.trim() || '-';
+  const baseGelenTarih = document.getElementById('e_GELEN_TARIH').value, baseSaat = document.getElementById('e_SAAT').value, baseFirma = toUpperTR(document.getElementById('e_FIRMA').value), baseArac = toUpperTR(document.getElementById('e_GELEN_ARAC').value), baseDorse = toUpperTR(document.getElementById('e_GELEN_DORSE').value) || '-';
   const batchId = oldRec?.BATCH_ID || ('batch_' + Date.now().toString(36));
   const faturaTarihi = (oldRec && isAdmin()) ? document.getElementById('e_FATURA_TARIHI').value : (oldRec?.FATURA_TARIHI || '');
   const faturalandi = Boolean(faturaTarihi || oldRec?.FATURALANDI);
-  const exitPart = (oldRec && isAdmin()) ? { GIDEN_TARIH:document.getElementById('e_GIDEN_TARIH').value, SAAT1:document.getElementById('e_SAAT1').value, GIDEN_ARAC:document.getElementById('e_GIDEN_ARAC').value.trim(), GIDEN_DORSE:document.getElementById('e_GIDEN_DORSE').value.trim()||'-', YUKLEME_FIYAT:Number(document.getElementById('e_YUKLEME_FIYAT').value||0), YUKLEME_DOVIZ:document.getElementById('e_YUKLEME_DOVIZ').value, VCM:document.getElementById('e_VCM').value, VCM_KANTAR:document.getElementById('e_VCM_KANTAR').value.trim(), VCM_FIRMA:document.getElementById('e_VCM_FIRMA').value.trim() } : (oldRec ? { GIDEN_TARIH:oldRec.GIDEN_TARIH, SAAT1:oldRec.SAAT1, GIDEN_ARAC:oldRec.GIDEN_ARAC, GIDEN_DORSE:oldRec.GIDEN_DORSE, YUKLEME_FIYAT:oldRec.YUKLEME_FIYAT, YUKLEME_DOVIZ:oldRec.YUKLEME_DOVIZ, VCM:oldRec.VCM, VCM_KANTAR:oldRec.VCM_KANTAR, VCM_FIRMA:oldRec.VCM_FIRMA } : { GIDEN_TARIH:'', SAAT1:'', GIDEN_ARAC:'', GIDEN_DORSE:'', YUKLEME_FIYAT:0, YUKLEME_DOVIZ:'TRY', VCM:'HAYIR', VCM_KANTAR:'', VCM_FIRMA:'' });
+  const exitPart = (oldRec && isAdmin()) ? { GIDEN_TARIH:document.getElementById('e_GIDEN_TARIH').value, SAAT1:document.getElementById('e_SAAT1').value, GIDEN_ARAC:toUpperTR(document.getElementById('e_GIDEN_ARAC').value), GIDEN_DORSE:toUpperTR(document.getElementById('e_GIDEN_DORSE').value)||'-', YUKLEME_FIYAT:Number(document.getElementById('e_YUKLEME_FIYAT').value||0), YUKLEME_DOVIZ:document.getElementById('e_YUKLEME_DOVIZ').value, VCM:document.getElementById('e_VCM').value, VCM_KANTAR:toUpperTR(document.getElementById('e_VCM_KANTAR').value), VCM_FIRMA:toUpperTR(document.getElementById('e_VCM_FIRMA').value) } : (oldRec ? { GIDEN_TARIH:oldRec.GIDEN_TARIH, SAAT1:oldRec.SAAT1, GIDEN_ARAC:oldRec.GIDEN_ARAC, GIDEN_DORSE:oldRec.GIDEN_DORSE, YUKLEME_FIYAT:oldRec.YUKLEME_FIYAT, YUKLEME_DOVIZ:oldRec.YUKLEME_DOVIZ, VCM:oldRec.VCM, VCM_KANTAR:oldRec.VCM_KANTAR, VCM_FIRMA:oldRec.VCM_FIRMA } : { GIDEN_TARIH:'', SAAT1:'', GIDEN_ARAC:'', GIDEN_DORSE:'', YUKLEME_FIYAT:0, YUKLEME_DOVIZ:'TRY', VCM:'HAYIR', VCM_KANTAR:'', VCM_FIRMA:'' });
   let anyVcmUnknown = false;
   entryItemsDraft.forEach((it, idx) => {
     const islemKey = ISLEM_OPTIONS.includes(it.ISLEM) ? it.ISLEM : 'İNDİRME'; const isDolumGelen = it.NEVI === 'DOLUM İÇİN GELEN ÜRÜN';
@@ -1795,7 +1817,7 @@ function saveEntry(ev) {
     const bekleGunVal = isAdmin() ? Number(it.BEKLEME_GUN_FIYAT||0) : (oldRec?.BEKLEME_GUN_FIYAT ?? prices[islemKey]?.bekleme ?? 0);
     const bekleDoviz = isAdmin() ? (it.BEKLEME_DOVIZ||'TRY') : (oldRec?.BEKLEME_DOVIZ ?? prices[islemKey]?.doviz ?? 'TRY');
     if (isAdmin()) prices[islemKey] = { indir:indirVal, yukle:exitPart.YUKLEME_FIYAT || prices[islemKey]?.yukle || 0, bekleme:bekleGunVal, doviz:indirDoviz };
-    const rec = { _uid:(oldRec&&idx===0)?oldRec._uid:makeUid(), BATCH_ID:batchId, FATURALANDI:(oldRec&&idx===0)?faturalandi:false, FATURA_TARIHI:(oldRec&&idx===0)?faturaTarihi:'', GELEN_TARIH:baseGelenTarih, SAAT:baseSaat, FIRMA:baseFirma, GELEN_ARAC:baseArac, GELEN_DORSE:baseDorse, NEVI:it.NEVI, CESIT:it.CESIT||'-', KONTEYNER:isDolumGelen?'-':(String(it.KONTEYNER||'').trim()||'-'), MUHUR:isDolumGelen?'-':(String(it.MUHUR||'').trim()||'-'), ISLEM:islemKey, INDIRME_FIYAT:indirVal, INDIRME_DOVIZ:indirDoviz, YUKLEME_FIYAT:exitPart.YUKLEME_FIYAT, YUKLEME_DOVIZ:exitPart.YUKLEME_DOVIZ, BEKLEME_GUN_FIYAT:bekleGunVal, BEKLEME_DOVIZ:bekleDoviz, ...exitPart, ACIKLAMA1:String(it.ACIKLAMA1||'').trim()||'-', ACIKLAMA2:String(it.ACIKLAMA2||'').trim()||'-', FOTOS:{...(oldRec&&idx===0?oldRec.FOTOS:{}),...it.FOTOS}, ACTOR:`${session.user} (${session.phone})`, ROLE:session.role, UPDATED_AT:Date.now()+idx };
+    const rec = { _uid:(oldRec&&idx===0)?oldRec._uid:makeUid(), BATCH_ID:batchId, FATURALANDI:(oldRec&&idx===0)?faturalandi:false, FATURA_TARIHI:(oldRec&&idx===0)?faturaTarihi:'', GELEN_TARIH:baseGelenTarih, SAAT:baseSaat, FIRMA:baseFirma, GELEN_ARAC:baseArac, GELEN_DORSE:baseDorse, NEVI:it.NEVI, CESIT:it.CESIT||'-', KONTEYNER:isDolumGelen?'-':(toUpperTR(it.KONTEYNER)||'-'), MUHUR:isDolumGelen?'-':(toUpperTR(it.MUHUR)||'-'), ISLEM:islemKey, INDIRME_FIYAT:indirVal, INDIRME_DOVIZ:indirDoviz, YUKLEME_FIYAT:exitPart.YUKLEME_FIYAT, YUKLEME_DOVIZ:exitPart.YUKLEME_DOVIZ, BEKLEME_GUN_FIYAT:bekleGunVal, BEKLEME_DOVIZ:bekleDoviz, ...exitPart, ACIKLAMA1:toUpperTR(it.ACIKLAMA1)||'-', ACIKLAMA2:toUpperTR(it.ACIKLAMA2)||'-', FOTOS:{...(oldRec&&idx===0?oldRec.FOTOS:{}),...it.FOTOS}, ACTOR:`${session.user} (${session.phone})`, ROLE:session.role, UPDATED_AT:Date.now()+idx };
     if (rec.VCM === 'BİLMİYORUM') anyVcmUnknown = true;
     if (oldRec && idx === 0) { records = records.map(r => r._uid === existingUid ? rec : r); appendAudit('DÜZENLEME', rec._uid, `${rec.FIRMA} / ${rec.KONTEYNER}`, oldRec, rec); }
     else { records.unshift(rec); appendAudit(entryItemsDraft.length>1?'ÇOKLU GİRİŞ':'YENİ GİRİŞ', rec._uid, `${rec.FIRMA} / ${rec.NEVI} (${rec.KONTEYNER})`, null, rec); }
@@ -1851,11 +1873,11 @@ function saveExit(ev) {
     if (!p.giden || !p.dolum) { alert(`${rec?.FIRMA||''} (${rec?.KONTEYNER||uid}) için Giden Ürün Foto ve Dolum Foto zorunludur.`); return; }
     if (rec?.NEVI === 'DOLUM İÇİN GELEN ÜRÜN') { const ex = exitExtraFieldsDraft[uid] || {}; const kNo = String(ex.KONTEYNER ?? (rec.KONTEYNER!=='-'?rec.KONTEYNER:'')).trim(); const mNo = String(ex.MUHUR ?? (rec.MUHUR!=='-'?rec.MUHUR:'')).trim(); if (!kNo || !mNo) { alert(`Dolum için gelen ürün (${rec.FIRMA}) çıkışında Konteyner No ve Mühür No yazılması mecburidir.`); return; } }
   }
-  const gTarih = document.getElementById('x_GIDEN_TARIH').value, gSaat = document.getElementById('x_SAAT1').value, gArac = document.getElementById('x_GIDEN_ARAC').value.trim(), gDorse = document.getElementById('x_GIDEN_DORSE').value.trim()||'-', yukleF = Number(document.getElementById('x_YUKLEME_FIYAT').value||0), yukleD = document.getElementById('x_YUKLEME_DOVIZ').value, vcm = document.getElementById('x_VCM').value, vcmK = document.getElementById('x_VCM_KANTAR').value.trim(), vcmF = document.getElementById('x_VCM_FIRMA').value.trim();
+  const gTarih = document.getElementById('x_GIDEN_TARIH').value, gSaat = document.getElementById('x_SAAT1').value, gArac = toUpperTR(document.getElementById('x_GIDEN_ARAC').value), gDorse = toUpperTR(document.getElementById('x_GIDEN_DORSE').value)||'-', yukleF = Number(document.getElementById('x_YUKLEME_FIYAT').value||0), yukleD = document.getElementById('x_YUKLEME_DOVIZ').value, vcm = document.getElementById('x_VCM').value, vcmK = toUpperTR(document.getElementById('x_VCM_KANTAR').value), vcmF = toUpperTR(document.getElementById('x_VCM_FIRMA').value);
   ids.forEach(uid => {
     const rec = records.find(r => r._uid === uid); if (!rec) return;
     const p = exitPhotosDraft[uid], ex = exitExtraFieldsDraft[uid] || {};
-    const updated = { ...rec, KONTEYNER:ex.KONTEYNER?ex.KONTEYNER.trim():rec.KONTEYNER, MUHUR:ex.MUHUR?ex.MUHUR.trim():rec.MUHUR, GIDEN_TARIH:gTarih, SAAT1:gSaat, GIDEN_ARAC:gArac, GIDEN_DORSE:gDorse, YUKLEME_FIYAT:yukleF, YUKLEME_DOVIZ:yukleD, VCM:vcm, VCM_KANTAR:vcmK, VCM_FIRMA:vcmF, FOTOS:{...(rec.FOTOS||{}),giden:p.giden,dolum:p.dolum}, ACTOR:`${session.user} (${session.phone})`, ROLE:session.role, UPDATED_AT:Date.now() };
+    const updated = { ...rec, KONTEYNER:ex.KONTEYNER?toUpperTR(ex.KONTEYNER):rec.KONTEYNER, MUHUR:ex.MUHUR?toUpperTR(ex.MUHUR):rec.MUHUR, GIDEN_TARIH:gTarih, SAAT1:gSaat, GIDEN_ARAC:gArac, GIDEN_DORSE:gDorse, YUKLEME_FIYAT:yukleF, YUKLEME_DOVIZ:yukleD, VCM:vcm, VCM_KANTAR:vcmK, VCM_FIRMA:vcmF, FOTOS:{...(rec.FOTOS||{}),giden:p.giden,dolum:p.dolum}, ACTOR:`${session.user} (${session.phone})`, ROLE:session.role, UPDATED_AT:Date.now() };
     selectedOutgoingOrderIds.delete(uid); records = records.map(r => r._uid === uid ? updated : r);
     appendAudit(ids.length>1?'ÇOKLU ÇIKIŞ':'ÇIKIŞ', uid, `${rec.FIRMA} / ${updated.KONTEYNER}`, rec, updated); pushRecordRemote(updated);
   });
@@ -1991,7 +2013,7 @@ function renderReports(){
 }
 function renderAudit(){if(!isAdmin())return;document.getElementById('auditBody').innerHTML=auditLogs.slice(0,300).map(a=>`<tr><td>${new Date(a.ts).toLocaleString('tr-TR')}</td><td>${a.user} (${a.phone})</td><td>${a.role}</td><td>${a.action}</td><td>${a.recordLabel}</td><td style="white-space:normal;max-width:460px;">${a.summary}</td></tr>`).join('')||'<tr><td colspan="6">Henüz değişiklik kaydı yok.</td></tr>';}
 
-function importExcel(ev){if(!isAdmin()||typeof XLSX==='undefined')return;const file=ev.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{const wb=XLSX.read(reader.result,{type:'array'});const json=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});if(!json.length)return;records=json.map((row,i)=>{const d=row['PARA BİRİMİ']==='USD'?'USD':'TRY';const indir=Number(row['İNDİRME FİYAT']??row['FİYAT']??0);const yukle=Number(row['YÜKLEME FİYAT']??0);const gunF=Number(row['GÜNLÜK BEKLEME FİYAT']??0);const faturaTarihi=String(row['FATURA TARİHİ']||'').slice(0,10);const faturalandi=Boolean(faturaTarihi||row['FATURALANDI']==='EVET'||row['FATURALANDI']===true);const r={_uid:'xl_'+i+'_'+Date.now().toString(36),BATCH_ID:'xl_batch',FATURALANDI:faturalandi,FATURA_TARIHI:faturaTarihi,GELEN_TARIH:String(row['GELEN TARİH']||'').slice(0,10),SAAT:String(row['SAAT']||'').slice(0,5),FIRMA:String(row['FİRMA']||''),GELEN_ARAC:String(row['GELEN ARAÇ PLAKA']||''),GELEN_DORSE:String(row['GELEN DORSE PLAKA']||''),NEVI:String(row['NEVİ']||'MERMER'),CESIT:String(row['ÇEŞİT']||'-'),KONTEYNER:String(row['KONTEYNER NO']||''),MUHUR:String(row['MÜHÜR NO']||''),ISLEM:String(row['YAPILAN İŞLEM']||'İNDİRME'),INDIRME_FIYAT:indir,INDIRME_DOVIZ:d,YUKLEME_FIYAT:yukle,YUKLEME_DOVIZ:d,BEKLEME_GUN_FIYAT:gunF,BEKLEME_DOVIZ:d,GIDEN_TARIH:String(row['GİDEN TARİH']||'').slice(0,10),SAAT1:String(row['SAAT.1']||'').slice(0,5),GIDEN_ARAC:String(row['GİDEN ARAÇ PLAKA']||''),GIDEN_DORSE:String(row['GİDEN DORSE PLAKA']||''),VCM:String(row['VCM DURUMU']||'HAYIR'),VCM_KANTAR:String(row['VCM KANTAR']||''),VCM_FIRMA:String(row['VCM FİRMA']||''),ACIKLAMA1:String(row['AÇIKLAMA 1']||''),ACIKLAMA2:String(row['AÇIKLAMA 2 ']||row['AÇIKLAMA 2']||''),FOTOS:{},ACTOR:`${session.user} (Excel)`,ROLE:session.role,UPDATED_AT:Date.now()};pushRecordRemote(r);return r;});appendAudit('EXCEL İÇE AKTAR','bulk',`${records.length} kayıt`,null,null);saveAll();renderAll();renderHome();};reader.readAsArrayBuffer(file);}
+function importExcel(ev){if(!isAdmin()||typeof XLSX==='undefined')return;const file=ev.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{const wb=XLSX.read(reader.result,{type:'array'});const json=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});if(!json.length)return;records=json.map((row,i)=>{const d=row['PARA BİRİMİ']==='USD'?'USD':'TRY';const indir=Number(row['İNDİRME FİYAT']??row['FİYAT']??0);const yukle=Number(row['YÜKLEME FİYAT']??0);const gunF=Number(row['GÜNLÜK BEKLEME FİYAT']??0);const faturaTarihi=String(row['FATURA TARİHİ']||'').slice(0,10);const faturalandi=Boolean(faturaTarihi||row['FATURALANDI']==='EVET'||row['FATURALANDI']===true);const r={_uid:'xl_'+i+'_'+Date.now().toString(36),BATCH_ID:'xl_batch',FATURALANDI:faturalandi,FATURA_TARIHI:faturaTarihi,GELEN_TARIH:String(row['GELEN TARİH']||'').slice(0,10),SAAT:String(row['SAAT']||'').slice(0,5),FIRMA:toUpperTR(row['FİRMA']||''),GELEN_ARAC:toUpperTR(row['GELEN ARAÇ PLAKA']||''),GELEN_DORSE:toUpperTR(row['GELEN DORSE PLAKA']||''),NEVI:toUpperTR(row['NEVİ']||'MERMER'),CESIT:toUpperTR(row['ÇEŞİT']||'-'),KONTEYNER:toUpperTR(row['KONTEYNER NO']||''),MUHUR:toUpperTR(row['MÜHÜR NO']||''),ISLEM:toUpperTR(row['YAPILAN İŞLEM']||'İNDİRME'),INDIRME_FIYAT:indir,INDIRME_DOVIZ:d,YUKLEME_FIYAT:yukle,YUKLEME_DOVIZ:d,BEKLEME_GUN_FIYAT:gunF,BEKLEME_DOVIZ:d,GIDEN_TARIH:String(row['GİDEN TARİH']||'').slice(0,10),SAAT1:String(row['SAAT.1']||'').slice(0,5),GIDEN_ARAC:toUpperTR(row['GİDEN ARAÇ PLAKA']||''),GIDEN_DORSE:toUpperTR(row['GİDEN DORSE PLAKA']||''),VCM:toUpperTR(row['VCM DURUMU']||'HAYIR'),VCM_KANTAR:toUpperTR(row['VCM KANTAR']||''),VCM_FIRMA:toUpperTR(row['VCM FİRMA']||''),ACIKLAMA1:toUpperTR(row['AÇIKLAMA 1']||''),ACIKLAMA2:toUpperTR(row['AÇIKLAMA 2 ']||row['AÇIKLAMA 2']||''),FOTOS:{},ACTOR:`${session.user} (Excel)`,ROLE:session.role,UPDATED_AT:Date.now()};pushRecordRemote(r);return r;});appendAudit('EXCEL İÇE AKTAR','bulk',`${records.length} kayıt`,null,null);saveAll();renderAll();renderHome();};reader.readAsArrayBuffer(file);}
 function toExcelRows(list){return list.map(r=>{const days=calcStayDays(r);const bekleT=calcStayTotal(r);const grand=calcGrandTotals(r);const base={'FATURALANDI':r.FATURALANDI?'EVET':'HAYIR','FATURA TARİHİ':r.FATURA_TARIHI,'GELEN TARİH':r.GELEN_TARIH,'SAAT':r.SAAT,'FİRMA':r.FIRMA,'GELEN ARAÇ PLAKA':r.GELEN_ARAC,'GELEN DORSE PLAKA':r.GELEN_DORSE,'NEVİ':r.NEVI,'ÇEŞİT':r.CESIT,'MERMER / KONTEYNER / TANK NO':r.KONTEYNER,'MÜHÜR NO':r.MUHUR,'YAPILAN İŞLEM':r.ISLEM};if(isAdmin()){base['İNDİRME FİYAT']=r.INDIRME_FIYAT??0;base['İNDİRME DÖVİZ']=r.INDIRME_DOVIZ||'TRY';base['YÜKLEME FİYAT']=r.YUKLEME_FIYAT??0;base['YÜKLEME DÖVİZ']=r.YUKLEME_DOVIZ||'TRY';base['GÜNLÜK BEKLEME FİYAT']=r.BEKLEME_GUN_FIYAT??0;base['BEKLEME TUTAR']=bekleT;base['BEKLEME DÖVİZ']=r.BEKLEME_DOVIZ||'TRY';base['GENEL TOPLAM TRY']=grand.TRY;base['GENEL TOPLAM USD']=grand.USD;}return{...base,'GİDEN TARİH':r.GIDEN_TARIH,'SAAT.1':r.SAAT1,'GİDEN ARAÇ PLAKA':r.GIDEN_ARAC,'GİDEN DORSE PLAKA':r.GIDEN_DORSE,'BEKLEME GÜN':days,'VCM DURUMU':r.VCM,'VCM KANTAR':r.VCM_KANTAR,'VCM FİRMA':r.VCM_FIRMA,'SON İŞLEMİ YAPAN':r.ACTOR,'AÇIKLAMA 1':r.ACIKLAMA1,'AÇIKLAMA 2 ':r.ACIKLAMA2};});}
 function exportMainExcel(){if(!hasPerm('export')||typeof XLSX==='undefined')return;const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(toExcelRows(records)),'Sayfa1');XLSX.writeFile(wb,'GELEN_GIDEN_DEPO_TAKIP_GUNCELL.xlsx');}
 function exportReportExcel(){if(!isAdmin()||typeof XLSX==='undefined')return;const wb=XLSX.utils.book_new();const rows=getReportRecords();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(toExcelRows(rows)),'Detay');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(auditLogs),'Denetim Kaydi');XLSX.writeFile(wb,'DEPO_RAPOR.xlsx');}
@@ -2004,3 +2026,4 @@ initSupabaseSync();
 </script>
 </body>
 </html>
+```[cite: 3]
