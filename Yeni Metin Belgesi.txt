@@ -1,0 +1,15 @@
+bardqlpxdjinaflwmroi
+https://bardqlpxdjinaflwmroi.supabase.co
+
+
+0Kd6VfO7dvjWsZML
+
+
+sb_publishable_opSTnXDaIAmE7FXXqlyvdA_MSZcav8X
+
+https://bardqlpxdjinaflwmroi.supabase.co
+sb_publishable_opSTnXDaIAmE7FXXqlyvdA_MSZcav8X
+postgresql://postgres:[YOUR-DATABASE-PASSWORD]@db.bardqlpxdjinaflwmroi.supabase.co:5432/postgres
+supabase login
+supabase init
+supabase link --project-ref bardqlpxdjinaflwmroi

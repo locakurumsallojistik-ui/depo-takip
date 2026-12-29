@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Firma İşlem Detayı — LOCA KURUMSAL</title>
+  <style>
+    :root { --bg:#f1f5f9; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --pri:#0f172a; --acc:#2563eb; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+    header { background:var(--pri); color:#fff; padding:14px 18px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+    main { max-width:1500px; margin:16px auto; padding:0 14px 40px; }
+    .toolbar { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:8px; margin-bottom:12px; }
+    input, select, button { font:inherit; border-radius:8px; border:1px solid var(--line); padding:8px 10px; font-size:13px; }
+    button { cursor:pointer; background:var(--acc); color:#fff; border-color:var(--acc); font-weight:600; }
+    button.ghost { background:#fff; color:var(--ink); border-color:var(--line); }
+    .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:auto; }
+    table { width:100%; border-collapse:collapse; font-size:12.5px; }
+    th, td { border-bottom:1px solid var(--line); padding:8px; text-align:left; white-space:nowrap; }
+    th { background:#f8fafc; position:sticky; top:0; }
+    tfoot td { background:#eff6ff; font-weight:700; border-top:2px solid #93c5fd; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <strong id="pageTitle">Firma İşlem Raporu</strong>
+      <div id="pageSub" style="font-size:12px;opacity:.8;"></div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="ghost" onclick="resetFilters()">Filtreleri Sıfırla</button>
+      <button class="ghost" onclick="window.print()">Yazdır / PDF</button>
+    </div>
+  </header>
+  <main>
+    <div class="toolbar">
+      <input id="qFirma" placeholder="Firma adı..." oninput="renderDetail()" />
+      <input id="dFrom" type="date" onchange="renderDetail()" />
+      <input id="dTo" type="date" onchange="renderDetail()" />
+      <select id="fStatus" onchange="renderDetail()">
+        <option value="">Durum: Tümü</option>
+        <option value="DEPODA">Depoda</option>
+        <option value="CIKTI">Çıktı</option>
+      </select>
+      <select id="fNevi" onchange="renderDetail()">
+        <option value="">Nevi: Tümü</option>
+        <option value="MERMER">MERMER</option>
+        <option value="KONTEYNER">KONTEYNER</option>
+        <option value="TANK">TANK</option>
+        <option value="DOLUM İÇİN GELEN ÜRÜN">DOLUM İÇİN GELEN ÜRÜN</option>
+      </select>
+      <select id="fIslem" onchange="renderDetail()">
+        <option value="">İşlem: Tümü</option>
+        <option value="İNDİRME">İNDİRME</option>
+        <option value="BİNDİRME">BİNDİRME</option>
+        <option value="KONTEYNER DOLUM">KONTEYNER DOLUM</option>
+        <option value="KONTEYNER BOŞALTMA">KONTEYNER BOŞALTMA</option>
+      </select>
+      <select id="fInvoice" onchange="renderDetail()">
+        <option value="ALL">Fatura: Tümü</option>
+        <option value="UNINVOICED">Faturalanmadı</option>
+        <option value="INVOICED">Faturalandı</option>
+      </select>
+      <input id="qText" placeholder="No, Plaka, Mühür..." oninput="renderDetail()" />
+    </div>
+
+    <div class="panel">
+      <table>
+        <thead>
+          <tr>
+            <th>Fatura</th><th>Fatura Tarihi</th><th>Giriş</th><th>Çıkış</th>
+            <th>Nevi</th><th>No</th><th>İşlem</th><th>Durum</th>
+            <th>İndirme</th><th>Yükleme</th><th>Bekleme</th><th>Genel Toplam</th>
+          </tr>
+        </thead>
+        <tbody id="detailBody"></tbody>
+        <tfoot id="detailFoot"></tfoot>
+      </table>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'depo_takip_v9';
+    const params = new URLSearchParams(location.search);
+    document.getElementById('qFirma').value = params.get('firma') || '';
+    document.getElementById('dFrom').value = params.get('from') || '';
+    document.getElementById('dTo').value = params.get('to') || '';
+
+    function parseDt(d, t) {
+      if (!d) return null;
+      const dt = new Date(`${d}T${(t || '00:00').slice(0, 5)}:00`);
+      return isNaN(dt.getTime()) ? null : dt;
+    }
+    function calcStayDays(r) {
+      const s = parseDt(r.GELEN_TARIH, r.SAAT);
+      const e = parseDt(r.GIDEN_TARIH, r.SAAT1) || new Date();
+      if (!s) return 1;
+      return Math.max(1, Math.ceil((e - s) / 86400000));
+    }
+    function calcStayTotal(r) { return calcStayDays(r) * Number(r.BEKLEME_GUN_FIYAT || 0); }
+    const sym = (d) => d === 'USD' ? '$' : '₺';
+    const fmt = (amt, d) => `${Number(amt || 0).toFixed(2)} ${sym(d)}`;
+    const fmtPair = (pair) => `${pair.TRY.toFixed(2)} ₺ / ${pair.USD.toFixed(2)} $`;
+
+    function resetFilters() {
+      ['dFrom','dTo','fStatus','fNevi','fIslem','qText'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('fInvoice').value = 'ALL';
+      renderDetail();
+    }
+
+    function renderDetail() {
+      const records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      const firma = document.getElementById('qFirma').value.trim().toLowerCase();
+      const from = document.getElementById('dFrom').value;
+      const to = document.getElementById('dTo').value;
+      const st = document.getElementById('fStatus').value;
+      const nevi = document.getElementById('fNevi').value;
+      const islem = document.getElementById('fIslem').value;
+      const inv = document.getElementById('fInvoice').value;
+      const q = document.getElementById('qText').value.trim().toLowerCase();
+
+      const rows = records.filter(r => {
+        if (firma && !(r.FIRMA || '').toLowerCase().includes(firma)) return false;
+        if (from && (r.GELEN_TARIH || '') < from) return false;
+        if (to && (r.GELEN_TARIH || '') > to) return false;
+        const exited = Boolean(r.GIDEN_TARIH);
+        if (st === 'DEPODA' && exited) return false;
+        if (st === 'CIKTI' && !exited) return false;
+        if (nevi && r.NEVI !== nevi) return false;
+        if (islem && r.ISLEM !== islem) return false;
+        if (inv === 'UNINVOICED' && r.FATURALANDI) return false;
+        if (inv === 'INVOICED' && !r.FATURALANDI) return false;
+        if (q) {
+          const hay = [r.KONTEYNER, r.MUHUR, r.GELEN_ARAC, r.GIDEN_ARAC].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const sum = {
+        indir: { TRY: 0, USD: 0 },
+        yukle: { TRY: 0, USD: 0 },
+        bekle: { TRY: 0, USD: 0 },
+        genel: { TRY: 0, USD: 0 }
+      };
+
+      document.getElementById('detailBody').innerHTML = rows.map(r => {
+        const bekle = calcStayTotal(r);
+        const dIn = r.INDIRME_DOVIZ === 'USD' ? 'USD' : 'TRY';
+        const dYk = r.YUKLEME_DOVIZ === 'USD' ? 'USD' : 'TRY';
+        const dBk = r.BEKLEME_DOVIZ === 'USD' ? 'USD' : 'TRY';
+        const vIn = Number(r.INDIRME_FIYAT || 0);
+        const vYk = Number(r.YUKLEME_FIYAT || 0);
+
+        sum.indir[dIn] += vIn;
+        sum.yukle[dYk] += vYk;
+        sum.bekle[dBk] += bekle;
+        sum.genel[dIn] += vIn;
+        sum.genel[dYk] += vYk;
+        sum.genel[dBk] += bekle;
+
+        const rowTotals = { TRY: 0, USD: 0 };
+        rowTotals[dIn] += vIn;
+        rowTotals[dYk] += vYk;
+        rowTotals[dBk] += bekle;
+
+        return `<tr>
+          <td>${r.FATURALANDI ? 'EVET' : 'HAYIR'}</td>
+          <td>${r.FATURA_TARIHI || '-'}</td>
+          <td>${r.GELEN_TARIH || '-'} ${r.SAAT || ''}</td>
+          <td>${r.GIDEN_TARIH || '-'} ${r.SAAT1 || ''}</td>
+          <td>${r.NEVI || '-'}</td>
+          <td>${r.KONTEYNER || '-'}</td>
+          <td>${r.ISLEM || '-'}</td>
+          <td>${r.GIDEN_TARIH ? 'Çıktı' : 'Depoda'}</td>
+          <td>${fmt(vIn, dIn)}</td>
+          <td>${fmt(vYk, dYk)}</td>
+          <td>${fmt(bekle, dBk)}</td>
+          <td><strong>${fmtPair(rowTotals)}</strong></td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="12">Kriterlere uygun kayıt bulunamadı.</td></tr>';
+
+      document.getElementById('detailFoot').innerHTML = `
+        <tr>
+          <td colspan="8">TOPLAM (${rows.length} kayıt)</td>
+          <td>${fmtPair(sum.indir)}</td>
+          <td>${fmtPair(sum.yukle)}</td>
+          <td>${fmtPair(sum.bekle)}</td>
+          <td>${fmtPair(sum.genel)}</td>
+        </tr>
+      `;
+
+      const title = document.getElementById('qFirma').value.trim() || 'Tüm Firmalar';
+      document.title = `${title} — Firma İşlem Detayı`;
+      document.getElementById('pageTitle').textContent = `${title} — İşlem Detayı`;
+      document.getElementById('pageSub').textContent = `Eşleşen Kayıt: ${rows.length}`;
+    }
+
+    renderDetail();
+  </script>
+</body>
+</html>
