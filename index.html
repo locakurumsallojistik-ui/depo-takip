@@ -1769,7 +1769,7 @@
   function initSupabase() {
     const localSaved = JSON.parse(localStorage.getItem(SB_CFG_KEY) || 'null');
     const embedded = (EMBEDDED_SUPABASE_CONFIG && EMBEDDED_SUPABASE_CONFIG.url && EMBEDDED_SUPABASE_CONFIG.anonKey)
-      ? { url: EMBEDDED_SUPABASE_CONFIG.url, key: EMBEDDED_SUPABASE_CONFIG.anonKey }
+      ? { url: https://bardqlpxdjinaflwmroi.supabase.co.url, key: sb_publishable_opSTnXDaIAmE7FXXqlyvdA_MSZcav8X.anonKey }
       : null;
     const saved = (localSaved && localSaved.url && localSaved.key) ? localSaved : embedded;
     if (saved && saved.url && saved.key && window.supabase) {
