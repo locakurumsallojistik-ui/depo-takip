@@ -361,7 +361,17 @@
             <div class="field"><label>Plaka</label><input id="gatePlate" required /></div>
             <div class="field"><label>Dorse / Konteyner</label><input id="gateTrailer" /></div>
             <div class="field"><label>Firma</label><input id="gateCompany" required /></div>
-            <div class="field"><label>Fotoğraf Kanıtı (Zorunlu)</label><input id="gatePhoto" type="file" accept="image/*" capture="environment" required /></div>
+            <div class="field" style="grid-column:1/-1;">
+              <label>Fotoğraf Kanıtı (Zorunlu)</label>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                <button type="button" id="gateCameraBtn">Fotoğraf Çek</button>
+                <button type="button" id="gateFileBtn">Dosyadan Yükle</button>
+                <span id="gatePhotoStatus" style="font-size:12px;color:var(--muted);">Seçilmedi</span>
+              </div>
+              <input id="gatePhotoCamera" type="file" accept="image/*" capture="environment" class="hidden" />
+              <input id="gatePhotoFile" type="file" accept="image/*" class="hidden" />
+              <img id="gatePhotoPreview" alt="önizleme" class="hidden" style="margin-top:8px;max-height:90px;border-radius:6px;border:1px solid var(--border);align-self:flex-start;" />
+            </div>
             <div style="grid-column:1/-1;"><button class="primary" type="submit">Kapı Kaydı Ekle</button></div>
           </form>
         </div>
@@ -448,7 +458,8 @@
       url: "https://bardqlpxdjinaflwmroi.supabase.co",
       anonKey: "sb_publishable_opSTnXDaIAmE7FXXqlyvdA_MSZcav8X",
       table: 'depo_kayitlari',
-      staffTable: 'personel'
+      staffTable: 'personel',
+      gateTable: 'kapi_kayitlari'
     };
 
     const DEFAULT_STAFF = [
@@ -463,7 +474,9 @@
       staff: loadJSON(STORAGE_KEYS.staff, DEFAULT_STAFF),
       audit: loadJSON(STORAGE_KEYS.audit, []),
       tombstones: new Set(loadJSON(STORAGE_KEYS.tombstones, [])),
-      staffCloudEnabled: true
+      gateTombstones: new Set(loadJSON('loca_deleted_gate_ids_v1', [])),
+      staffCloudEnabled: true,
+      gateCloudEnabled: true
     };
 
     function loadJSON(key, fallback) {
@@ -481,6 +494,7 @@
       localStorage.setItem(STORAGE_KEYS.staff, JSON.stringify(state.staff));
       localStorage.setItem(STORAGE_KEYS.audit, JSON.stringify(state.audit.slice(0, 300)));
       localStorage.setItem(STORAGE_KEYS.tombstones, JSON.stringify([...state.tombstones]));
+      localStorage.setItem('loca_deleted_gate_ids_v1', JSON.stringify([...state.gateTombstones]));
     }
 
     function toast(msg) {
@@ -604,6 +618,104 @@ async function syncRecordRemote(record) {
         setSyncStatus('err', 'Silme Hatası');
         toast('Silme senkron hatası: ' + err.message);
       }
+    }
+
+    function normalizeGateItem(row) {
+      if (!row) return null;
+      const data = (row.payload && typeof row.payload === 'object') ? row.payload : row;
+      return {
+        id: String(row.id ?? data.id ?? ''),
+        time: toUpperTR(data.time || row.time || new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })),
+        plate: toUpperTR(data.plate || row.plate || ''),
+        trailer: toUpperTR(data.trailer || row.trailer || ''),
+        company: toUpperTR(data.company || row.company || ''),
+        photoData: data.photoData || row.photo_data || row.photoData || ''
+      };
+    }
+
+    async function pullRemoteGate() {
+      if (!hasSupabase() || !state.gateCloudEnabled) return;
+      try {
+        const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.gateTable}?select=*`, {
+          headers: sbHeaders()
+        });
+        if (res.status === 404) {
+          state.gateCloudEnabled = false;
+          return;
+        }
+        const text = await res.text();
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${text.slice(0, 120)}`);
+        const rows = JSON.parse(text);
+        const remoteMap = new Map();
+        for (const row of rows) {
+          const item = normalizeGateItem(row);
+          if (item && item.id && !state.gateTombstones.has(item.id)) {
+            remoteMap.set(item.id, item);
+          }
+        }
+        state.gate = [...remoteMap.values()];
+        saveLocal();
+      } catch (err) {
+        setSyncStatus('err', 'Kapı Senkron Hatası');
+        toast('Kapı okuma hatası: ' + err.message);
+      }
+    }
+
+    async function syncGateRemote(item) {
+      if (!hasSupabase() || !state.gateCloudEnabled) return;
+      try {
+        const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.gateTable}?on_conflict=id`, {
+          method: 'POST',
+          headers: sbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
+          body: JSON.stringify({
+            id: item.id,
+            payload: item,
+            updated_at: new Date().toISOString()
+          })
+        });
+        if (res.status === 404) {
+          state.gateCloudEnabled = false;
+          return;
+        }
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText.slice(0, 140)}`);
+        }
+        setSyncStatus('ok', 'Supabase Bağlı');
+      } catch (err) {
+        setSyncStatus('err', 'Kapı Kayıt Hatası');
+        toast('Kapı kayıt senkron hatası: ' + err.message);
+      }
+    }
+
+    async function deleteGateRemote(id) {
+      state.gateTombstones.add(id);
+      saveLocal();
+      if (!hasSupabase() || !state.gateCloudEnabled) return;
+      try {
+        const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.gateTable}?id=eq.${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          headers: sbHeaders()
+        });
+        if (res.status === 404) {
+          state.gateCloudEnabled = false;
+          return;
+        }
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        setSyncStatus('ok', 'Supabase Bağlı');
+      } catch (err) {
+        setSyncStatus('err', 'Kapı Silme Hatası');
+        toast('Kapı silme senkron hatası: ' + err.message);
+      }
+    }
+
+    async function removeGate(id) {
+      if (!window.confirm('Bu kapı kaydını silmek istediğinize emin misiniz?')) return;
+      state.gate = state.gate.filter((g) => g.id !== id);
+      await deleteGateRemote(id);
+      logAudit('KAPI_SIL', id);
+      renderGate();
+      toast('Kapı kaydı silindi');
     }
 
     async function pullRemoteStaff() {
@@ -876,14 +988,18 @@ async function syncRecordRemote(record) {
     }
 
     function renderGate() {
-      document.getElementById('gateBody').innerHTML = state.gate.map((g) => `
+      const gateRows = state.gate.filter((g) => !state.gateTombstones.has(g.id));
+      document.getElementById('gateBody').innerHTML = gateRows.map((g) => `
         <tr>
           <td>${esc(g.time)}</td>
           <td>${esc(g.plate)}</td>
           <td>${esc(g.trailer || '-')}</td>
           <td>${esc(g.company)}</td>
           <td>${g.photoData ? `<img src="${g.photoData}" alt="kanıt" style="height:38px;border-radius:4px;" />` : '-'}</td>
-          <td><button onclick="promoteGateToRecord('${g.id}')">Girişe Aktar</button></td>
+          <td class="row-actions">
+            <button onclick="promoteGateToRecord('${g.id}')">Girişe Aktar</button>
+            <button class="danger" onclick="removeGate('${g.id}')">Sil</button>
+          </td>
         </tr>
       `).join('') || '<tr><td colspan="6">Kapı kaydı yok</td></tr>';
     }
@@ -1043,6 +1159,7 @@ async function syncRecordRemote(record) {
     document.getElementById('refreshCloudBtn').addEventListener('click', async () => {
       await pullRemoteStaff();
       await pullRemoteRecords();
+      await pullRemoteGate();
       renderAll();
       toast('Bulut verileri güncellendi');
     });
@@ -1136,11 +1253,40 @@ async function syncRecordRemote(record) {
       logAudit('CSV_DISA_AKTAR', `${recs.length} kayıt`);
     });
 
+    let selectedGatePhotoFile = null;
+    const gatePhotoCameraEl = document.getElementById('gatePhotoCamera');
+    const gatePhotoFileEl = document.getElementById('gatePhotoFile');
+    const gatePhotoStatusEl = document.getElementById('gatePhotoStatus');
+    const gatePhotoPreviewEl = document.getElementById('gatePhotoPreview');
+
+    async function handleGatePhotoSelect(file, sourceLabel) {
+      if (!file) return;
+      selectedGatePhotoFile = file;
+      gatePhotoStatusEl.textContent = `${sourceLabel}: ${file.name}`;
+      try {
+        const previewUrl = await fileToDataUrl(file);
+        gatePhotoPreviewEl.src = previewUrl;
+        gatePhotoPreviewEl.classList.remove('hidden');
+      } catch {}
+    }
+
+    document.getElementById('gateCameraBtn').addEventListener('click', () => {
+      gatePhotoCameraEl.value = '';
+      gatePhotoCameraEl.click();
+    });
+
+    document.getElementById('gateFileBtn').addEventListener('click', () => {
+      gatePhotoFileEl.value = '';
+      gatePhotoFileEl.click();
+    });
+
+    gatePhotoCameraEl.addEventListener('change', (e) => handleGatePhotoSelect(e.target.files[0], 'Kamera'));
+    gatePhotoFileEl.addEventListener('change', (e) => handleGatePhotoSelect(e.target.files[0], 'Dosya'));
+
     document.getElementById('gateForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const file = document.getElementById('gatePhoto').files[0];
-      if (!file) return toast('Fotoğraf zorunludur');
-      const photoData = await fileToDataUrl(file);
+      if (!selectedGatePhotoFile) return toast('Fotoğraf zorunludur');
+      const photoData = await fileToDataUrl(selectedGatePhotoFile);
       const item = {
         id: 'gate_' + Date.now(),
         time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
@@ -1149,10 +1295,16 @@ async function syncRecordRemote(record) {
         company: toUpperTR(document.getElementById('gateCompany').value.trim()),
         photoData
       };
+      state.gateTombstones.delete(item.id);
       state.gate.unshift(item);
       saveLocal();
+      await syncGateRemote(item);
       logAudit('KAPI_GIRIS', `${item.plate} - ${item.company}`);
       e.target.reset();
+      selectedGatePhotoFile = null;
+      gatePhotoStatusEl.textContent = 'Seçilmedi';
+      gatePhotoPreviewEl.src = '';
+      gatePhotoPreviewEl.classList.add('hidden');
       renderGate();
       toast('Kapı kaydı eklendi');
     });
@@ -1195,6 +1347,7 @@ async function syncRecordRemote(record) {
       syncDebounceTimer = setTimeout(async () => {
         await pullRemoteStaff();
         await pullRemoteRecords();
+        await pullRemoteGate();
         if (forceRender || !isEditingRecordForm()) {
           renderAll();
         } else {
@@ -1231,6 +1384,7 @@ async function syncRecordRemote(record) {
           });
           realtimeSocket.send(JSON.stringify(joinMsg('realtime:depo', SUPABASE_CONFIG.table)));
           realtimeSocket.send(JSON.stringify(joinMsg('realtime:personel', SUPABASE_CONFIG.staffTable)));
+          realtimeSocket.send(JSON.stringify(joinMsg('realtime:kapi', SUPABASE_CONFIG.gateTable)));
 
           realtimeHeartbeat = setInterval(() => {
             if (realtimeSocket?.readyState === WebSocket.OPEN) {
@@ -1293,6 +1447,7 @@ async function syncRecordRemote(record) {
       showView(state.session.role === 'SECURITY' ? 'gate' : 'home');
       await pullRemoteStaff();
       await pullRemoteRecords();
+      await pullRemoteGate();
       renderAll();
       startRealtimeSync();
     }
