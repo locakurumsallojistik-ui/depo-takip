@@ -24,7 +24,6 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; }
 
-    /* Login Overlay */
     #authScreen {
       position: fixed;
       inset: 0;
@@ -66,7 +65,6 @@
       text-align: center;
     }
 
-
     .brand-logo {
       width: 42px;
       height: 42px;
@@ -89,7 +87,6 @@
       box-shadow: 0 6px 18px rgba(15,23,42,0.14);
     }
 
-    /* Header */
     header {
       background: var(--primary);
       color: #fff;
@@ -134,7 +131,6 @@
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warning); }
     .dot.online { background: #22c55e; }
 
-    /* Navigation Tabs */
     nav.tabs {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
@@ -158,12 +154,10 @@
     nav.tabs button:hover { color: var(--primary); }
     nav.tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
 
-    /* Main Container */
     main { max-width: 1200px; margin: 20px auto; padding: 0 16px 40px; }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
-    /* Cards */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -185,7 +179,6 @@
       flex-wrap: wrap;
     }
 
-    /* Forms */
     .form-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -209,7 +202,6 @@
     input.no-upper, textarea.no-upper { text-transform: none; }
     input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(37,99,235,0.12); }
 
-    /* Multi-product box */
     .product-builder {
       grid-column: 1 / -1;
       background: #f8fafc;
@@ -255,7 +247,6 @@
       font-size: 0.86rem;
     }
 
-    /* Radio pills */
     .radio-pills { display: flex; gap: 10px; }
     .radio-pill {
       flex: 1;
@@ -278,7 +269,6 @@
     .radio-pill.selected-gelen { border-color: var(--accent); background: #eff6ff; color: var(--accent); }
     .radio-pill.selected-giden { border-color: var(--warning); background: #fffbeb; color: var(--warning); }
 
-    /* Photo upload & thumbnails */
     .thumb-wrap { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .thumb-img {
       width: 68px; height: 68px; object-fit: cover; border-radius: 6px;
@@ -292,7 +282,6 @@
     .thumb-sm:hover { transform: scale(1.1); border-color: var(--accent); }
     .thumb-hint { font-size: 0.72rem; color: var(--muted); }
 
-    /* Buttons */
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       padding: 9px 16px; border: none; border-radius: 7px; font-size: 0.9rem;
@@ -306,7 +295,6 @@
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
 
-    /* Tables */
     .table-responsive { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
     th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
@@ -316,14 +304,6 @@
     .badge-type { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
     .badge-gelen { background: #dbeafe; color: #1e40af; }
     .badge-giden { background: #fef3c7; color: #92400e; }
-    .badge-konteyner { background: #dbeafe; color: #1e40af; }
-    .badge-mermer { background: #fef3c7; color: #92400e; }
-    .badge-tank-dolu { background: #fee2e2; color: #991b1b; }
-    .badge-tank-bos { background: #dcfce7; color: #166534; }
-    .badge-diger { background: #f1f5f9; color: #334155; }
-    .badge-role-admin { background: #ede9fe; color: #5b21b6; }
-    .badge-role-operator { background: #dbeafe; color: #1e40af; }
-    .badge-role-guvenlik { background: #fef3c7; color: #92400e; }
 
     .stats-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -336,7 +316,6 @@
     .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; align-items: center; }
     .filter-bar input, .filter-bar select { min-width: 160px; }
 
-    /* Lightbox */
     #lightbox {
       display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.92);
       z-index: 9999; align-items: center; justify-content: center; flex-direction: column; padding: 20px;
@@ -351,9 +330,6 @@
     }
     #lightbox-close:hover { background: var(--danger); }
 
-
-
-    /* Edit Record Modal */
     #editRecordModal {
       display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.75);
       z-index: 9850; align-items: center; justify-content: center; padding: 18px; overflow-y: auto;
@@ -363,12 +339,9 @@
       background: #fff; width: 100%; max-width: 720px; max-height: 90vh; overflow-y: auto;
       border-radius: 12px; padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.4); border: 2px solid var(--accent);
     }
-    .photo-actions {
-      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;
-    }
+    .photo-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
     .photo-actions .btn { padding: 5px 10px; font-size: 0.78rem; }
 
-    /* Admin Approval Popup Modal */
     #adminApprovalModal {
       display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.72);
       z-index: 9800; align-items: center; justify-content: center; padding: 20px;
@@ -383,7 +356,6 @@
       background: #f8fafc; margin-bottom: 10px;
     }
 
-    /* Toast */
     #toast {
       position: fixed; bottom: 20px; right: 20px; background: var(--primary); color: #fff;
       padding: 12px 18px; border-radius: 8px; font-size: 0.88rem; font-weight: 600;
@@ -394,7 +366,6 @@
 </head>
 <body>
 
-<!-- GİRİŞ VE ŞİFREMİ UNUTTUM EKRANI -->
 <div id="authScreen">
   <div class="auth-card">
     <div id="loginBox">
@@ -473,7 +444,6 @@
 </nav>
 
 <main>
-  <!-- TAB 1: KAPI HAREKETLERİ (ÇOKLU ÜRÜN) -->
   <section id="tab-kapi" class="tab-panel active">
     <div class="card">
       <div class="card-title">
@@ -514,7 +484,6 @@
             <input type="text" id="surucu" list="dlSuruculer" placeholder="ÖRN: MEHMET DEMİR (Seç veya yaz)" />
           </div>
 
-          <!-- ÇOKLU ÜRÜN EKLEME ALANI -->
           <div class="product-builder">
             <div class="product-builder-title">
               <span>➕ ARACA ÜRÜN EKLE (ÇOKLU KAYIT)</span>
@@ -533,7 +502,6 @@
               </div>
             </div>
 
-            <!-- KONTEYNER -->
             <div id="sec-Konteyner" class="nevi-section">
               <div class="form-grid">
                 <div class="form-group">
@@ -556,7 +524,6 @@
               </div>
             </div>
 
-            <!-- MERMER -->
             <div id="sec-Mermer" class="nevi-section">
               <div class="form-grid">
                 <div class="form-group">
@@ -570,7 +537,6 @@
               </div>
             </div>
 
-            <!-- TANK -->
             <div id="sec-Tank" class="nevi-section">
               <div class="form-grid">
                 <div class="form-group">
@@ -591,7 +557,6 @@
               </div>
             </div>
 
-            <!-- DİĞER -->
             <div id="sec-Diğer" class="nevi-section">
               <div class="form-grid">
                 <div class="form-group">
@@ -621,7 +586,6 @@
             <div id="addedProductsList" class="added-products-list"></div>
           </div>
 
-          <!-- GENEL FOTOĞRAF & NOT -->
           <div class="form-group">
             <label for="kapiFoto">Kapı / Araç Fotoğrafı <span class="req">*</span></label>
             <div class="photo-actions">
@@ -646,7 +610,6 @@
     </div>
   </section>
 
-  <!-- TAB 2: HAREKET KAYITLARI -->
   <section id="tab-kayitlar" class="tab-panel">
     <div class="stats-grid">
       <div class="stat-card"><div class="stat-label">Toplam Araç Kaydı</div><div class="stat-value" id="statTotal">0</div></div>
@@ -694,7 +657,6 @@
     </div>
   </section>
 
-  <!-- TAB 3: İŞ EMİRLERİ -->
   <section id="tab-isemirleri" class="tab-panel">
     <div class="card">
       <div class="card-title">İş Emirleri (Gelen / Giden)</div>
@@ -717,7 +679,6 @@
     </div>
   </section>
 
-  <!-- TAB 4: PERSONEL, ŞİFRE & ROLLER -->
   <section id="tab-personel" class="tab-panel">
     <div class="card" id="pwdRequestsCard" style="border:2px solid var(--warning);background:#fffbeb;">
       <div class="card-title">
@@ -790,7 +751,6 @@
     </div>
   </section>
 
-  <!-- TAB 5: LOGLAR -->
   <section id="tab-raporlar" class="tab-panel">
     <div class="card">
       <div class="card-title">Kullanıcı Değişiklik Logları (Audit Trail)</div>
@@ -811,7 +771,6 @@
     </div>
   </section>
 
-  <!-- TAB 6: SUPABASE -->
   <section id="tab-ayarlar" class="tab-panel">
     <div class="card">
       <div class="card-title">Kurumsal Logo Ayarları (LOCA KURUMSAL)</div>
@@ -846,14 +805,11 @@
   </section>
 </main>
 
-<!-- BÜYÜK FOTOĞRAF GÖRÜNTÜLEYİCİ -->
 <div id="lightbox" role="dialog" aria-modal="true">
   <button id="lightbox-close" type="button" title="Kapat (ESC)">&times;</button>
   <img id="lightbox-img" src="" alt="Büyük Fotoğraf" />
   <div id="lightbox-caption"></div>
 </div>
-
-
 
 <datalist id="dlFirmalar"></datalist>
 <datalist id="dlPlakalar"></datalist>
@@ -861,8 +817,6 @@
 <datalist id="dlSuruculer"></datalist>
 <datalist id="dlUrunDetay"></datalist>
 
-
-<!-- KAYIT DÜZENLEME MODALI -->
 <div id="editRecordModal" role="dialog" aria-modal="true">
   <div class="edit-modal-card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
@@ -939,7 +893,6 @@
   </div>
 </div>
 
-<!-- ADMİN ŞİFRE SIFIRLAMA ONAY POPUP -->
 <div id="adminApprovalModal" role="dialog" aria-modal="true">
   <div class="modal-card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -959,9 +912,6 @@
   const SESSION_KEY = 'depo_session_v3';
   const SB_CFG_KEY = 'depo_supabase_cfg';
   const PWD_REQ_KEY = 'depo_pwd_requests_v1';
-  // Tüm telefon ve bilgisayarlarda ortak kullanılacak varsayılan Supabase ayarları (isteğe bağlı doldurun)
-  // Tüm telefon ve bilgisayarlarda ortak kullanılacak varsayılan Supabase ayarları
-  // Kendi projenizin URL ve anon key değerlerini buraya gömün:
   const EMBEDDED_SUPABASE_CONFIG = {
     url: 'https://bardqlpxdjinaflwmroi.supabase.co',
     anonKey: 'sb_publishable_opSTnXDaIAmE7FXXqlyvdA_MSZcav8X'
@@ -978,7 +928,6 @@
   let currentKapiPhoto = '';
   let currentIrsaliyePhoto = '';
 
-  // Varsayılan Admin
   if (!staffList.length) {
     staffList = [{
       id: 'P-1',
@@ -1015,7 +964,6 @@
       return true;
     } catch (err) {
       if (key === STORAGE_KEY && Array.isArray(records) && records.length > 1) {
-        // Önce eski kayıtların büyük fotoğraflarını temizleyip tekrar dene
         for (let i = records.length - 1; i >= 1; i--) {
           records[i].kapiFoto = '';
           if (Array.isArray(records[i].urunler)) {
@@ -1026,7 +974,6 @@
             return true;
           } catch (_) {}
         }
-        // Hâlâ sığmıyorsa en eski kayıtları kırp
         while (records.length > 1) {
           records.pop();
           try {
@@ -1058,7 +1005,6 @@
     safeSetStorage(LOGS_KEY, JSON.stringify(logs));
     renderLogs();
   }
-
 
   function normalizePlate(str) {
     return toTrUpper(str).replace(/\s+/g, '');
@@ -1110,7 +1056,6 @@
     }[s]));
   }
 
-
   function isAdmin() {
     return currentSession && toTrUpper(currentSession.rol) === 'ADMİN';
   }
@@ -1151,56 +1096,8 @@
             <button type="button" class="btn btn-danger btn-sm" data-reject="${req.id}">❌ Reddet</button>
           </div>
         `;
-        div.querySelector('[data-approve]').onclick = () => {
-          let staff = staffList.find(s => s.kullaniciAdi === req.kullaniciAdi);
-          if (!staff) {
-            staff = {
-              id: 'P-' + Date.now(),
-              adSoyad: req.adSoyad || req.kullaniciAdi,
-              kullaniciAdi: req.kullaniciAdi,
-              sifre: req.newPass,
-              telefon: req.telefon || '',
-              gorev: '',
-              rol: 'GÜVENLİK',
-              durum: 'AKTİF'
-            };
-            staffList.unshift(staff);
-          } else {
-            staff.sifre = req.newPass;
-          }
-          localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
-          upsertStaffToSupabase(staff);
-          req.status = 'APPROVED';
-          req.decidedAt = new Date().toLocaleString('tr-TR');
-          req.decidedBy = currentSession.adSoyad;
-          savePwdRequests();
-          if (supabaseClient) {
-            supabaseClient.from('sifre_talepleri').update({
-              status: 'APPROVED',
-              decided_by: currentSession.adSoyad,
-              decided_at: new Date().toISOString()
-            }).eq('id', req.id).then(() => {}).catch(() => {});
-          }
-          addLog('ŞİFRE ONAYLANDI', `${req.kullaniciAdi} YENİ ŞİFRESİ AKTİF EDİLDİ`);
-          showToast(`✅ ${req.kullaniciAdi} için yeni şifre aktif edildi.`);
-          openApprovalModal();
-        };
-        div.querySelector('[data-reject]').onclick = () => {
-          req.status = 'REJECTED';
-          req.decidedAt = new Date().toLocaleString('tr-TR');
-          req.decidedBy = currentSession.adSoyad;
-          savePwdRequests();
-          if (supabaseClient) {
-            supabaseClient.from('sifre_talepleri').update({
-              status: 'REJECTED',
-              decided_by: currentSession.adSoyad,
-              decided_at: new Date().toISOString()
-            }).eq('id', req.id).then(() => {}).catch(() => {});
-          }
-          addLog('ŞİFRE REDDEDİLDİ', `${req.kullaniciAdi} TALEBİ REDDEDİLDİ`);
-          showToast(`❌ ${req.kullaniciAdi} talebi reddedildi.`);
-          openApprovalModal();
-        };
+        div.querySelector('[data-approve]').onclick = () => handlePwdDecision(req, 'APPROVED');
+        div.querySelector('[data-reject]').onclick = () => handlePwdDecision(req, 'REJECTED');
         box.appendChild(div);
       });
     }
@@ -1234,9 +1131,7 @@
       if (hdrCnt) hdrCnt.textContent = pending.length;
       hdrBtn.style.background = pending.length > 0 ? '#f59e0b' : '#e2e8f0';
     }
-    if (card) {
-      card.style.display = admin ? '' : 'none';
-    }
+    if (card) card.style.display = admin ? '' : 'none';
     if (inlineCnt) inlineCnt.textContent = `${pending.length} TALEP`;
     if (inlineList) {
       if (!pending.length) {
@@ -1311,7 +1206,6 @@
     document.getElementById('adminApprovalModal').classList.remove('open');
   };
 
-
   const PERSONEL_TABLE = 'personel';
 
   function extractStaffPayload(row) {
@@ -1333,16 +1227,7 @@
     const rol = toTrUpper(p.role || p.rol || row.rol || 'GÜVENLİK');
     const rawDurum = toTrUpper(p.status || p.durum || row.durum || 'AKTİF');
     const durum = rawDurum === 'ACTIVE' ? 'AKTİF' : rawDurum;
-    return {
-      id: String(row.id || p.id || kullaniciAdi),
-      adSoyad,
-      kullaniciAdi,
-      sifre,
-      telefon,
-      gorev,
-      rol,
-      durum
-    };
+    return { id: String(row.id || p.id || kullaniciAdi), adSoyad, kullaniciAdi, sifre, telefon, gorev, rol, durum };
   }
 
   function mapLocalStaffToDb(p, existingRow) {
@@ -1358,17 +1243,9 @@
       role: toTrUpper(p.rol || 'GÜVENLİK'),
       status: toTrUpper(p.durum || 'AKTİF') === 'AKTİF' ? 'ACTIVE' : toTrUpper(p.durum || 'AKTİF')
     };
-    const dbRow = {
-      id: String((existingRow && existingRow.id) || p.id),
-      updated_at: new Date().toISOString()
-    };
-    if (existingRow && Object.prototype.hasOwnProperty.call(existingRow, 'payload')) {
-      dbRow.payload = payload;
-    } else if (existingRow && Object.prototype.hasOwnProperty.call(existingRow, 'veri')) {
-      dbRow.veri = payload;
-    } else {
-      dbRow.payload = payload;
-    }
+    const dbRow = { id: String((existingRow && existingRow.id) || p.id), updated_at: new Date().toISOString() };
+    if (existingRow && Object.prototype.hasOwnProperty.call(existingRow, 'veri')) dbRow.veri = payload;
+    else dbRow.payload = payload;
     return dbRow;
   }
 
@@ -1404,9 +1281,7 @@
     try {
       const existing = await findExistingStaffRow(staffObj);
       const targetId = (existing && existing.id) || staffObj.id;
-      if (targetId) {
-        await supabaseClient.from(PERSONEL_TABLE).delete().eq('id', targetId);
-      }
+      if (targetId) await supabaseClient.from(PERSONEL_TABLE).delete().eq('id', targetId);
     } catch (_) {}
   }
 
@@ -1428,25 +1303,17 @@
         remoteRecords.forEach(r => {
           const id = String(r.id);
           const local = byId.get(id);
-          if (!local) {
-            byId.set(id, r);
-          } else {
+          if (!local) byId.set(id, r);
+          else {
             const hasLocalFoto = Boolean(local.kapiFoto) || (Array.isArray(local.urunler) && local.urunler.some(u => u && u.irsaliyeFoto));
             const hasRemoteFoto = Boolean(r.kapiFoto) || (Array.isArray(r.urunler) && r.urunler.some(u => u && u.irsaliyeFoto));
-            const localUpdated = Date.parse(local.updated_at || local.tarih || 0) || 0;
-            const remoteUpdated = Date.parse(row.updated_at || r.updated_at || r.tarih || 0) || 0;
             const merged = hasRemoteFoto || !hasLocalFoto ? { ...local, ...r } : { ...r, kapiFoto: local.kapiFoto, urunler: local.urunler };
-            if (local.durum && localUpdated > remoteUpdated) {
-              merged.durum = local.durum;
-            }
             byId.set(id, merged);
           }
         });
         records = Array.from(byId.values()).sort((a, b) => String(b.tarih || '').localeCompare(String(a.tarih || '')));
         safeSetStorage(STORAGE_KEY, JSON.stringify(records));
-        renderStats();
-        renderRecords();
-        renderIsEmirleri();
+        renderStats(); renderRecords(); renderIsEmirleri();
       }
     } catch (_) {}
   }
@@ -1455,15 +1322,9 @@
     if (!supabaseClient) return;
     try {
       const { data, error } = await supabaseClient.from(PERSONEL_TABLE).select('*');
-      if (error || !Array.isArray(data)) return;
-
-      if (data.length === 0) {
-        return;
-      }
-
+      if (error || !Array.isArray(data) || !data.length) return;
       const remoteList = data.map(mapDbStaffToLocal).filter(x => x.kullaniciAdi || x.adSoyad);
       if (remoteList.length) {
-        // Supabase is the single source of truth so stale localStorage passwords cannot overwrite DB
         staffList = remoteList;
         localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
         renderPersonel();
@@ -1471,7 +1332,6 @@
     } catch (_) {}
   }
 
-  // AUTH / LOGIN / ŞİFREMİ UNUTTUM
   function updateAuthUI() {
     const authScreen = document.getElementById('authScreen');
     if (currentSession) {
@@ -1500,9 +1360,7 @@
     e.preventDefault();
     const u = toTrUpper(document.getElementById('loginUser').value.trim());
     const p = document.getElementById('loginPass').value;
-    if (supabaseClient) {
-      await syncStaffFromSupabase();
-    }
+    if (supabaseClient) await syncStaffFromSupabase();
     const found = staffList.find(x => x.kullaniciAdi === u && x.sifre === p && x.durum !== 'PASİF');
     if (!found) return showToast('❌ Kullanıcı kodu veya şifre hatalı!');
     currentSession = { id: found.id, adSoyad: found.adSoyad, kullaniciAdi: found.kullaniciAdi, rol: found.rol };
@@ -1523,13 +1381,8 @@
       try {
         const { data } = await supabaseClient.from(PERSONEL_TABLE).select('*');
         if (Array.isArray(data)) {
-          const matched = data.map(mapDbStaffToLocal).find(x => x.kullaniciAdi === u || x.telefon === u);
-          if (matched) data.splice(0, data.length, matched);
-          else data.splice(0, data.length);
-        }
-        if (Array.isArray(data) && data.length) {
-          found = data[0];
-          if (!staffList.some(x => x.kullaniciAdi === found.kullaniciAdi)) {
+          found = data.map(mapDbStaffToLocal).find(x => x.kullaniciAdi === u || x.telefon === u) || null;
+          if (found && !staffList.some(x => x.kullaniciAdi === found.kullaniciAdi)) {
             staffList.unshift(found);
             localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
           }
@@ -1566,7 +1419,7 @@
     addLog('ŞİFRE TALEBİ', `${found.adSoyad} ŞİFRE SIFIRLAMA ONAYI BEKLİYOR`);
     document.getElementById('forgotForm').reset();
     document.getElementById('btnBackLogin').click();
-    showToast('🔔 Talebiniz ADMİN onayına gönderildi. Onay sonrası yeni şifreniz aktif olur.');
+    showToast('🔔 Talebiniz ADMİN onayına gönderildi.');
   });
 
   document.getElementById('btnLogout').onclick = () => {
@@ -1576,7 +1429,6 @@
     updateAuthUI();
   };
 
-  // LIGHTBOX
   function openLightbox(src, caption = '') {
     if (!src) return;
     document.getElementById('lightbox-img').src = src;
@@ -1591,7 +1443,6 @@
   document.getElementById('lightbox').onclick = (e) => { if (e.target.id === 'lightbox') closeLightbox(); };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
 
-  // IMAGE INPUTS
   function handleImageInput(inputEl, previewEl, caption, onLoad) {
     inputEl.addEventListener('change', (e) => {
       const file = e.target.files[0];
@@ -1614,7 +1465,11 @@
   handleImageInput(document.getElementById('kapiFoto'), document.getElementById('kapiFotoPreview'), 'Kapı / Araç Fotoğrafı', v => currentKapiPhoto = v);
   handleImageInput(document.getElementById('irsaliyeFoto'), document.getElementById('irsaliyePreview'), 'İrsaliye Fotoğrafı', v => currentIrsaliyePhoto = v);
 
-  // TABS
+  document.getElementById('btnKapiFile')?.addEventListener('click', () => triggerPhotoPicker(document.getElementById('kapiFoto'), false));
+  document.getElementById('btnKapiCam')?.addEventListener('click', () => triggerPhotoPicker(document.getElementById('kapiFoto'), true));
+  document.getElementById('btnIrsaliyeFile')?.addEventListener('click', () => triggerPhotoPicker(document.getElementById('irsaliyeFoto'), false));
+  document.getElementById('btnIrsaliyeCam')?.addEventListener('click', () => triggerPhotoPicker(document.getElementById('irsaliyeFoto'), true));
+
   document.querySelectorAll('nav.tabs button').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
@@ -1624,7 +1479,6 @@
     });
   });
 
-  // RADIO PILLS
   function syncDirectionPills() {
     const val = document.querySelector('input[name="hareketYonu"]:checked')?.value;
     document.getElementById('pillGelen').classList.toggle('selected-gelen', val === 'GELEN');
@@ -1639,7 +1493,6 @@
   }
   document.querySelectorAll('input[name="tankDurum"]').forEach(r => r.addEventListener('change', syncTankPills));
 
-  // NEVİ DYNAMIC
   const neviSelect = document.getElementById('nevi');
   function updateNeviSections() {
     document.querySelectorAll('.nevi-section').forEach(el => el.classList.remove('visible'));
@@ -1656,7 +1509,6 @@
     document.getElementById('tarih').value = now.toISOString().slice(0, 16);
   }
 
-  // ÇOKLU ÜRÜN EKLEME
   function renderDraftProducts() {
     document.getElementById('addedCountBadge').textContent = `${draftProducts.length} ÜRÜN EKLENDİ`;
     const list = document.getElementById('addedProductsList');
@@ -1721,7 +1573,6 @@
     }
 
     draftProducts.push(item);
-    // ürün alanlarını temizle
     ['konteynerNo','muhurNo','mermerNo','mermerAciklama','tankNo','digerAciklama','kantarAgirlik','irsaliyeFoto'].forEach(id => {
       document.getElementById(id).value = '';
     });
@@ -1732,13 +1583,12 @@
     neviSelect.value = '';
     updateNeviSections();
     renderDraftProducts();
-    showToast('✅ Ürün listeye eklendi. Başka ürün ekleyebilir veya kaydı tamamlayabilirsiniz.');
+    showToast('✅ Ürün listeye eklendi.');
   });
 
-  // FORM KAYDET
   document.getElementById('kapiForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!draftProducts.length) return showToast('Lütfen araca en az 1 ürün ekleyiniz ("Bu Ürünü Listeye Ekle").');
+    if (!draftProducts.length) return showToast('Lütfen araca en az 1 ürün ekleyiniz.');
     if (!currentKapiPhoto) return showToast('Kapı / araç fotoğrafı zorunludur!');
 
     const yon = document.querySelector('input[name="hareketYonu"]:checked')?.value || 'GELEN';
@@ -1784,7 +1634,6 @@
   }
   document.getElementById('btnResetForm').onclick = resetForm;
 
-  // PERSONEL
   document.getElementById('personelForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const kullaniciAdi = toTrUpper(document.getElementById('perKullaniciAdi').value.trim());
@@ -1846,7 +1695,6 @@
           showToast('Şifre güncellendi.');
         }
       };
-      tr.querySelector('[data-edit]').onclick = () => openEditRecordModal(r.id);
       tr.querySelector('[data-del]').onclick = () => {
         if (!confirm(`${p.adSoyad} silinsin mi?`)) return;
         staffList = staffList.filter(x => x.id !== p.id);
@@ -1859,7 +1707,6 @@
     });
   }
 
-  // RENDER RECORDS
   function renderRecords() {
     const q = toTrUpper(document.getElementById('filterSearch').value);
     const fYon = document.getElementById('filterYon').value;
@@ -1918,6 +1765,7 @@
       });
       tr.querySelector('.foto-cell').appendChild(wrap);
 
+      tr.querySelector('[data-edit]').onclick = () => openEditRecordModal(r.id);
       tr.querySelector('[data-del]').onclick = () => {
         if (!confirm('Bu araç kaydını silmek istediğinize emin misiniz?')) return;
         records = records.filter(x => x.id !== r.id);
@@ -1975,7 +1823,6 @@
         addLog('DURUM GÜNCELLENDİ', `${r.aracPlaka} -> ${r.durum}`);
       };
       tr.querySelector('[data-edit-is]').onclick = () => openEditRecordModal(r.id);
-      };
       tbody.appendChild(tr);
     });
   }
@@ -1989,7 +1836,6 @@
       tbody.appendChild(tr);
     });
   }
-
 
   let editDraftProducts = [];
   let editKapiPhotoData = '';
@@ -2131,7 +1977,6 @@
   document.getElementById('filterYon').addEventListener('change', renderRecords);
   document.getElementById('filterNevi').addEventListener('change', renderRecords);
 
-  // CSV
   document.getElementById('btnExportCsv').onclick = () => {
     const headers = ['TARİH','YÖN','FİRMA','ARAÇ PLAKA','DORSE PLAKA','NEVİ','DETAY/NO','KANTAR','DURUM'];
     const rows = [];
@@ -2145,7 +1990,6 @@
     a.click();
   };
 
-  // Supabase
   function initSupabase() {
     const localSaved = JSON.parse(localStorage.getItem(SB_CFG_KEY) || 'null');
     const embedded = (EMBEDDED_SUPABASE_CONFIG && EMBEDDED_SUPABASE_CONFIG.url && EMBEDDED_SUPABASE_CONFIG.anonKey)
