@@ -957,11 +957,24 @@
           </div>
         `;
         div.querySelector('[data-approve]').onclick = () => {
-          const staff = staffList.find(s => s.kullaniciAdi === req.kullaniciAdi);
-          if (staff) {
+          let staff = staffList.find(s => s.kullaniciAdi === req.kullaniciAdi);
+          if (!staff) {
+            staff = {
+              id: 'P-' + Date.now(),
+              adSoyad: req.adSoyad || req.kullaniciAdi,
+              kullaniciAdi: req.kullaniciAdi,
+              sifre: req.newPass,
+              telefon: req.telefon || '',
+              gorev: '',
+              rol: 'GÜVENLİK',
+              durum: 'AKTİF'
+            };
+            staffList.unshift(staff);
+          } else {
             staff.sifre = req.newPass;
-            localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
           }
+          localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
+          upsertStaffToSupabase(staff);
           req.status = 'APPROVED';
           req.decidedAt = new Date().toLocaleString('tr-TR');
           req.decidedBy = currentSession.adSoyad;
@@ -1012,6 +1025,83 @@
     document.getElementById('adminApprovalModal').classList.remove('open');
   };
 
+
+  const PERSONEL_TABLE = 'personel';
+
+  function mapDbStaffToLocal(row) {
+    return {
+      id: row.id,
+      adSoyad: toTrUpper(row.ad_soyad || ''),
+      kullaniciAdi: toTrUpper(row.kullanici_adi || ''),
+      sifre: row.sifre || '',
+      telefon: toTrUpper(row.telefon || ''),
+      gorev: toTrUpper(row.gorev || ''),
+      rol: toTrUpper(row.rol || 'GÜVENLİK'),
+      durum: toTrUpper(row.durum || 'AKTİF')
+    };
+  }
+
+  function mapLocalStaffToDb(p) {
+    return {
+      id: p.id,
+      ad_soyad: toTrUpper(p.adSoyad || ''),
+      kullanici_adi: toTrUpper(p.kullaniciAdi || ''),
+      sifre: p.sifre || '',
+      telefon: toTrUpper(p.telefon || ''),
+      gorev: toTrUpper(p.gorev || ''),
+      rol: toTrUpper(p.rol || 'GÜVENLİK'),
+      durum: toTrUpper(p.durum || 'AKTİF'),
+      updated_at: new Date().toISOString()
+    };
+  }
+
+  async function upsertStaffToSupabase(staffObj) {
+    if (!supabaseClient || !staffObj) return;
+    try {
+      await supabaseClient.from(PERSONEL_TABLE).upsert([mapLocalStaffToDb(staffObj)], { onConflict: 'kullanici_adi' });
+    } catch (_) {}
+  }
+
+  async function deleteStaffFromSupabase(staffObj) {
+    if (!supabaseClient || !staffObj) return;
+    try {
+      if (staffObj.id) {
+        await supabaseClient.from(PERSONEL_TABLE).delete().eq('id', staffObj.id);
+      } else if (staffObj.kullaniciAdi) {
+        await supabaseClient.from(PERSONEL_TABLE).delete().eq('kullanici_adi', staffObj.kullaniciAdi);
+      }
+    } catch (_) {}
+  }
+
+  async function syncStaffFromSupabase() {
+    if (!supabaseClient) return;
+    try {
+      const { data, error } = await supabaseClient.from(PERSONEL_TABLE).select('*');
+      if (error || !Array.isArray(data)) return;
+
+      if (data.length === 0 && staffList.length > 0) {
+        for (const p of staffList) {
+          await upsertStaffToSupabase(p);
+        }
+        return;
+      }
+
+      const remoteList = data.map(mapDbStaffToLocal).filter(x => x.kullaniciAdi);
+      if (remoteList.length) {
+        const mergedMap = new Map();
+        staffList.forEach(p => {
+          if (p.kullaniciAdi) mergedMap.set(toTrUpper(p.kullaniciAdi), p);
+        });
+        remoteList.forEach(r => {
+          mergedMap.set(toTrUpper(r.kullaniciAdi), r);
+        });
+        staffList = Array.from(mergedMap.values());
+        localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
+        renderPersonel();
+      }
+    } catch (_) {}
+  }
+
   // AUTH / LOGIN / ŞİFREMİ UNUTTUM
   function updateAuthUI() {
     const authScreen = document.getElementById('authScreen');
@@ -1036,10 +1126,13 @@
     document.getElementById('loginBox').style.display = 'block';
   };
 
-  document.getElementById('loginForm').addEventListener('submit', (e) => {
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const u = toTrUpper(document.getElementById('loginUser').value.trim());
     const p = document.getElementById('loginPass').value;
+    if (supabaseClient) {
+      await syncStaffFromSupabase();
+    }
     const found = staffList.find(x => x.kullaniciAdi === u && x.sifre === p && x.durum !== 'PASİF');
     if (!found) return showToast('❌ Kullanıcı kodu veya şifre hatalı!');
     currentSession = { id: found.id, adSoyad: found.adSoyad, kullaniciAdi: found.kullaniciAdi, rol: found.rol };
@@ -1055,7 +1148,19 @@
     const u = toTrUpper(document.getElementById('fpUser').value.trim());
     const tel = toTrUpper(document.getElementById('fpPhone').value.trim());
     const newPass = document.getElementById('fpNewPass').value;
-    const found = staffList.find(x => x.kullaniciAdi === u);
+    let found = staffList.find(x => x.kullaniciAdi === u);
+    if (!found && supabaseClient) {
+      try {
+        const { data } = await supabaseClient.from(PERSONEL_TABLE).select('*').eq('kullanici_adi', u).limit(1);
+        if (Array.isArray(data) && data.length) {
+          found = mapDbStaffToLocal(data[0]);
+          if (!staffList.some(x => x.kullaniciAdi === found.kullaniciAdi)) {
+            staffList.unshift(found);
+            localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
+          }
+        }
+      } catch (_) {}
+    }
     if (!found) return showToast('❌ Bu kullanıcı kodu bulunamadı!');
     if (found.telefon && found.telefon !== tel) return showToast('❌ Kayıtlı telefon numarası eşleşmiyor!');
     const reqItem = {
@@ -1315,6 +1420,7 @@
     };
     staffList.unshift(p);
     localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
+    upsertStaffToSupabase(p);
     addLog('PERSONEL EKLENDİ', `${p.adSoyad} (${p.rol})`);
     document.getElementById('personelForm').reset();
     renderPersonel();
@@ -1345,6 +1451,7 @@
       tr.querySelector('.per-rol-sel').onchange = (e) => {
         p.rol = e.target.value;
         localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
+        upsertStaffToSupabase(p);
         addLog('ROL DEĞİŞTİ', `${p.adSoyad} -> ${p.rol}`);
         showToast('Rol güncellendi: ' + p.rol);
       };
@@ -1353,6 +1460,7 @@
         if (np && np.length >= 4) {
           p.sifre = np;
           localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
+          upsertStaffToSupabase(p);
           addLog('ŞİFRE DEĞİŞTİRİLDİ', p.adSoyad);
           showToast('Şifre güncellendi.');
         }
@@ -1361,6 +1469,7 @@
         if (!confirm(`${p.adSoyad} silinsin mi?`)) return;
         staffList = staffList.filter(x => x.id !== p.id);
         localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
+        deleteStaffFromSupabase(p);
         addLog('PERSONEL SİLİNDİ', p.adSoyad);
         renderPersonel();
       };
@@ -1538,15 +1647,30 @@
             checkPendingAdminPopup();
           }
         }).catch(() => {});
+        syncStaffFromSupabase();
         if (supabaseClient.channel) {
           supabaseClient.channel('pwd-requests-watch')
             .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'sifre_talepleri' }, (payload) => {
               const row = payload.new;
-              if (row && !pwdRequests.some(x => x.id === row.id)) {
-                pwdRequests.unshift(row);
-                savePwdRequests();
-                checkPendingAdminPopup();
+              if (row) {
+                const mapped = {
+                  id: row.id,
+                  kullaniciAdi: toTrUpper(row.kullanici_adi || ''),
+                  adSoyad: toTrUpper(row.ad_soyad || ''),
+                  telefon: row.telefon || '',
+                  newPass: row.new_pass,
+                  status: row.status || 'PENDING',
+                  createdAt: row.created_at ? new Date(row.created_at).toLocaleString('tr-TR') : ''
+                };
+                if (!pwdRequests.some(x => x.id === mapped.id)) {
+                  pwdRequests.unshift(mapped);
+                  savePwdRequests();
+                  checkPendingAdminPopup();
+                }
               }
+            })
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'personel' }, () => {
+              syncStaffFromSupabase();
             }).subscribe();
         }
       } catch (_) {}
