@@ -47,6 +47,24 @@
       font-weight: 700;
       font-size: 16px;
     }
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: #fff;
+      flex-shrink: 0;
+    }
+    .login-logo {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: #fff;
+      flex-shrink: 0;
+    }
     .badge {
       font-size: 11px;
       font-weight: 600;
@@ -219,9 +237,12 @@
 <body>
   <section id="loginGate" class="login-gate">
     <div class="login-box">
-      <div class="brand" style="margin-bottom:6px;">
-        <span>LOCA KURUMSAL</span>
-        <span class="badge">Depo Takip</span>
+      <div class="brand" style="margin-bottom:8px;">
+        <img src="loca.jpeg" alt="LOCA KURUMSAL Logo" class="login-logo" />
+        <div>
+          <div>LOCA KURUMSAL</div>
+          <span class="badge">Depo Takip</span>
+        </div>
       </div>
       <p style="margin:0 0 16px;font-size:13px;color:var(--muted);">
         Rol tabanlı giriş yapın (Demo: Yönetici <code>05330000001</code> / <code>1234</code>, Güvenlik <code>05330000002</code> / <code>1234</code>).
@@ -243,6 +264,7 @@
   <div id="appShell" class="hidden">
     <header>
       <div class="brand">
+        <img src="loca.jpeg" alt="LOCA KURUMSAL Logo" class="brand-logo" />
         <span>LOCA KURUMSAL</span>
         <span id="roleBadge" class="badge">-</span>
         <span id="syncStatus" class="sync-dot"><i></i><span>Yerel</span></span>
