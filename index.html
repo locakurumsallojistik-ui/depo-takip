@@ -24,6 +24,71 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; }
 
+    /* Login Overlay */
+    #authScreen {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5000;
+      padding: 20px;
+    }
+    #authScreen.hidden { display: none; }
+    .auth-card {
+      background: #fff;
+      width: 100%;
+      max-width: 420px;
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+    .auth-title { font-size: 1.3rem; font-weight: 800; color: var(--primary); margin-bottom: 6px; text-align: center; }
+    .auth-sub { font-size: 0.85rem; color: var(--muted); text-align: center; margin-bottom: 20px; }
+    .auth-link {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    .auth-note {
+      margin-top: 14px;
+      padding: 10px;
+      background: #f8fafc;
+      border: 1px dashed var(--border);
+      border-radius: 7px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #fff;
+      border: 2px solid #e09f1f;
+      flex-shrink: 0;
+      cursor: zoom-in;
+    }
+    .auth-logo {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #fff;
+      border: 2.5px solid #e09f1f;
+      margin: 0 auto 12px;
+      display: block;
+      box-shadow: 0 6px 18px rgba(15,23,42,0.14);
+    }
+
     /* Header */
     header {
       background: var(--primary);
@@ -48,13 +113,14 @@
       font-weight: 600;
     }
     .header-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .role-select {
+    .user-chip {
       background: #1e293b;
       color: #fff;
       border: 1px solid #475569;
-      padding: 6px 10px;
-      border-radius: 6px;
-      font-size: 0.85rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
     }
     .status-dot {
       display: inline-flex;
@@ -116,6 +182,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     /* Forms */
@@ -138,27 +205,57 @@
       outline: none;
       transition: border 0.15s;
     }
+    input[type="text"], textarea { text-transform: uppercase; }
+    input.no-upper, textarea.no-upper { text-transform: none; }
     input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(37,99,235,0.12); }
 
-    .nevi-section {
+    /* Multi-product box */
+    .product-builder {
       grid-column: 1 / -1;
       background: #f8fafc;
+      border: 1.5px solid #93c5fd;
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .product-builder-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .nevi-section {
+      grid-column: 1 / -1;
+      background: #fff;
       border: 1px dashed #94a3b8;
       border-radius: 8px;
-      padding: 14px;
+      padding: 12px;
       display: none;
+      margin-top: 8px;
     }
     .nevi-section.visible { display: block; }
-    .nevi-section-title {
-      font-size: 0.82rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--accent);
-      margin-bottom: 10px;
+    .added-products-list {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .added-item {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.86rem;
     }
 
-    /* Radio pills for Tank Dolu/Boş */
+    /* Radio pills */
     .radio-pills { display: flex; gap: 10px; }
     .radio-pill {
       flex: 1;
@@ -178,53 +275,32 @@
     .radio-pill input { display: none; }
     .radio-pill.selected-dolu { border-color: var(--danger); background: #fef2f2; color: var(--danger); }
     .radio-pill.selected-bos { border-color: var(--success); background: #f0fdf4; color: var(--success); }
+    .radio-pill.selected-gelen { border-color: var(--accent); background: #eff6ff; color: var(--accent); }
+    .radio-pill.selected-giden { border-color: var(--warning); background: #fffbeb; color: var(--warning); }
 
     /* Photo upload & thumbnails */
-    .thumb-wrap {
-      margin-top: 6px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
+    .thumb-wrap { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .thumb-img {
-      width: 68px;
-      height: 68px;
-      object-fit: cover;
-      border-radius: 6px;
-      border: 1.5px solid var(--border);
-      cursor: zoom-in;
-      transition: transform 0.15s, box-shadow 0.15s;
+      width: 68px; height: 68px; object-fit: cover; border-radius: 6px;
+      border: 1.5px solid var(--border); cursor: zoom-in; transition: transform 0.15s;
     }
-    .thumb-img:hover { transform: scale(1.06); box-shadow: 0 3px 10px rgba(0,0,0,0.2); border-color: var(--accent); }
+    .thumb-img:hover { transform: scale(1.06); border-color: var(--accent); }
     .thumb-sm {
-      width: 44px;
-      height: 44px;
-      object-fit: cover;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-      cursor: zoom-in;
-      transition: transform 0.15s;
+      width: 42px; height: 42px; object-fit: cover; border-radius: 5px;
+      border: 1px solid var(--border); cursor: zoom-in; transition: transform 0.15s;
     }
     .thumb-sm:hover { transform: scale(1.1); border-color: var(--accent); }
     .thumb-hint { font-size: 0.72rem; color: var(--muted); }
 
     /* Buttons */
     .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 9px 16px;
-      border: none;
-      border-radius: 7px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 16px; border: none; border-radius: 7px; font-size: 0.9rem;
+      font-weight: 600; cursor: pointer; transition: all 0.15s;
     }
     .btn-primary { background: var(--accent); color: #fff; }
     .btn-primary:hover { background: var(--accent-hover); }
+    .btn-success { background: var(--success); color: #fff; }
     .btn-secondary { background: #e2e8f0; color: var(--primary); }
     .btn-secondary:hover { background: #cbd5e1; }
     .btn-danger { background: var(--danger); color: #fff; }
@@ -233,308 +309,328 @@
     /* Tables */
     .table-responsive { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
-    th, td {
-      padding: 10px 12px;
-      text-align: left;
-      border-bottom: 1px solid #e2e8f0;
-      vertical-align: middle;
-    }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
     th { background: #f8fafc; font-weight: 700; color: var(--primary); white-space: nowrap; }
     tr:hover td { background: #f8fafc; }
 
-    .badge-type {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.74rem;
-      font-weight: 700;
-    }
+    .badge-type { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .badge-gelen { background: #dbeafe; color: #1e40af; }
+    .badge-giden { background: #fef3c7; color: #92400e; }
     .badge-konteyner { background: #dbeafe; color: #1e40af; }
     .badge-mermer { background: #fef3c7; color: #92400e; }
     .badge-tank-dolu { background: #fee2e2; color: #991b1b; }
     .badge-tank-bos { background: #dcfce7; color: #166534; }
     .badge-diger { background: #f1f5f9; color: #334155; }
+    .badge-role-admin { background: #ede9fe; color: #5b21b6; }
+    .badge-role-operator { background: #dbeafe; color: #1e40af; }
+    .badge-role-guvenlik { background: #fef3c7; color: #92400e; }
 
-    /* Stats row */
     .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 12px;
-      margin-bottom: 20px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px; margin-bottom: 20px;
     }
-    .stat-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 16px;
-    }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
     .stat-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
     .stat-value { font-size: 1.5rem; font-weight: 800; color: var(--primary); margin-top: 4px; }
 
-    /* Filter Bar */
     .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; align-items: center; }
-    .filter-bar input, .filter-bar select { min-width: 170px; }
+    .filter-bar input, .filter-bar select { min-width: 160px; }
 
-    /* Lightbox Modal */
+    /* Lightbox */
     #lightbox {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.92);
-      z-index: 9999;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      padding: 20px;
+      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.92);
+      z-index: 9999; align-items: center; justify-content: center; flex-direction: column; padding: 20px;
     }
     #lightbox.open { display: flex; }
-    #lightbox img {
-      max-width: 92vw;
-      max-height: 82vh;
-      object-fit: contain;
-      border-radius: 8px;
-      box-shadow: 0 10px 40px rgba(0,0,0,0.6);
-      background: #000;
-    }
-    #lightbox-caption {
-      color: #e2e8f0;
-      margin-top: 12px;
-      font-size: 0.92rem;
-      font-weight: 500;
-      text-align: center;
-    }
+    #lightbox img { max-width: 92vw; max-height: 82vh; object-fit: contain; border-radius: 8px; background: #000; }
+    #lightbox-caption { color: #e2e8f0; margin-top: 12px; font-size: 0.92rem; text-align: center; }
     #lightbox-close {
-      position: fixed;
-      top: 18px;
-      right: 22px;
-      background: rgba(255,255,255,0.16);
-      color: #fff;
-      border: 1px solid rgba(255,255,255,0.3);
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      font-size: 1.5rem;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.15s;
+      position: fixed; top: 18px; right: 22px; background: rgba(255,255,255,0.16); color: #fff;
+      border: 1px solid rgba(255,255,255,0.3); width: 42px; height: 42px; border-radius: 50%;
+      font-size: 1.5rem; cursor: pointer;
     }
     #lightbox-close:hover { background: var(--danger); }
 
     /* Toast */
     #toast {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      background: var(--primary);
-      color: #fff;
-      padding: 12px 18px;
-      border-radius: 8px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.25);
-      display: none;
-      z-index: 9000;
+      position: fixed; bottom: 20px; right: 20px; background: var(--primary); color: #fff;
+      padding: 12px 18px; border-radius: 8px; font-size: 0.88rem; font-weight: 600;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25); display: none; z-index: 9500;
     }
-    #toast.show { display: block; animation: fadeIn 0.2s ease; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    #toast.show { display: block; }
   </style>
 </head>
 <body>
 
+<!-- GİRİŞ VE ŞİFREMİ UNUTTUM EKRANI -->
+<div id="authScreen">
+  <div class="auth-card">
+    <div id="loginBox">
+      <img class="auth-logo app-logo-img" alt="LOCA KURUMSAL Logo" />
+      <div class="auth-title">LOCA KURUMSAL</div>
+      <div class="auth-sub">Devam etmek için kullanıcı kodunuz ve şifrenizle giriş yapın</div>
+      <form id="loginForm" autocomplete="off">
+        <div class="form-group" style="margin-bottom:12px;">
+          <label for="loginUser">Kullanıcı Kodu</label>
+          <input type="text" id="loginUser" placeholder="ÖRN: ADMIN" required />
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label for="loginPass">Şifre</label>
+          <input type="password" id="loginPass" class="no-upper" placeholder="Şifreniz" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Giriş Yap</button>
+      </form>
+      <div style="text-align:center; margin-top:12px;">
+        <button type="button" class="auth-link" id="btnShowForgot">Şifremi Unuttum</button>
+      </div>
+      <div class="auth-note">
+        Varsayılan Yönetici Girişi: Kullanıcı Kodu <strong>ADMIN</strong> • Şifre <strong>1234</strong>
+      </div>
+    </div>
+
+    <div id="forgotBox" style="display:none;">
+      <div class="auth-title">🔑 Şifre Sıfırlama</div>
+      <div class="auth-sub">Kullanıcı kodunuzu ve kayıtlı telefon numaranızı doğrulayın</div>
+      <form id="forgotForm" autocomplete="off">
+        <div class="form-group" style="margin-bottom:10px;">
+          <label for="fpUser">Kullanıcı Kodu</label>
+          <input type="text" id="fpUser" placeholder="ÖRN: ADMIN" required />
+        </div>
+        <div class="form-group" style="margin-bottom:10px;">
+          <label for="fpPhone">Kayıtlı Telefon</label>
+          <input type="text" id="fpPhone" placeholder="Boşsa boş bırakabilirsiniz" />
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label for="fpNewPass">Yeni Şifre</label>
+          <input type="password" id="fpNewPass" class="no-upper" placeholder="Yeni şifre (en az 4 karakter)" minlength="4" required />
+        </div>
+        <button type="submit" class="btn btn-success" style="width:100%;">Şifreyi Güncelle</button>
+      </form>
+      <div style="text-align:center; margin-top:12px;">
+        <button type="button" class="auth-link" id="btnBackLogin">Giriş Ekranına Dön</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <header>
   <div class="brand">
-    <span>📦 Depo &amp; Lojistik Yönetimi</span>
-    <span class="badge">v2.0</span>
+    <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
+    <span>LOCA KURUMSAL</span>
+    <span class="badge">v3.1</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
       <span class="dot" id="syncDot"></span>
       <span id="syncText">Yerel Mod (localStorage)</span>
     </div>
-    <select id="roleSelect" class="role-select" title="Aktif Kullanıcı Rolü">
-      <option value="güvenlik">Rol: Güvenlik</option>
-      <option value="operator">Rol: Operatör</option>
-      <option value="admin" selected>Rol: Admin</option>
-    </select>
+    <div class="user-chip" id="activeUserBadge">Kullanıcı: -</div>
+    <button type="button" class="btn btn-danger btn-sm" id="btnLogout">Çıkış</button>
   </div>
 </header>
 
 <nav class="tabs">
-  <button class="active" data-tab="kapi">🚪 Güvenlik Kapı Girişi</button>
-  <button data-tab="kayitlar">📋 Kapı Kayıtları</button>
+  <button class="active" data-tab="kapi">🚪 Kapı Hareketleri (Gelen/Giden)</button>
+  <button data-tab="kayitlar">📋 Hareket Kayıtları</button>
   <button data-tab="isemirleri">🗂️ İş Emirleri</button>
-  <button data-tab="raporlar">💰 Finans &amp; Loglar</button>
+  <button data-tab="personel">👥 Personel &amp; Şifre/Rol</button>
+  <button data-tab="raporlar">💰 Loglar</button>
   <button data-tab="ayarlar">⚙️ Supabase Ayarları</button>
 </nav>
 
 <main>
-  <!-- TAB 1: GÜVENLİK KAPI GİRİŞİ -->
+  <!-- TAB 1: KAPI HAREKETLERİ (ÇOKLU ÜRÜN) -->
   <section id="tab-kapi" class="tab-panel active">
     <div class="card">
       <div class="card-title">
-        <span>Yeni Araç / Yük Giriş Kaydı</span>
-        <span style="font-size:0.78rem;color:var(--muted);font-weight:500;">Fotoğraf küçük resimlerine tıklayarak büyütebilirsiniz</span>
+        <span>Yeni Araç / Çoklu Ürün Kaydı</span>
+        <span style="font-size:0.78rem;color:var(--muted);font-weight:500;">Gelen veya giden tek bir araca birden fazla ürün ekleyebilirsiniz</span>
       </div>
       <form id="kapiForm" autocomplete="off">
         <div class="form-grid">
           <div class="form-group">
-            <label for="tarih">Giriş Tarih / Saat <span class="req">*</span></label>
+            <label>Hareket Yönü <span class="req">*</span></label>
+            <div class="radio-pills">
+              <label class="radio-pill selected-gelen" id="pillGelen">
+                <input type="radio" name="hareketYonu" value="GELEN" checked /> ⬇️ GELEN
+              </label>
+              <label class="radio-pill" id="pillGiden">
+                <input type="radio" name="hareketYonu" value="GİDEN" /> ⬆️ GİDEN
+              </label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="tarih">Tarih / Saat <span class="req">*</span></label>
             <input type="datetime-local" id="tarih" required />
           </div>
           <div class="form-group">
             <label for="firma">Firma Adı <span class="req">*</span></label>
-            <input type="text" id="firma" placeholder="Örn: Ege Mermer A.Ş." required />
+            <input type="text" id="firma" placeholder="ÖRN: EGE MERMER A.Ş." required />
           </div>
           <div class="form-group">
             <label for="aracPlaka">Araç Plakası <span class="req">*</span></label>
-            <input type="text" id="aracPlaka" placeholder="Örn: 16 ABC 123" style="text-transform:uppercase" required />
+            <input type="text" id="aracPlaka" placeholder="ÖRN: 16 ABC 123" required />
           </div>
           <div class="form-group">
             <label for="dorsePlaka">Dorse Plakası</label>
-            <input type="text" id="dorsePlaka" placeholder="Örn: 16 XYZ 45" style="text-transform:uppercase" />
+            <input type="text" id="dorsePlaka" placeholder="ÖRN: 16 XYZ 45" />
           </div>
           <div class="form-group">
             <label for="surucu">Sürücü Adı Soyadı</label>
-            <input type="text" id="surucu" placeholder="Örn: Mehmet Demir" />
-          </div>
-          <div class="form-group">
-            <label for="nevi">Nevi (Yük Türü) <span class="req">*</span></label>
-            <select id="nevi" required>
-              <option value="">-- Nevi Seçiniz --</option>
-              <option value="Konteyner">Konteyner</option>
-              <option value="Mermer">Mermer</option>
-              <option value="Tank">Tank</option>
-              <option value="Diğer">Diğer</option>
-            </select>
+            <input type="text" id="surucu" placeholder="ÖRN: MEHMET DEMİR" />
           </div>
 
-          <!-- DİNAMİK ALAN: KONTEYNER -->
-          <div id="sec-Konteyner" class="nevi-section">
-            <div class="nevi-section-title">Konteyner Bilgileri</div>
+          <!-- ÇOKLU ÜRÜN EKLEME ALANI -->
+          <div class="product-builder">
+            <div class="product-builder-title">
+              <span>➕ ARACA ÜRÜN EKLE (ÇOKLU KAYIT)</span>
+              <span id="addedCountBadge" style="font-size:0.78rem;color:var(--primary);">0 ÜRÜN EKLENDİ</span>
+            </div>
             <div class="form-grid">
               <div class="form-group">
-                <label for="konteynerTipi">Konteyner Tipi <span class="req">*</span></label>
-                <select id="konteynerTipi">
-                  <option value="40HC">40HC</option>
-                  <option value="40DC">40DC</option>
-                  <option value="20DC">20DC</option>
-                  <option value="45HC">45HC</option>
+                <label for="nevi">Nevi (Yük Türü)</label>
+                <select id="nevi">
+                  <option value="">-- NEVİ SEÇİNİZ --</option>
+                  <option value="Konteyner">KONTEYNER</option>
+                  <option value="Mermer">MERMER</option>
+                  <option value="Tank">TANK</option>
+                  <option value="Diğer">DİĞER</option>
                 </select>
               </div>
-              <div class="form-group">
-                <label for="konteynerNo">Konteyner No <span class="req">*</span></label>
-                <input type="text" id="konteynerNo" placeholder="Örn: MSCU1234567" style="text-transform:uppercase" />
-              </div>
-              <div class="form-group">
-                <label for="muhurNo">Mühür No</label>
-                <input type="text" id="muhurNo" placeholder="Örn: MH-984512" style="text-transform:uppercase" />
-              </div>
             </div>
-          </div>
 
-          <!-- DİNAMİK ALAN: MERMER -->
-          <div id="sec-Mermer" class="nevi-section">
-            <div class="nevi-section-title">Mermer Bilgileri</div>
-            <div class="form-grid">
-              <div class="form-group">
-                <label for="mermerNo">Mermer No <span class="req">*</span></label>
-                <input type="text" id="mermerNo" placeholder="Örn: MRM-2026-041" style="text-transform:uppercase" />
-              </div>
-              <div class="form-group">
-                <label for="mermerAciklama">Blok / Kasa Detayı</label>
-                <input type="text" id="mermerAciklama" placeholder="Örn: 2 Blok Bej Mermer" />
-              </div>
-            </div>
-          </div>
-
-          <!-- DİNAMİK ALAN: TANK -->
-          <div id="sec-Tank" class="nevi-section">
-            <div class="nevi-section-title">Tank Bilgileri</div>
-            <div class="form-grid">
-              <div class="form-group">
-                <label>Tank Durumu <span class="req">*</span></label>
-                <div class="radio-pills">
-                  <label class="radio-pill" id="pillDolu">
-                    <input type="radio" name="tankDurum" value="DOLU" /> DOLU
-                  </label>
-                  <label class="radio-pill" id="pillBos">
-                    <input type="radio" name="tankDurum" value="BOŞ" /> BOŞ
-                  </label>
+            <!-- KONTEYNER -->
+            <div id="sec-Konteyner" class="nevi-section">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="konteynerTipi">Konteyner Tipi</label>
+                  <select id="konteynerTipi">
+                    <option value="40HC">40HC</option>
+                    <option value="40DC">40DC</option>
+                    <option value="20DC">20DC</option>
+                    <option value="45HC">45HC</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="konteynerNo">Konteyner No <span class="req">*</span></label>
+                  <input type="text" id="konteynerNo" placeholder="ÖRN: MSCU1234567" />
+                </div>
+                <div class="form-group">
+                  <label for="muhurNo">Mühür No</label>
+                  <input type="text" id="muhurNo" placeholder="ÖRN: MH-984512" />
                 </div>
               </div>
-              <div class="form-group">
-                <label for="tankNo">Tank No <span class="req">*</span></label>
-                <input type="text" id="tankNo" placeholder="Örn: TNKU 884120" style="text-transform:uppercase" />
-              </div>
             </div>
-          </div>
 
-          <!-- DİNAMİK ALAN: DİĞER -->
-          <div id="sec-Diğer" class="nevi-section">
-            <div class="nevi-section-title">Diğer Ürün Bilgileri</div>
-            <div class="form-grid">
-              <div class="form-group">
-                <label for="digerAciklama">Ürün Açıklaması <span class="req">*</span></label>
-                <input type="text" id="digerAciklama" placeholder="Örn: Paletli kimyasal / makine parçası" />
-              </div>
-              <div class="form-group">
-                <label for="kantarAgirlik">Kantar Ağırlığı (kg) <span class="req">*</span></label>
-                <input type="number" step="0.01" min="0" id="kantarAgirlik" placeholder="Örn: 24500" />
-              </div>
-              <div class="form-group">
-                <label for="irsaliyeFoto">İrsaliye Fotoğrafı <span class="req">*</span></label>
-                <input type="file" id="irsaliyeFoto" accept="image/*" capture="environment" />
-                <div id="irsaliyePreview" class="thumb-wrap"></div>
+            <!-- MERMER -->
+            <div id="sec-Mermer" class="nevi-section">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="mermerNo">Mermer No <span class="req">*</span></label>
+                  <input type="text" id="mermerNo" placeholder="ÖRN: MRM-2026-041" />
+                </div>
+                <div class="form-group">
+                  <label for="mermerAciklama">Blok / Kasa Detayı</label>
+                  <input type="text" id="mermerAciklama" placeholder="ÖRN: 2 BLOK BEJ MERMER" />
+                </div>
               </div>
             </div>
+
+            <!-- TANK -->
+            <div id="sec-Tank" class="nevi-section">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>Tank Durumu <span class="req">*</span></label>
+                  <div class="radio-pills">
+                    <label class="radio-pill" id="pillDolu">
+                      <input type="radio" name="tankDurum" value="DOLU" /> DOLU
+                    </label>
+                    <label class="radio-pill" id="pillBos">
+                      <input type="radio" name="tankDurum" value="BOŞ" /> BOŞ
+                    </label>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="tankNo">Tank No <span class="req">*</span></label>
+                  <input type="text" id="tankNo" placeholder="ÖRN: TNKU 884120" />
+                </div>
+              </div>
+            </div>
+
+            <!-- DİĞER -->
+            <div id="sec-Diğer" class="nevi-section">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="digerAciklama">Ürün Açıklaması <span class="req">*</span></label>
+                  <input type="text" id="digerAciklama" placeholder="ÖRN: PALETLİ KİMYASAL" />
+                </div>
+                <div class="form-group">
+                  <label for="kantarAgirlik">Kantar Ağırlığı (kg) <span class="req">*</span></label>
+                  <input type="number" step="0.01" min="0" id="kantarAgirlik" placeholder="ÖRN: 24500" />
+                </div>
+                <div class="form-group">
+                  <label for="irsaliyeFoto">İrsaliye Fotoğrafı <span class="req">*</span></label>
+                  <input type="file" id="irsaliyeFoto" accept="image/*" capture="environment" />
+                  <div id="irsaliyePreview" class="thumb-wrap"></div>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-top:12px;">
+              <button type="button" class="btn btn-success btn-sm" id="btnAddProduct">➕ Bu Ürünü Listeye Ekle</button>
+            </div>
+
+            <div id="addedProductsList" class="added-products-list"></div>
           </div>
 
           <!-- GENEL FOTOĞRAF & NOT -->
           <div class="form-group">
-            <label for="kapiFoto">Kapı Giriş / Araç Fotoğrafı <span class="req">*</span></label>
+            <label for="kapiFoto">Kapı / Araç Fotoğrafı <span class="req">*</span></label>
             <input type="file" id="kapiFoto" accept="image/*" capture="environment" required />
             <div id="kapiFotoPreview" class="thumb-wrap"></div>
           </div>
 
           <div class="form-group">
             <label for="notlar">Ek Notlar</label>
-            <textarea id="notlar" rows="2" placeholder="Gözlem veya güvenlik notu..."></textarea>
+            <textarea id="notlar" rows="2" placeholder="GÖZLEM VEYA GÜVENLİK NOTU..."></textarea>
           </div>
         </div>
 
         <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
-          <button type="submit" class="btn btn-primary">💾 Kaydı Kaydet</button>
+          <button type="submit" class="btn btn-primary">💾 Tüm Araç Kaydını Kaydet</button>
           <button type="button" id="btnResetForm" class="btn btn-secondary">Temizle</button>
         </div>
       </form>
     </div>
   </section>
 
-  <!-- TAB 2: KAPI KAYITLARI -->
+  <!-- TAB 2: HAREKET KAYITLARI -->
   <section id="tab-kayitlar" class="tab-panel">
     <div class="stats-grid">
-      <div class="stat-card"><div class="stat-label">Toplam Kayıt</div><div class="stat-value" id="statTotal">0</div></div>
-      <div class="stat-card"><div class="stat-label">Konteyner</div><div class="stat-value" id="statKonteyner">0</div></div>
-      <div class="stat-card"><div class="stat-label">Mermer</div><div class="stat-value" id="statMermer">0</div></div>
-      <div class="stat-card"><div class="stat-label">Tank (Dolu/Boş)</div><div class="stat-value" id="statTank">0</div></div>
-      <div class="stat-card"><div class="stat-label">Diğer</div><div class="stat-value" id="statDiger">0</div></div>
+      <div class="stat-card"><div class="stat-label">Toplam Araç Kaydı</div><div class="stat-value" id="statTotal">0</div></div>
+      <div class="stat-card"><div class="stat-label">Gelen Araç</div><div class="stat-value" id="statGelen">0</div></div>
+      <div class="stat-card"><div class="stat-label">Giden Araç</div><div class="stat-value" id="statGiden">0</div></div>
+      <div class="stat-card"><div class="stat-label">Toplam Ürün Satırı</div><div class="stat-value" id="statUrunToplam">0</div></div>
     </div>
 
     <div class="card">
       <div class="card-title">
-        <span>Kapı Giriş Kayıt Listesi</span>
+        <span>Kapı Hareket Kayıtları</span>
         <button class="btn btn-secondary btn-sm" id="btnExportCsv">📥 CSV İndir</button>
       </div>
       <div class="filter-bar">
-        <input type="text" id="filterSearch" placeholder="Plaka, firma, no ara..." />
+        <input type="text" id="filterSearch" placeholder="PLAKA, FİRMA, ÜRÜN NO ARA..." />
+        <select id="filterYon">
+          <option value="">TÜM YÖNLER</option>
+          <option value="GELEN">GELEN</option>
+          <option value="GİDEN">GİDEN</option>
+        </select>
         <select id="filterNevi">
-          <option value="">Tüm Neviler</option>
-          <option value="Konteyner">Konteyner</option>
-          <option value="Mermer">Mermer</option>
-          <option value="Tank">Tank</option>
-          <option value="Diğer">Diğer</option>
+          <option value="">TÜM NEVİLER</option>
+          <option value="Konteyner">KONTEYNER</option>
+          <option value="Mermer">MERMER</option>
+          <option value="Tank">TANK</option>
+          <option value="Diğer">DİĞER</option>
         </select>
       </div>
       <div class="table-responsive">
@@ -542,11 +638,10 @@
           <thead>
             <tr>
               <th>Tarih</th>
+              <th>Yön</th>
               <th>Firma</th>
               <th>Plaka / Dorse</th>
-              <th>Nevi</th>
-              <th>Detay / No</th>
-              <th>Kantar</th>
+              <th>Ürünler (Çoklu)</th>
               <th>Fotoğraflar</th>
               <th>İşlem</th>
             </tr>
@@ -561,17 +656,15 @@
   <section id="tab-isemirleri" class="tab-panel">
     <div class="card">
       <div class="card-title">İş Emirleri (Gelen / Giden)</div>
-      <p style="font-size:0.88rem;color:var(--muted);margin-bottom:12px;">
-        Kapı girişinden gelen kayıtlar burada otomatik olarak takip edilebilir. Operatör veya Admin rolüyle durum güncelleyebilirsiniz.
-      </p>
       <div class="table-responsive">
         <table>
           <thead>
             <tr>
-              <th>Giriş Tarihi</th>
+              <th>Tarih</th>
+              <th>Yön</th>
               <th>Firma</th>
-              <th>Nevi / No</th>
               <th>Plaka</th>
+              <th>Ürün Sayısı</th>
               <th>Durum</th>
             </tr>
           </thead>
@@ -581,7 +674,73 @@
     </div>
   </section>
 
-  <!-- TAB 4: FİNANS & LOGLAR -->
+  <!-- TAB 4: PERSONEL, ŞİFRE & ROLLER -->
+  <section id="tab-personel" class="tab-panel">
+    <div class="card">
+      <div class="card-title">Personel Ekle, Şifre &amp; Rol Tanımlama</div>
+      <form id="personelForm" autocomplete="off">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="perAdSoyad">Adı Soyadı <span class="req">*</span></label>
+            <input type="text" id="perAdSoyad" placeholder="ÖRN: AHMET YILMAZ" required />
+          </div>
+          <div class="form-group">
+            <label for="perKullaniciAdi">Kullanıcı Kodu <span class="req">*</span></label>
+            <input type="text" id="perKullaniciAdi" placeholder="ÖRN: AYILMAZ" required />
+          </div>
+          <div class="form-group">
+            <label for="perSifre">Giriş Şifresi <span class="req">*</span></label>
+            <input type="password" id="perSifre" class="no-upper" placeholder="En az 4 karakter" minlength="4" required />
+          </div>
+          <div class="form-group">
+            <label for="perTelefon">Telefon (Şifre Sıfırlama İçin)</label>
+            <input type="text" id="perTelefon" placeholder="ÖRN: 0532 000 00 00" />
+          </div>
+          <div class="form-group">
+            <label for="perGorev">Görevi / Departman</label>
+            <input type="text" id="perGorev" placeholder="ÖRN: KAPI GÜVENLİK" />
+          </div>
+          <div class="form-group">
+            <label for="perRol">Sistem Rolü <span class="req">*</span></label>
+            <select id="perRol" required>
+              <option value="GÜVENLİK">GÜVENLİK</option>
+              <option value="OPERATÖR">OPERATÖR</option>
+              <option value="ADMİN">ADMİN</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:16px; display:flex; gap:10px;">
+          <button type="submit" class="btn btn-primary">👤 Personeli Kaydet</button>
+          <button type="reset" class="btn btn-secondary">Temizle</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Kayıtlı Personel Listesi</span>
+        <span style="font-size:0.8rem;color:var(--muted);" id="perCountText">0 PERSONEL</span>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Adı Soyadı</th>
+              <th>Kullanıcı Kodu</th>
+              <th>Telefon</th>
+              <th>Görevi</th>
+              <th>Rol</th>
+              <th>Şifre İşlemi</th>
+              <th>Sil</th>
+            </tr>
+          </thead>
+          <tbody id="personelTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: LOGLAR -->
   <section id="tab-raporlar" class="tab-panel">
     <div class="card">
       <div class="card-title">Kullanıcı Değişiklik Logları (Audit Trail)</div>
@@ -590,6 +749,7 @@
           <thead>
             <tr>
               <th>Zaman</th>
+              <th>Personel</th>
               <th>Rol</th>
               <th>İşlem</th>
               <th>Detay</th>
@@ -601,21 +761,31 @@
     </div>
   </section>
 
-  <!-- TAB 5: SUPABASE AYARLARI -->
+  <!-- TAB 6: SUPABASE -->
   <section id="tab-ayarlar" class="tab-panel">
     <div class="card">
+      <div class="card-title">Kurumsal Logo Ayarları (LOCA KURUMSAL)</div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px;">
+        <img class="auth-logo app-logo-img" style="margin:0;" alt="LOCA KURUMSAL Logo" />
+        <div style="flex:1;min-width:220px;">
+          <label for="customLogoInput">Özel Logo Dosyası Yükle (JPG / PNG / SVG)</label>
+          <input type="file" id="customLogoInput" accept="image/*" style="margin-top:6px;" />
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnResetLogo">Varsayılan LOCA Logoya Dön</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
       <div class="card-title">Supabase Bulut Senkronizasyon Ayarları (depo_kayitlari)</div>
-      <p style="font-size:0.86rem;color:var(--muted);margin-bottom:14px;">
-        Bu bilgileri girdiğinizde kayıtlar gerçek zamanlı olarak Supabase <code>depo_kayitlari</code> tablosuyla eşitlenir. Boş bırakırsanız tüm veriler tarayıcıdaki <code>localStorage</code> üzerinde saklanır.
-      </p>
       <div class="form-grid">
         <div class="form-group">
           <label for="sbUrl">Supabase Project URL</label>
-          <input type="text" id="sbUrl" placeholder="https://xxxx.supabase.co" />
+          <input type="text" id="sbUrl" class="no-upper" placeholder="https://xxxx.supabase.co" />
         </div>
         <div class="form-group">
           <label for="sbKey">Supabase Anon Key</label>
-          <input type="password" id="sbKey" placeholder="eyJhbGciOi..." />
+          <input type="password" id="sbKey" class="no-upper" placeholder="eyJhbGciOi..." />
         </div>
       </div>
       <div style="margin-top:14px;display:flex;gap:10px;">
@@ -626,8 +796,8 @@
   </section>
 </main>
 
-<!-- BÜYÜK FOTOĞRAF GÖRÜNTÜLEYİCİ (LIGHTBOX) -->
-<div id="lightbox" role="dialog" aria-modal="true" aria-label="Fotoğraf Önizleme">
+<!-- BÜYÜK FOTOĞRAF GÖRÜNTÜLEYİCİ -->
+<div id="lightbox" role="dialog" aria-modal="true">
   <button id="lightbox-close" type="button" title="Kapat (ESC)">&times;</button>
   <img id="lightbox-img" src="" alt="Büyük Fotoğraf" />
   <div id="lightbox-caption"></div>
@@ -636,17 +806,53 @@
 <div id="toast"></div>
 
 <script>
-  const STORAGE_KEY = 'depo_kayitlari_v2';
-  const LOGS_KEY = 'depo_logs_v2';
+  const STORAGE_KEY = 'depo_kayitlari_v3';
+  const LOGS_KEY = 'depo_logs_v3';
+  const STAFF_KEY = 'depo_personel_v3';
+  const SESSION_KEY = 'depo_session_v3';
   const SB_CFG_KEY = 'depo_supabase_cfg';
 
   let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
   let logs = JSON.parse(localStorage.getItem(LOGS_KEY) || '[]');
+  let staffList = JSON.parse(localStorage.getItem(STAFF_KEY) || '[]');
+  let currentSession = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
   let supabaseClient = null;
+
+  let draftProducts = [];
   let currentKapiPhoto = '';
   let currentIrsaliyePhoto = '';
 
-  // Utilities
+  // Varsayılan Admin
+  if (!staffList.length) {
+    staffList = [{
+      id: 'P-1',
+      adSoyad: 'SİSTEM YÖNETİCİSİ',
+      kullaniciAdi: 'ADMIN',
+      sifre: '1234',
+      telefon: '',
+      gorev: 'YÖNETİM',
+      rol: 'ADMİN',
+      durum: 'AKTİF'
+    }];
+    localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
+  }
+
+  function toTrUpper(str) {
+    return String(str || '').toLocaleUpperCase('tr-TR');
+  }
+
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (((el.tagName === 'INPUT' && el.type === 'text') || el.tagName === 'TEXTAREA') && !el.classList.contains('no-upper')) {
+      const start = el.selectionStart, end = el.selectionEnd;
+      const upper = toTrUpper(el.value);
+      if (el.value !== upper) {
+        el.value = upper;
+        try { el.setSelectionRange(start, end); } catch (_) {}
+      }
+    }
+  });
+
   function showToast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg;
@@ -655,25 +861,83 @@
   }
 
   function addLog(action, detail) {
-    const role = document.getElementById('roleSelect').value;
     logs.unshift({
       time: new Date().toLocaleString('tr-TR'),
-      role,
-      action,
-      detail
+      user: currentSession ? currentSession.adSoyad : 'SİSTEM',
+      role: currentSession ? currentSession.rol : '-',
+      action: toTrUpper(action),
+      detail: toTrUpper(detail)
     });
-    if (logs.length > 200) logs.pop();
+    if (logs.length > 250) logs.pop();
     localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
     renderLogs();
   }
 
-  function setDefaultDate() {
-    const now = new Date();
-    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-    document.getElementById('tarih').value = now.toISOString().slice(0, 16);
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, s => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[s]));
   }
 
-  // Lightbox (Büyük Fotoğraf Görüntüleme)
+  // AUTH / LOGIN / ŞİFREMİ UNUTTUM
+  function updateAuthUI() {
+    const authScreen = document.getElementById('authScreen');
+    if (currentSession) {
+      authScreen.classList.add('hidden');
+      document.getElementById('activeUserBadge').textContent = `${currentSession.adSoyad} (${currentSession.rol})`;
+    } else {
+      authScreen.classList.remove('hidden');
+      document.getElementById('activeUserBadge').textContent = 'Giriş Yapılmadı';
+    }
+  }
+
+  document.getElementById('btnShowForgot').onclick = () => {
+    document.getElementById('loginBox').style.display = 'none';
+    document.getElementById('forgotBox').style.display = 'block';
+  };
+  document.getElementById('btnBackLogin').onclick = () => {
+    document.getElementById('forgotBox').style.display = 'none';
+    document.getElementById('loginBox').style.display = 'block';
+  };
+
+  document.getElementById('loginForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const u = toTrUpper(document.getElementById('loginUser').value.trim());
+    const p = document.getElementById('loginPass').value;
+    const found = staffList.find(x => x.kullaniciAdi === u && x.sifre === p && x.durum !== 'PASİF');
+    if (!found) return showToast('❌ Kullanıcı kodu veya şifre hatalı!');
+    currentSession = { id: found.id, adSoyad: found.adSoyad, kullaniciAdi: found.kullaniciAdi, rol: found.rol };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(currentSession));
+    addLog('GİRİŞ YAPILDI', `${found.adSoyad} SİSTEME GİRİŞ YAPTI`);
+    document.getElementById('loginForm').reset();
+    updateAuthUI();
+    showToast(`Hoş geldiniz, ${found.adSoyad}`);
+  });
+
+  document.getElementById('forgotForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const u = toTrUpper(document.getElementById('fpUser').value.trim());
+    const tel = toTrUpper(document.getElementById('fpPhone').value.trim());
+    const newPass = document.getElementById('fpNewPass').value;
+    const found = staffList.find(x => x.kullaniciAdi === u);
+    if (!found) return showToast('❌ Bu kullanıcı kodu bulunamadı!');
+    if (found.telefon && found.telefon !== tel) return showToast('❌ Kayıtlı telefon numarası eşleşmiyor!');
+    found.sifre = newPass;
+    localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
+    addLog('ŞİFRE SIFIRLANDI', `${found.adSoyad} ŞİFREMİ UNUTTUM İLE ŞİFRESİNİ YENİLEDİ`);
+    document.getElementById('forgotForm').reset();
+    document.getElementById('btnBackLogin').click();
+    showToast('✅ Şifreniz güncellendi. Yeni şifrenizle giriş yapabilirsiniz.');
+  });
+
+  document.getElementById('btnLogout').onclick = () => {
+    if (currentSession) addLog('ÇIKIŞ YAPILDI', `${currentSession.adSoyad} OTURUMU KAPATTI`);
+    currentSession = null;
+    localStorage.removeItem(SESSION_KEY);
+    updateAuthUI();
+  };
+
+  // LIGHTBOX
   function openLightbox(src, caption = '') {
     if (!src) return;
     document.getElementById('lightbox-img').src = src;
@@ -684,79 +948,34 @@
     document.getElementById('lightbox').classList.remove('open');
     document.getElementById('lightbox-img').src = '';
   }
-  document.getElementById('lightbox-close').addEventListener('click', closeLightbox);
-  document.getElementById('lightbox').addEventListener('click', (e) => {
-    if (e.target.id === 'lightbox') closeLightbox();
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeLightbox();
-  });
+  document.getElementById('lightbox-close').onclick = closeLightbox;
+  document.getElementById('lightbox').onclick = (e) => { if (e.target.id === 'lightbox') closeLightbox(); };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
 
-  // Image Reader + Thumbnail helper
+  // IMAGE INPUTS
   function handleImageInput(inputEl, previewEl, caption, onLoad) {
     inputEl.addEventListener('change', (e) => {
       const file = e.target.files[0];
-      if (!file) {
-        previewEl.innerHTML = '';
-        onLoad('');
-        return;
-      }
+      if (!file) { previewEl.innerHTML = ''; onLoad(''); return; }
       const reader = new FileReader();
       reader.onload = (ev) => {
         const dataUrl = ev.target.result;
         onLoad(dataUrl);
         previewEl.innerHTML = '';
         const img = document.createElement('img');
-        img.src = dataUrl;
-        img.className = 'thumb-img';
-        img.title = 'Büyütmek için tıklayın';
+        img.src = dataUrl; img.className = 'thumb-img';
         img.onclick = () => openLightbox(dataUrl, caption);
         const hint = document.createElement('span');
-        hint.className = 'thumb-hint';
-        hint.textContent = 'Büyütmek için resme tıklayın';
-        previewEl.appendChild(img);
-        previewEl.appendChild(hint);
+        hint.className = 'thumb-hint'; hint.textContent = 'Büyütmek için tıklayın';
+        previewEl.appendChild(img); previewEl.appendChild(hint);
       };
       reader.readAsDataURL(file);
     });
   }
+  handleImageInput(document.getElementById('kapiFoto'), document.getElementById('kapiFotoPreview'), 'Kapı / Araç Fotoğrafı', v => currentKapiPhoto = v);
+  handleImageInput(document.getElementById('irsaliyeFoto'), document.getElementById('irsaliyePreview'), 'İrsaliye Fotoğrafı', v => currentIrsaliyePhoto = v);
 
-  handleImageInput(
-    document.getElementById('kapiFoto'),
-    document.getElementById('kapiFotoPreview'),
-    'Kapı Giriş / Araç Fotoğrafı',
-    (val) => { currentKapiPhoto = val; }
-  );
-  handleImageInput(
-    document.getElementById('irsaliyeFoto'),
-    document.getElementById('irsaliyePreview'),
-    'İrsaliye Fotoğrafı',
-    (val) => { currentIrsaliyePhoto = val; }
-  );
-
-  // Nevi dynamic fields
-  const neviSelect = document.getElementById('nevi');
-  function updateNeviSections() {
-    const val = neviSelect.value;
-    document.querySelectorAll('.nevi-section').forEach(el => el.classList.remove('visible'));
-    if (val) {
-      const target = document.getElementById('sec-' + val);
-      if (target) target.classList.add('visible');
-    }
-  }
-  neviSelect.addEventListener('change', updateNeviSections);
-
-  // Tank DOLU / BOŞ radio pills
-  const pillDolu = document.getElementById('pillDolu');
-  const pillBos = document.getElementById('pillBos');
-  function syncTankPills() {
-    const checked = document.querySelector('input[name="tankDurum"]:checked')?.value;
-    pillDolu.classList.toggle('selected-dolu', checked === 'DOLU');
-    pillBos.classList.toggle('selected-bos', checked === 'BOŞ');
-  }
-  document.querySelectorAll('input[name="tankDurum"]').forEach(r => r.addEventListener('change', syncTankPills));
-
-  // Tab navigation
+  // TABS
   document.querySelectorAll('nav.tabs button').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
@@ -766,209 +985,325 @@
     });
   });
 
-  // Save to Supabase if connected
-  async function syncToSupabase(record) {
-    if (!supabaseClient) return;
-    try {
-      const { error } = await supabaseClient.from('depo_kayitlari').insert([{
-        id: record.id,
-        veri: record
-      }]);
-      if (error) console.warn('Supabase insert hatası:', error.message);
-    } catch (err) {
-      console.warn('Supabase bağlantı hatası:', err);
+  // RADIO PILLS
+  function syncDirectionPills() {
+    const val = document.querySelector('input[name="hareketYonu"]:checked')?.value;
+    document.getElementById('pillGelen').classList.toggle('selected-gelen', val === 'GELEN');
+    document.getElementById('pillGiden').classList.toggle('selected-giden', val === 'GİDEN');
+  }
+  document.querySelectorAll('input[name="hareketYonu"]').forEach(r => r.addEventListener('change', syncDirectionPills));
+
+  function syncTankPills() {
+    const val = document.querySelector('input[name="tankDurum"]:checked')?.value;
+    document.getElementById('pillDolu').classList.toggle('selected-dolu', val === 'DOLU');
+    document.getElementById('pillBos').classList.toggle('selected-bos', val === 'BOŞ');
+  }
+  document.querySelectorAll('input[name="tankDurum"]').forEach(r => r.addEventListener('change', syncTankPills));
+
+  // NEVİ DYNAMIC
+  const neviSelect = document.getElementById('nevi');
+  function updateNeviSections() {
+    document.querySelectorAll('.nevi-section').forEach(el => el.classList.remove('visible'));
+    if (neviSelect.value) {
+      const target = document.getElementById('sec-' + neviSelect.value);
+      if (target) target.classList.add('visible');
     }
   }
+  neviSelect.addEventListener('change', updateNeviSections);
 
-  // Form submit
-  document.getElementById('kapiForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
+  function setDefaultDate() {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    document.getElementById('tarih').value = now.toISOString().slice(0, 16);
+  }
+
+  // ÇOKLU ÜRÜN EKLEME
+  function renderDraftProducts() {
+    document.getElementById('addedCountBadge').textContent = `${draftProducts.length} ÜRÜN EKLENDİ`;
+    const list = document.getElementById('addedProductsList');
+    list.innerHTML = '';
+    draftProducts.forEach((p, idx) => {
+      const div = document.createElement('div');
+      div.className = 'added-item';
+      let extra = '';
+      if (p.nevi === 'Konteyner') extra = `${p.konteynerTipi}${p.muhurNo ? ' • MÜHÜR: ' + p.muhurNo : ''}`;
+      else if (p.nevi === 'Tank') extra = `DURUM: ${p.tankDurum}`;
+      else if (p.nevi === 'Mermer' && p.mermerAciklama) extra = p.mermerAciklama;
+      else if (p.nevi === 'Diğer') extra = `KANTAR: ${p.kantarAgirlik} KG`;
+
+      const info = document.createElement('div');
+      info.innerHTML = `<strong>${idx + 1}. ${escapeHtml(toTrUpper(p.nevi))}</strong> — ${escapeHtml(p.detayNo)} ${extra ? '<span style="color:var(--muted);">(' + escapeHtml(extra) + ')</span>' : ''}`;
+      div.appendChild(info);
+
+      const right = document.createElement('div');
+      right.style.display = 'flex'; right.style.alignItems = 'center'; right.style.gap = '8px';
+      if (p.irsaliyeFoto) {
+        const img = document.createElement('img');
+        img.src = p.irsaliyeFoto; img.className = 'thumb-sm';
+        img.onclick = () => openLightbox(p.irsaliyeFoto, `İrsaliye - ${p.detayNo}`);
+        right.appendChild(img);
+      }
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button'; delBtn.className = 'btn btn-danger btn-sm'; delBtn.textContent = 'Kaldır';
+      delBtn.onclick = () => { draftProducts.splice(idx, 1); renderDraftProducts(); };
+      right.appendChild(delBtn);
+      div.appendChild(right);
+      list.appendChild(div);
+    });
+  }
+
+  document.getElementById('btnAddProduct').addEventListener('click', () => {
     const nevi = neviSelect.value;
-    if (!nevi) return showToast('Lütfen Nevi seçiniz!');
+    if (!nevi) return showToast('Lütfen ürün eklemek için Nevi seçiniz!');
 
-    let detayNo = '';
-    let tankDurum = '';
-    let kantarAgirlik = '';
-    let digerAciklama = '';
-    let konteynerTipi = '';
-    let muhurNo = '';
-    let mermerAciklama = '';
+    const item = { nevi, detayNo: '', konteynerTipi: '', muhurNo: '', mermerAciklama: '', tankDurum: '', kantarAgirlik: '', irsaliyeFoto: '' };
 
     if (nevi === 'Konteyner') {
-      detayNo = document.getElementById('konteynerNo').value.trim().toUpperCase();
-      konteynerTipi = document.getElementById('konteynerTipi').value;
-      muhurNo = document.getElementById('muhurNo').value.trim().toUpperCase();
-      if (!detayNo) return showToast('Konteyner No zorunludur!');
+      item.detayNo = toTrUpper(document.getElementById('konteynerNo').value.trim());
+      item.konteynerTipi = toTrUpper(document.getElementById('konteynerTipi').value);
+      item.muhurNo = toTrUpper(document.getElementById('muhurNo').value.trim());
+      if (!item.detayNo) return showToast('Konteyner No zorunludur!');
     } else if (nevi === 'Mermer') {
-      detayNo = document.getElementById('mermerNo').value.trim().toUpperCase();
-      mermerAciklama = document.getElementById('mermerAciklama').value.trim();
-      if (!detayNo) return showToast('Mermer No zorunludur!');
+      item.detayNo = toTrUpper(document.getElementById('mermerNo').value.trim());
+      item.mermerAciklama = toTrUpper(document.getElementById('mermerAciklama').value.trim());
+      if (!item.detayNo) return showToast('Mermer No zorunludur!');
     } else if (nevi === 'Tank') {
-      tankDurum = document.querySelector('input[name="tankDurum"]:checked')?.value || '';
-      detayNo = document.getElementById('tankNo').value.trim().toUpperCase();
-      if (!tankDurum) return showToast('Lütfen Tank durumu (DOLU veya BOŞ) seçiniz!');
-      if (!detayNo) return showToast('Tank No zorunludur!');
+      item.tankDurum = toTrUpper(document.querySelector('input[name="tankDurum"]:checked')?.value || '');
+      item.detayNo = toTrUpper(document.getElementById('tankNo').value.trim());
+      if (!item.tankDurum) return showToast('Tank durumu (DOLU / BOŞ) seçiniz!');
+      if (!item.detayNo) return showToast('Tank No zorunludur!');
     } else if (nevi === 'Diğer') {
-      digerAciklama = document.getElementById('digerAciklama').value.trim();
-      kantarAgirlik = document.getElementById('kantarAgirlik').value.trim();
-      if (!digerAciklama) return showToast('Ürün açıklaması zorunludur!');
-      if (!kantarAgirlik) return showToast('Kantar ağırlığı zorunludur!');
-      if (!currentIrsaliyePhoto) return showToast('Diğer ürün için irsaliye fotoğrafı zorunludur!');
-      detayNo = digerAciklama;
+      item.detayNo = toTrUpper(document.getElementById('digerAciklama').value.trim());
+      item.kantarAgirlik = document.getElementById('kantarAgirlik').value.trim();
+      item.irsaliyeFoto = currentIrsaliyePhoto;
+      if (!item.detayNo) return showToast('Ürün açıklaması zorunludur!');
+      if (!item.kantarAgirlik) return showToast('Kantar ağırlığı zorunludur!');
+      if (!item.irsaliyeFoto) return showToast('İrsaliye fotoğrafı zorunludur!');
     }
 
-    if (!currentKapiPhoto) return showToast('Kapı giriş fotoğrafı zorunludur!');
+    draftProducts.push(item);
+    // ürün alanlarını temizle
+    ['konteynerNo','muhurNo','mermerNo','mermerAciklama','tankNo','digerAciklama','kantarAgirlik','irsaliyeFoto'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    document.querySelectorAll('input[name="tankDurum"]').forEach(r => r.checked = false);
+    syncTankPills();
+    document.getElementById('irsaliyePreview').innerHTML = '';
+    currentIrsaliyePhoto = '';
+    neviSelect.value = '';
+    updateNeviSections();
+    renderDraftProducts();
+    showToast('✅ Ürün listeye eklendi. Başka ürün ekleyebilir veya kaydı tamamlayabilirsiniz.');
+  });
 
+  // FORM KAYDET
+  document.getElementById('kapiForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!draftProducts.length) return showToast('Lütfen araca en az 1 ürün ekleyiniz ("Bu Ürünü Listeye Ekle").');
+    if (!currentKapiPhoto) return showToast('Kapı / araç fotoğrafı zorunludur!');
+
+    const yon = document.querySelector('input[name="hareketYonu"]:checked')?.value || 'GELEN';
     const record = {
-      id: 'K-' + Date.now(),
+      id: 'H-' + Date.now(),
+      yon,
       tarih: document.getElementById('tarih').value,
-      firma: document.getElementById('firma').value.trim(),
-      aracPlaka: document.getElementById('aracPlaka').value.trim().toUpperCase(),
-      dorsePlaka: document.getElementById('dorsePlaka').value.trim().toUpperCase(),
-      surucu: document.getElementById('surucu').value.trim(),
-      nevi,
-      konteynerTipi,
-      muhurNo,
-      mermerAciklama,
-      tankDurum,
-      detayNo,
-      digerAciklama,
-      kantarAgirlik,
+      firma: toTrUpper(document.getElementById('firma').value.trim()),
+      aracPlaka: toTrUpper(document.getElementById('aracPlaka').value.trim()),
+      dorsePlaka: toTrUpper(document.getElementById('dorsePlaka').value.trim()),
+      surucu: toTrUpper(document.getElementById('surucu').value.trim()),
+      urunler: draftProducts,
       kapiFoto: currentKapiPhoto,
-      irsaliyeFoto: nevi === 'Diğer' ? currentIrsaliyePhoto : '',
-      notlar: document.getElementById('notlar').value.trim(),
-      durum: 'Giriş Yapıldı'
+      notlar: toTrUpper(document.getElementById('notlar').value.trim()),
+      durum: yon === 'GELEN' ? 'GİRİŞ YAPILDI' : 'ÇIKIŞ YAPILDI'
     };
 
     records.unshift(record);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-    await syncToSupabase(record);
+    if (supabaseClient) {
+      try { await supabaseClient.from('depo_kayitlari').insert([{ id: record.id, veri: record }]); } catch (_) {}
+    }
 
-    addLog('KAPI GİRİŞİ', `${record.aracPlaka} - ${record.nevi} (${record.detayNo})`);
+    addLog(`${yon} ARAÇ KAYDI`, `${record.aracPlaka} - ${record.urunler.length} ÜRÜN`);
     resetForm();
     renderAll();
-    showToast('✅ Kapı giriş kaydı başarıyla oluşturuldu!');
+    showToast(`✅ ${yon} araç kaydı (${record.urunler.length} ürün) kaydedildi!`);
   });
 
   function resetForm() {
     document.getElementById('kapiForm').reset();
+    draftProducts = [];
+    renderDraftProducts();
     document.getElementById('kapiFotoPreview').innerHTML = '';
     document.getElementById('irsaliyePreview').innerHTML = '';
-    currentKapiPhoto = '';
-    currentIrsaliyePhoto = '';
-    updateNeviSections();
-    syncTankPills();
-    setDefaultDate();
+    currentKapiPhoto = ''; currentIrsaliyePhoto = '';
+    updateNeviSections(); syncDirectionPills(); syncTankPills(); setDefaultDate();
   }
-  document.getElementById('btnResetForm').addEventListener('click', resetForm);
+  document.getElementById('btnResetForm').onclick = resetForm;
 
-  // Render Records
+  // PERSONEL
+  document.getElementById('personelForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const kullaniciAdi = toTrUpper(document.getElementById('perKullaniciAdi').value.trim());
+    if (staffList.some(p => p.kullaniciAdi === kullaniciAdi)) return showToast('❌ Bu kullanıcı kodu zaten kayıtlı!');
+    const p = {
+      id: 'P-' + Date.now(),
+      adSoyad: toTrUpper(document.getElementById('perAdSoyad').value.trim()),
+      kullaniciAdi,
+      sifre: document.getElementById('perSifre').value,
+      telefon: toTrUpper(document.getElementById('perTelefon').value.trim()),
+      gorev: toTrUpper(document.getElementById('perGorev').value.trim()),
+      rol: toTrUpper(document.getElementById('perRol').value),
+      durum: 'AKTİF'
+    };
+    staffList.unshift(p);
+    localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
+    addLog('PERSONEL EKLENDİ', `${p.adSoyad} (${p.rol})`);
+    document.getElementById('personelForm').reset();
+    renderPersonel();
+    showToast('✅ Personel ve şifre kaydedildi.');
+  });
+
+  function renderPersonel() {
+    document.getElementById('perCountText').textContent = `${staffList.length} PERSONEL`;
+    const tbody = document.getElementById('personelTbody');
+    tbody.innerHTML = '';
+    staffList.forEach(p => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(p.adSoyad)}</strong></td>
+        <td>${escapeHtml(p.kullaniciAdi)}</td>
+        <td>${escapeHtml(p.telefon || '-')}</td>
+        <td>${escapeHtml(p.gorev || '-')}</td>
+        <td>
+          <select class="per-rol-sel">
+            <option value="GÜVENLİK" ${p.rol === 'GÜVENLİK' ? 'selected' : ''}>GÜVENLİK</option>
+            <option value="OPERATÖR" ${p.rol === 'OPERATÖR' ? 'selected' : ''}>OPERATÖR</option>
+            <option value="ADMİN" ${p.rol === 'ADMİN' ? 'selected' : ''}>ADMİN</option>
+          </select>
+        </td>
+        <td><button class="btn btn-secondary btn-sm" data-pwd>Şifre Değiştir</button></td>
+        <td><button class="btn btn-danger btn-sm" data-del>Sil</button></td>
+      `;
+      tr.querySelector('.per-rol-sel').onchange = (e) => {
+        p.rol = e.target.value;
+        localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
+        addLog('ROL DEĞİŞTİ', `${p.adSoyad} -> ${p.rol}`);
+        showToast('Rol güncellendi: ' + p.rol);
+      };
+      tr.querySelector('[data-pwd]').onclick = () => {
+        const np = prompt(`${p.adSoyad} için yeni şifre (en az 4 karakter):`);
+        if (np && np.length >= 4) {
+          p.sifre = np;
+          localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
+          addLog('ŞİFRE DEĞİŞTİRİLDİ', p.adSoyad);
+          showToast('Şifre güncellendi.');
+        }
+      };
+      tr.querySelector('[data-del]').onclick = () => {
+        if (!confirm(`${p.adSoyad} silinsin mi?`)) return;
+        staffList = staffList.filter(x => x.id !== p.id);
+        localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
+        addLog('PERSONEL SİLİNDİ', p.adSoyad);
+        renderPersonel();
+      };
+      tbody.appendChild(tr);
+    });
+  }
+
+  // RENDER RECORDS
   function renderRecords() {
-    const q = document.getElementById('filterSearch').value.toLowerCase();
+    const q = toTrUpper(document.getElementById('filterSearch').value);
+    const fYon = document.getElementById('filterYon').value;
     const fNevi = document.getElementById('filterNevi').value;
     const tbody = document.getElementById('kayitlarTbody');
     tbody.innerHTML = '';
 
     const filtered = records.filter(r => {
-      if (fNevi && r.nevi !== fNevi) return false;
-      const hay = `${r.firma} ${r.aracPlaka} ${r.dorsePlaka} ${r.detayNo} ${r.nevi}`.toLowerCase();
+      if (fYon && r.yon !== fYon) return false;
+      const urunler = r.urunler || [];
+      if (fNevi && !urunler.some(u => u.nevi === fNevi)) return false;
+      const hay = toTrUpper(`${r.firma} ${r.aracPlaka} ${r.dorsePlaka} ${urunler.map(u => u.detayNo + ' ' + u.nevi).join(' ')}`);
       return !q || hay.includes(q);
     });
 
     if (!filtered.length) {
-      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">Henüz kayıt bulunmuyor.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">Henüz kayıt bulunmuyor.</td></tr>';
       return;
     }
 
     filtered.forEach(r => {
       const tr = document.createElement('tr');
-      let badgeCls = 'badge-diger';
-      let badgeTxt = r.nevi;
-      if (r.nevi === 'Konteyner') badgeCls = 'badge-konteyner';
-      else if (r.nevi === 'Mermer') badgeCls = 'badge-mermer';
-      else if (r.nevi === 'Tank') {
-        badgeCls = r.tankDurum === 'DOLU' ? 'badge-tank-dolu' : 'badge-tank-bos';
-        badgeTxt = `Tank (${r.tankDurum})`;
-      }
-
-      let detayHtml = `<strong>${escapeHtml(r.detayNo)}</strong>`;
-      if (r.nevi === 'Konteyner' && r.konteynerTipi) detayHtml += `<div style="font-size:0.75rem;color:var(--muted);">${escapeHtml(r.konteynerTipi)}${r.muhurNo ? ' • Mühür: ' + escapeHtml(r.muhurNo) : ''}</div>`;
-      if (r.nevi === 'Mermer' && r.mermerAciklama) detayHtml += `<div style="font-size:0.75rem;color:var(--muted);">${escapeHtml(r.mermerAciklama)}</div>`;
+      const urunlerHtml = (r.urunler || []).map((u, i) => {
+        let extra = '';
+        if (u.nevi === 'Konteyner') extra = ` (${u.konteynerTipi}${u.muhurNo ? ', ' + u.muhurNo : ''})`;
+        else if (u.nevi === 'Tank') extra = ` (${u.tankDurum})`;
+        else if (u.nevi === 'Diğer') extra = ` (${u.kantarAgirlik} KG)`;
+        return `<div style="margin-bottom:3px;"><strong>${i+1}. ${escapeHtml(toTrUpper(u.nevi))}</strong>: ${escapeHtml(u.detayNo)}${escapeHtml(extra)}</div>`;
+      }).join('');
 
       tr.innerHTML = `
         <td style="white-space:nowrap;">${escapeHtml((r.tarih || '').replace('T', ' '))}</td>
+        <td><span class="badge-type ${r.yon === 'GELEN' ? 'badge-gelen' : 'badge-giden'}">${escapeHtml(r.yon)}</span></td>
         <td><strong>${escapeHtml(r.firma)}</strong><div style="font-size:0.75rem;color:var(--muted);">${escapeHtml(r.surucu || '')}</div></td>
         <td style="white-space:nowrap;">${escapeHtml(r.aracPlaka)}<div style="font-size:0.75rem;color:var(--muted);">${escapeHtml(r.dorsePlaka || '-')}</div></td>
-        <td><span class="badge-type ${badgeCls}">${escapeHtml(badgeTxt)}</span></td>
-        <td>${detayHtml}</td>
-        <td>${r.kantarAgirlik ? escapeHtml(r.kantarAgirlik) + ' kg' : '-'}</td>
+        <td>${urunlerHtml}</td>
         <td class="foto-cell"></td>
         <td><button class="btn btn-danger btn-sm" data-del="${r.id}">Sil</button></td>
       `;
 
-      const fotoCell = tr.querySelector('.foto-cell');
-      const fotoWrap = document.createElement('div');
-      fotoWrap.style.display = 'flex';
-      fotoWrap.style.gap = '6px';
-
+      const wrap = document.createElement('div');
+      wrap.style.display = 'flex'; wrap.style.flexWrap = 'wrap'; wrap.style.gap = '4px';
       if (r.kapiFoto) {
-        const img = document.createElement('img');
-        img.src = r.kapiFoto;
-        img.className = 'thumb-sm';
-        img.title = 'Kapı Fotoğrafı - Büyütmek için tıklayın';
-        img.onclick = () => openLightbox(r.kapiFoto, `${r.aracPlaka} - Kapı Giriş Fotoğrafı`);
-        fotoWrap.appendChild(img);
+        const img = document.createElement('img'); img.src = r.kapiFoto; img.className = 'thumb-sm';
+        img.title = 'Kapı Fotoğrafı';
+        img.onclick = () => openLightbox(r.kapiFoto, `${r.aracPlaka} - KAPI FOTOĞRAFI`);
+        wrap.appendChild(img);
       }
-      if (r.irsaliyeFoto) {
-        const img2 = document.createElement('img');
-        img2.src = r.irsaliyeFoto;
-        img2.className = 'thumb-sm';
-        img2.title = 'İrsaliye Fotoğrafı - Büyütmek için tıklayın';
-        img2.onclick = () => openLightbox(r.irsaliyeFoto, `${r.aracPlaka} - İrsaliye Fotoğrafı`);
-        fotoWrap.appendChild(img2);
-      }
-      fotoCell.appendChild(fotoWrap);
+      (r.urunler || []).forEach(u => {
+        if (u.irsaliyeFoto) {
+          const img2 = document.createElement('img'); img2.src = u.irsaliyeFoto; img2.className = 'thumb-sm';
+          img2.title = `İrsaliye (${u.detayNo})`;
+          img2.onclick = () => openLightbox(u.irsaliyeFoto, `İRSALİYE - ${u.detayNo}`);
+          wrap.appendChild(img2);
+        }
+      });
+      tr.querySelector('.foto-cell').appendChild(wrap);
 
       tr.querySelector('[data-del]').onclick = () => {
-        if (!confirm('Bu kaydı silmek istediğinize emin misiniz?')) return;
+        if (!confirm('Bu araç kaydını silmek istediğinize emin misiniz?')) return;
         records = records.filter(x => x.id !== r.id);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-        addLog('KAYIT SİLİNDİ', `${r.aracPlaka} - ${r.nevi} (${r.detayNo})`);
+        addLog('KAYIT SİLİNDİ', `${r.aracPlaka} (${r.yon})`);
         renderAll();
       };
-
       tbody.appendChild(tr);
     });
   }
 
   function renderStats() {
     document.getElementById('statTotal').textContent = records.length;
-    document.getElementById('statKonteyner').textContent = records.filter(r => r.nevi === 'Konteyner').length;
-    document.getElementById('statMermer').textContent = records.filter(r => r.nevi === 'Mermer').length;
-    document.getElementById('statTank').textContent = records.filter(r => r.nevi === 'Tank').length;
-    document.getElementById('statDiger').textContent = records.filter(r => r.nevi === 'Diğer').length;
+    document.getElementById('statGelen').textContent = records.filter(r => r.yon === 'GELEN').length;
+    document.getElementById('statGiden').textContent = records.filter(r => r.yon === 'GİDEN').length;
+    document.getElementById('statUrunToplam').textContent = records.reduce((sum, r) => sum + (r.urunler ? r.urunler.length : 0), 0);
   }
 
   function renderIsEmirleri() {
     const tbody = document.getElementById('isEmriTbody');
     tbody.innerHTML = '';
-    if (!records.length) {
-      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px;">Bekleyen iş emri yok.</td></tr>';
-      return;
-    }
     records.forEach(r => {
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td>${escapeHtml((r.tarih || '').replace('T', ' '))}</td>
+        <td><span class="badge-type ${r.yon === 'GELEN' ? 'badge-gelen' : 'badge-giden'}">${escapeHtml(r.yon)}</span></td>
         <td>${escapeHtml(r.firma)}</td>
-        <td>${escapeHtml(r.nevi)} - <strong>${escapeHtml(r.detayNo)}</strong></td>
         <td>${escapeHtml(r.aracPlaka)}</td>
+        <td>${(r.urunler || []).length} ÜRÜN</td>
         <td>
-          <select class="status-select" data-id="${r.id}">
-            <option ${r.durum === 'Giriş Yapıldı' ? 'selected' : ''}>Giriş Yapıldı</option>
-            <option ${r.durum === 'İşlemde' ? 'selected' : ''}>İşlemde</option>
-            <option ${r.durum === 'Tamamlandı' ? 'selected' : ''}>Tamamlandı</option>
-            <option ${r.durum === 'Çıkış Yaptı' ? 'selected' : ''}>Çıkış Yaptı</option>
+          <select class="status-select">
+            <option ${r.durum === 'GİRİŞ YAPILDI' ? 'selected' : ''}>GİRİŞ YAPILDI</option>
+            <option ${r.durum === 'İŞLEMDE' ? 'selected' : ''}>İŞLEMDE</option>
+            <option ${r.durum === 'TAMAMLANDI' ? 'selected' : ''}>TAMAMLANDI</option>
+            <option ${r.durum === 'ÇIKIŞ YAPILDI' ? 'selected' : ''}>ÇIKIŞ YAPILDI</option>
           </select>
         </td>
       `;
@@ -976,7 +1311,6 @@
         r.durum = e.target.value;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
         addLog('DURUM GÜNCELLENDİ', `${r.aracPlaka} -> ${r.durum}`);
-        showToast('Durum güncellendi: ' + r.durum);
       };
       tbody.appendChild(tr);
     });
@@ -985,46 +1319,36 @@
   function renderLogs() {
     const tbody = document.getElementById('logsTbody');
     tbody.innerHTML = '';
-    if (!logs.length) {
-      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:18px;">Henüz işlem logu yok.</td></tr>';
-      return;
-    }
     logs.forEach(l => {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td>${escapeHtml(l.time)}</td><td><strong>${escapeHtml(l.role)}</strong></td><td>${escapeHtml(l.action)}</td><td>${escapeHtml(l.detail)}</td>`;
+      tr.innerHTML = `<td>${escapeHtml(l.time)}</td><td>${escapeHtml(l.user)}</td><td><strong>${escapeHtml(l.role)}</strong></td><td>${escapeHtml(l.action)}</td><td>${escapeHtml(l.detail)}</td>`;
       tbody.appendChild(tr);
     });
   }
 
-  function escapeHtml(str) {
-    return String(str || '').replace(/[&<>"']/g, s => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[s]));
-  }
-
   function renderAll() {
-    renderStats();
-    renderRecords();
-    renderIsEmirleri();
-    renderLogs();
+    renderStats(); renderRecords(); renderIsEmirleri(); renderPersonel(); renderLogs();
   }
 
   document.getElementById('filterSearch').addEventListener('input', renderRecords);
+  document.getElementById('filterYon').addEventListener('change', renderRecords);
   document.getElementById('filterNevi').addEventListener('change', renderRecords);
 
-  // CSV Export
-  document.getElementById('btnExportCsv').addEventListener('click', () => {
-    const headers = ['Tarih', 'Firma', 'Araç Plaka', 'Dorse Plaka', 'Sürücü', 'Nevi', 'Tank Durum', 'Detay/No', 'Kantar (kg)', 'Durum'];
-    const rows = records.map(r => [r.tarih, r.firma, r.aracPlaka, r.dorsePlaka, r.surucu, r.nevi, r.tankDurum, r.detayNo, r.kantarAgirlik, r.durum]);
+  // CSV
+  document.getElementById('btnExportCsv').onclick = () => {
+    const headers = ['TARİH','YÖN','FİRMA','ARAÇ PLAKA','DORSE PLAKA','NEVİ','DETAY/NO','KANTAR','DURUM'];
+    const rows = [];
+    records.forEach(r => (r.urunler || []).forEach(u => {
+      rows.push([r.tarih, r.yon, r.firma, r.aracPlaka, r.dorsePlaka, u.nevi, u.detayNo, u.kantarAgirlik, r.durum]);
+    }));
     const csv = [headers, ...rows].map(row => row.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
-    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'depo_kapi_kayitlari.csv';
+    a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }));
+    a.download = 'depo_hareket_kayitlari.csv';
     a.click();
-  });
+  };
 
-  // Supabase config
+  // Supabase
   function initSupabase() {
     const saved = JSON.parse(localStorage.getItem(SB_CFG_KEY) || 'null');
     if (saved && saved.url && saved.key && window.supabase) {
@@ -1034,30 +1358,71 @@
         supabaseClient = window.supabase.createClient(saved.url, saved.key);
         document.getElementById('syncDot').classList.add('online');
         document.getElementById('syncText').textContent = 'Supabase Bağlı (depo_kayitlari)';
-      } catch (e) {
-        console.warn(e);
-      }
+      } catch (_) {}
     }
   }
-  document.getElementById('btnSaveSb').addEventListener('click', () => {
+  document.getElementById('btnSaveSb').onclick = () => {
     const url = document.getElementById('sbUrl').value.trim();
     const key = document.getElementById('sbKey').value.trim();
     if (!url || !key) return showToast('URL ve Anon Key giriniz!');
     localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url, key }));
     initSupabase();
     showToast('Supabase bağlantısı kaydedildi.');
-  });
-  document.getElementById('btnClearSb').addEventListener('click', () => {
+  };
+  document.getElementById('btnClearSb').onclick = () => {
     localStorage.removeItem(SB_CFG_KEY);
     supabaseClient = null;
     document.getElementById('syncDot').classList.remove('online');
     document.getElementById('syncText').textContent = 'Yerel Mod (localStorage)';
     showToast('Supabase bağlantısı kaldırıldı.');
+  };
+
+
+  const DEFAULT_LOGO_URI = "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'%3E%3Ccircle cx='120' cy='120' r='116' fill='%23f8fafc' stroke='%23e2e8f0' stroke-width='4'/%3E%3Cpath d='M120 34 L34 78 L76 78 L76 126 L20 138 L120 138 Z' fill='%231e293b'/%3E%3Cpath d='M120 34 L206 78 L164 78 L164 126 L220 138 L120 138 Z' fill='%23e09f1f'/%3E%3Cpath d='M120 62 L82 82 L82 134 L120 134 Z' fill='%230f172a'/%3E%3Cpath d='M120 62 L158 82 L158 134 L120 134 Z' fill='%23d97706'/%3E%3Crect x='90' y='88' width='24' height='40' fill='%231e293b'/%3E%3Crect x='126' y='88' width='24' height='40' fill='%23f59e0b'/%3E%3Ctext x='120' y='176' text-anchor='middle' font-family='Arial,Segoe UI,sans-serif' font-weight='900' font-size='44' fill='%230f172a' letter-spacing='2'%3ELOCA%3C/text%3E%3Ctext x='120' y='204' text-anchor='middle' font-family='Arial,Segoe UI,sans-serif' font-weight='700' font-size='18' fill='%23d97706' letter-spacing='5'%3EKURUMSAL%3C/text%3E%3C/svg%3E";
+  const LOGO_KEY = 'loca_kurumsal_logo_v1';
+
+  function applyAppLogo() {
+    const custom = localStorage.getItem(LOGO_KEY);
+    const activeSrc = custom || DEFAULT_LOGO_URI;
+    document.querySelectorAll('.app-logo-img').forEach(img => {
+      img.src = activeSrc;
+    });
+  }
+
+  document.querySelectorAll('.brand-logo').forEach(img => {
+    img.addEventListener('click', () => openLightbox(img.src, 'LOCA KURUMSAL LOGOSU'));
   });
 
-  // Init
+  const customLogoInput = document.getElementById('customLogoInput');
+  if (customLogoInput) {
+    customLogoInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        localStorage.setItem(LOGO_KEY, ev.target.result);
+        applyAppLogo();
+        showToast('✅ Kurumsal logo güncellendi.');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  const btnResetLogo = document.getElementById('btnResetLogo');
+  if (btnResetLogo) {
+    btnResetLogo.addEventListener('click', () => {
+      localStorage.removeItem(LOGO_KEY);
+      if (customLogoInput) customLogoInput.value = '';
+      applyAppLogo();
+      showToast('Varsayılan LOCA KURUMSAL logosuna dönüldü.');
+    });
+  }
+
+  applyAppLogo();
+
   setDefaultDate();
   initSupabase();
+  updateAuthUI();
   renderAll();
 </script>
 </body>
