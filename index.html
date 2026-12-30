@@ -304,6 +304,8 @@
     .badge-type { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
     .badge-gelen { background: #dbeafe; color: #1e40af; }
     .badge-giden { background: #fef3c7; color: #92400e; }
+    .badge-in { background: #dcfce7; color: #166534; }
+    .badge-out { background: #f1f5f9; color: #334155; }
 
     .stats-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -311,10 +313,11 @@
     }
     .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
     .stat-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
-    .stat-value { font-size: 1.5rem; font-weight: 800; color: var(--primary); margin-top: 4px; }
+    .stat-value { font-size: 1.45rem; font-weight: 800; color: var(--primary); margin-top: 4px; }
+    .stat-sub { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
 
     .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; align-items: center; }
-    .filter-bar input, .filter-bar select { min-width: 160px; }
+    .filter-bar input, .filter-bar select { min-width: 150px; }
 
     #lightbox {
       display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.92);
@@ -362,6 +365,17 @@
       box-shadow: 0 6px 20px rgba(0,0,0,0.25); display: none; z-index: 9500;
     }
     #toast.show { display: block; }
+
+    @media print {
+      header, nav.tabs, #authScreen, #toast, #lightbox, #editRecordModal, #adminApprovalModal, .no-print {
+        display: none !important;
+      }
+      body { background: #fff; }
+      main { max-width: 100%; margin: 0; padding: 0; }
+      .tab-panel { display: none !important; }
+      .tab-panel.active { display: block !important; }
+      .card { border: 1px solid #cbd5e1; box-shadow: none; break-inside: avoid; }
+    }
   </style>
 </head>
 <body>
@@ -421,7 +435,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.1</span>
+    <span class="badge">v3.2</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -438,8 +452,9 @@
   <button class="active" data-tab="kapi">🚪 Kapı Hareketleri (Gelen/Giden)</button>
   <button data-tab="kayitlar">📋 Hareket Kayıtları</button>
   <button data-tab="isemirleri">🗂️ İş Emirleri</button>
+  <button data-tab="raporlar">📊 Raporlar</button>
   <button data-tab="personel">👥 Personel &amp; Şifre/Rol</button>
-  <button data-tab="raporlar">💰 Loglar</button>
+  <button data-tab="loglar">📜 Loglar</button>
   <button data-tab="ayarlar">⚙️ Supabase Ayarları</button>
 </nav>
 
@@ -679,6 +694,153 @@
     </div>
   </section>
 
+  <section id="tab-raporlar" class="tab-panel">
+    <div class="card">
+      <div class="card-title">
+        <span>📊 Operasyonel &amp; Finansal Raporlar (Ardiye / Faturalama)</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;" class="no-print">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnRepResetWeek">📅 Son 7 Gün</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnRepExportCsv">📥 Rapor CSV İndir</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">🖨️ Yazdır</button>
+        </div>
+      </div>
+
+      <div class="form-grid" style="margin-bottom:14px;">
+        <div class="form-group">
+          <label for="repStartDate">Başlangıç Tarihi</label>
+          <input type="date" id="repStartDate" />
+        </div>
+        <div class="form-group">
+          <label for="repEndDate">Bitiş Tarihi</label>
+          <input type="date" id="repEndDate" />
+        </div>
+        <div class="form-group">
+          <label for="repFirma">Firma Filtresi</label>
+          <input type="text" id="repFirma" list="dlFirmalar" placeholder="TÜM FİRMALAR" />
+        </div>
+        <div class="form-group">
+          <label for="repYon">Hareket Yönü</label>
+          <select id="repYon">
+            <option value="">TÜMÜ</option>
+            <option value="GELEN">GELEN</option>
+            <option value="GİDEN">GİDEN</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="repNevi">Nevi (Yük Türü)</label>
+          <select id="repNevi">
+            <option value="">TÜM NEVİLER</option>
+            <option value="Konteyner">KONTEYNER</option>
+            <option value="Mermer">MERMER</option>
+            <option value="Tank">TANK</option>
+            <option value="Diğer">DİĞER</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="repDailyRate">Günlük Ardiye Birim Ücret</label>
+          <div style="display:flex;gap:6px;">
+            <input type="number" id="repDailyRate" step="0.01" min="0" value="0" style="flex:1;" placeholder="0" />
+            <select id="repCurrency" style="width:82px;">
+              <option value="USD">USD</option>
+              <option value="TL">TL</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Araç Hareketi (Gelen / Giden)</div>
+          <div class="stat-value" id="repStatArac">0</div>
+          <div class="stat-sub" id="repStatAracSub">0 GELEN / 0 GİDEN</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Toplam Ürün Satırı</div>
+          <div class="stat-value" id="repStatUrun">0</div>
+          <div class="stat-sub" id="repStatKantarSub">Kantar: 0 KG</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Konteyner Kırılımı</div>
+          <div class="stat-value" id="repStatKont">0</div>
+          <div class="stat-sub" id="repStatKontSub">40HC:0 40DC:0 20DC:0 45HC:0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Tank (DOLU / BOŞ)</div>
+          <div class="stat-value" id="repStatTank">0</div>
+          <div class="stat-sub" id="repStatTankSub">0 DOLU / 0 BOŞ</div>
+        </div>
+        <div class="stat-card" style="border-color:var(--accent);background:#eff6ff;">
+          <div class="stat-label" style="color:var(--accent);">Tahmini Toplam Ardiye</div>
+          <div class="stat-value" id="repStatTotalFee" style="color:var(--accent);">0.00 USD</div>
+          <div class="stat-sub" id="repStatDaysSub">Toplam: 0 Gün</div>
+        </div>
+      </div>
+
+      <div style="font-weight:700;font-size:0.95rem;margin:12px 0 8px;color:var(--primary);">Firma Bazlı Özet &amp; Ardiye Tablosu</div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Firma</th>
+              <th>Gelen Araç</th>
+              <th>Giden Araç</th>
+              <th>Ürün Adedi</th>
+              <th>Konteyner</th>
+              <th>Mermer</th>
+              <th>Tank (Dolu/Boş)</th>
+              <th>Kantar (KG)</th>
+              <th>Toplam Gün</th>
+              <th>Tahmini Tutar</th>
+            </tr>
+          </thead>
+          <tbody id="repFirmaTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>🔍 Malzeme Takip Sorgulama (Konteyner / Mermer / Tank No)</span>
+        <button type="button" class="btn btn-secondary btn-sm no-print" id="btnItemExportCsv">📥 Sorgu CSV İndir</button>
+      </div>
+      <div class="filter-bar no-print">
+        <input type="text" id="itemSearchNo" list="dlUrunDetay" placeholder="KONTEYNER / MERMER / TANK NO..." style="flex:1;min-width:220px;" />
+        <select id="itemSearchNevi">
+          <option value="">TÜM NEVİLER</option>
+          <option value="Konteyner">KONTEYNER</option>
+          <option value="Mermer">MERMER</option>
+          <option value="Tank">TANK</option>
+          <option value="Diğer">DİĞER</option>
+        </select>
+        <select id="itemSearchStatus">
+          <option value="">TÜM DURUMLAR</option>
+          <option value="DEPODA">HALA DEPODA</option>
+          <option value="ÇIKTI">ÇIKIŞ YAPILDI</option>
+        </select>
+        <button type="button" class="btn btn-primary btn-sm" id="btnItemSearch">🔍 Sorgula</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnItemClear">Temizle</button>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Nevi</th>
+              <th>Malzeme No</th>
+              <th>Durum</th>
+              <th>Geliş Tarihi</th>
+              <th>Geliş Firma / Araç</th>
+              <th>Çıkış Tarihi</th>
+              <th>Çıkış Firma / Araç</th>
+              <th>Kalış Süresi</th>
+              <th>Ardiye Tutarı</th>
+            </tr>
+          </thead>
+          <tbody id="itemSearchTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
   <section id="tab-personel" class="tab-panel">
     <div class="card" id="pwdRequestsCard" style="border:2px solid var(--warning);background:#fffbeb;">
       <div class="card-title">
@@ -751,7 +913,7 @@
     </div>
   </section>
 
-  <section id="tab-raporlar" class="tab-panel">
+  <section id="tab-loglar" class="tab-panel">
     <div class="card">
       <div class="card-title">Kullanıcı Değişiklik Logları (Audit Trail)</div>
       <div class="table-responsive">
@@ -1313,7 +1475,7 @@
         });
         records = Array.from(byId.values()).sort((a, b) => String(b.tarih || '').localeCompare(String(a.tarih || '')));
         safeSetStorage(STORAGE_KEY, JSON.stringify(records));
-        renderStats(); renderRecords(); renderIsEmirleri();
+        renderStats(); renderRecords(); renderIsEmirleri(); renderReports(); renderItemSearch();
       }
     } catch (_) {}
   }
@@ -1476,6 +1638,10 @@
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
       btn.classList.add('active');
       document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      if (btn.dataset.tab === 'raporlar') {
+        renderReports();
+        renderItemSearch();
+      }
     });
   });
 
@@ -1507,6 +1673,22 @@
     const now = new Date();
     now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
     document.getElementById('tarih').value = now.toISOString().slice(0, 16);
+  }
+
+  function formatDateInput(dateObj) {
+    const d = new Date(dateObj);
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 10);
+  }
+
+  function setDefaultReportWeek() {
+    const end = new Date();
+    const start = new Date();
+    start.setDate(end.getDate() - 7);
+    const sEl = document.getElementById('repStartDate');
+    const eEl = document.getElementById('repEndDate');
+    if (sEl) sEl.value = formatDateInput(start);
+    if (eEl) eEl.value = formatDateInput(end);
   }
 
   function renderDraftProducts() {
@@ -1837,6 +2019,329 @@
     });
   }
 
+  function calcDaysDiff(inDateStr, outDateStr) {
+    if (!inDateStr) return 0;
+    const inDt = new Date(inDateStr);
+    const outDt = outDateStr ? new Date(outDateStr) : new Date();
+    if (isNaN(inDt.getTime()) || isNaN(outDt.getTime())) return 0;
+    const diffMs = outDt.getTime() - inDt.getTime();
+    const days = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+    return Math.max(1, days);
+  }
+
+  function buildItemLifecycleList() {
+    const events = [];
+    records.forEach(r => {
+      (r.urunler || []).forEach(u => {
+        const keyNo = toTrUpper((u.detayNo || '').trim()).replace(/\s+/g, '');
+        if (!keyNo) return;
+        events.push({
+          key: `${toTrUpper(u.nevi)}__${keyNo}`,
+          nevi: u.nevi || '',
+          detayNo: toTrUpper((u.detayNo || '').trim()),
+          extra: u.konteynerTipi || u.tankDurum || (u.kantarAgirlik ? u.kantarAgirlik + ' KG' : ''),
+          yon: r.yon,
+          tarih: r.tarih || '',
+          firma: toTrUpper(r.firma || ''),
+          aracPlaka: r.aracPlaka || '',
+          dorsePlaka: r.dorsePlaka || ''
+        });
+      });
+    });
+
+    events.sort((a, b) => String(a.tarih).localeCompare(String(b.tarih)));
+
+    const grouped = new Map();
+    events.forEach(ev => {
+      if (!grouped.has(ev.key)) grouped.set(ev.key, []);
+      grouped.get(ev.key).push(ev);
+    });
+
+    const lifecycles = [];
+    grouped.forEach(list => {
+      let openIn = null;
+      list.forEach(ev => {
+        if (ev.yon === 'GELEN') {
+          if (openIn) {
+            const days = calcDaysDiff(openIn.tarih, null);
+            lifecycles.push({
+              nevi: openIn.nevi,
+              detayNo: openIn.detayNo,
+              extra: openIn.extra,
+              status: 'DEPODA',
+              inDate: openIn.tarih,
+              inFirma: openIn.firma,
+              inArac: openIn.aracPlaka + (openIn.dorsePlaka ? ' / ' + openIn.dorsePlaka : ''),
+              outDate: '',
+              outFirma: '',
+              outArac: '',
+              days
+            });
+          }
+          openIn = ev;
+        } else if (ev.yon === 'GİDEN') {
+          if (openIn) {
+            const days = calcDaysDiff(openIn.tarih, ev.tarih);
+            lifecycles.push({
+              nevi: openIn.nevi || ev.nevi,
+              detayNo: openIn.detayNo,
+              extra: openIn.extra || ev.extra,
+              status: 'ÇIKTI',
+              inDate: openIn.tarih,
+              inFirma: openIn.firma,
+              inArac: openIn.aracPlaka + (openIn.dorsePlaka ? ' / ' + openIn.dorsePlaka : ''),
+              outDate: ev.tarih,
+              outFirma: ev.firma,
+              outArac: ev.aracPlaka + (ev.dorsePlaka ? ' / ' + ev.dorsePlaka : ''),
+              days
+            });
+            openIn = null;
+          } else {
+            lifecycles.push({
+              nevi: ev.nevi,
+              detayNo: ev.detayNo,
+              extra: ev.extra,
+              status: 'ÇIKTI',
+              inDate: '',
+              inFirma: '',
+              inArac: '',
+              outDate: ev.tarih,
+              outFirma: ev.firma,
+              outArac: ev.aracPlaka + (ev.dorsePlaka ? ' / ' + ev.dorsePlaka : ''),
+              days: 0
+            });
+          }
+        }
+      });
+      if (openIn) {
+        const days = calcDaysDiff(openIn.tarih, null);
+        lifecycles.push({
+          nevi: openIn.nevi,
+          detayNo: openIn.detayNo,
+          extra: openIn.extra,
+          status: 'DEPODA',
+          inDate: openIn.tarih,
+          inFirma: openIn.firma,
+          inArac: openIn.aracPlaka + (openIn.dorsePlaka ? ' / ' + openIn.dorsePlaka : ''),
+          outDate: '',
+          outFirma: '',
+          outArac: '',
+          days
+        });
+      }
+    });
+
+    return lifecycles.sort((a, b) => String(b.inDate || b.outDate).localeCompare(String(a.inDate || a.outDate)));
+  }
+
+  let lastReportRows = [];
+  let lastItemRows = [];
+
+  function renderReports() {
+    const startVal = document.getElementById('repStartDate')?.value || '';
+    const endVal = document.getElementById('repEndDate')?.value || '';
+    const fFirma = toTrUpper((document.getElementById('repFirma')?.value || '').trim());
+    const fYon = document.getElementById('repYon')?.value || '';
+    const fNevi = document.getElementById('repNevi')?.value || '';
+    const dailyRate = parseFloat(document.getElementById('repDailyRate')?.value || '0') || 0;
+    const currency = document.getElementById('repCurrency')?.value || 'USD';
+
+    const filtered = records.filter(r => {
+      const recDate = (r.tarih || '').slice(0, 10);
+      if (startVal && recDate && recDate < startVal) return false;
+      if (endVal && recDate && recDate > endVal) return false;
+      if (fFirma && !toTrUpper(r.firma || '').includes(fFirma)) return false;
+      if (fYon && r.yon !== fYon) return false;
+      if (fNevi && !(r.urunler || []).some(u => u.nevi === fNevi)) return false;
+      return true;
+    });
+
+    const lifecycles = buildItemLifecycleList();
+    const daysByFirma = new Map();
+    let totalDaysAll = 0;
+
+    lifecycles.forEach(lc => {
+      const firmaKey = lc.inFirma || lc.outFirma || 'BİLİNMİYOR';
+      if (fFirma && !firmaKey.includes(fFirma)) return;
+      if (fNevi && lc.nevi !== fNevi) return;
+      const refDate = (lc.inDate || lc.outDate || '').slice(0, 10);
+      if (startVal && refDate && refDate < startVal) return;
+      if (endVal && refDate && refDate > endVal) return;
+      daysByFirma.set(firmaKey, (daysByFirma.get(firmaKey) || 0) + lc.days);
+      totalDaysAll += lc.days;
+    });
+
+    let gelenArac = 0, gidenArac = 0, totalUrun = 0, totalKantar = 0;
+    const kontCount = { '40HC': 0, '40DC': 0, '20DC': 0, '45HC': 0 };
+    let kontTotal = 0, tankDolu = 0, tankBos = 0;
+
+    const firmaMap = new Map();
+
+    filtered.forEach(r => {
+      if (r.yon === 'GELEN') gelenArac++;
+      else gidenArac++;
+
+      const fn = toTrUpper(r.firma || 'BELİRTİLMEMİŞ');
+      if (!firmaMap.has(fn)) {
+        firmaMap.set(fn, { firma: fn, gelen: 0, giden: 0, urun: 0, kont: 0, mermer: 0, tankDolu: 0, tankBos: 0, kantar: 0 });
+      }
+      const fm = firmaMap.get(fn);
+      if (r.yon === 'GELEN') fm.gelen++;
+      else fm.giden++;
+
+      (r.urunler || []).forEach(u => {
+        if (fNevi && u.nevi !== fNevi) return;
+        totalUrun++;
+        fm.urun++;
+        if (u.nevi === 'Konteyner') {
+          kontTotal++;
+          fm.kont++;
+          const tip = toTrUpper(u.konteynerTipi || '');
+          if (Object.prototype.hasOwnProperty.call(kontCount, tip)) kontCount[tip]++;
+        } else if (u.nevi === 'Mermer') {
+          fm.mermer++;
+        } else if (u.nevi === 'Tank') {
+          if (toTrUpper(u.tankDurum) === 'DOLU') { tankDolu++; fm.tankDolu++; }
+          else { tankBos++; fm.tankBos++; }
+        } else if (u.nevi === 'Diğer') {
+          const kg = parseFloat(u.kantarAgirlik || '0') || 0;
+          totalKantar += kg;
+          fm.kantar += kg;
+        }
+      });
+    });
+
+    const totalFeeAll = totalDaysAll * dailyRate;
+    document.getElementById('repStatArac').textContent = filtered.length;
+    document.getElementById('repStatAracSub').textContent = `${gelenArac} GELEN / ${gidenArac} GİDEN`;
+    document.getElementById('repStatUrun').textContent = totalUrun;
+    document.getElementById('repStatKantarSub').textContent = `Kantar: ${totalKantar.toLocaleString('tr-TR')} KG`;
+    document.getElementById('repStatKont').textContent = kontTotal;
+    document.getElementById('repStatKontSub').textContent = `40HC:${kontCount['40HC']} 40DC:${kontCount['40DC']} 20DC:${kontCount['20DC']} 45HC:${kontCount['45HC']}`;
+    document.getElementById('repStatTank').textContent = tankDolu + tankBos;
+    document.getElementById('repStatTankSub').textContent = `${tankDolu} DOLU / ${tankBos} BOŞ`;
+    document.getElementById('repStatTotalFee').textContent = `${totalFeeAll.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
+    document.getElementById('repStatDaysSub').textContent = `Toplam: ${totalDaysAll} Gün`;
+
+    const tbody = document.getElementById('repFirmaTbody');
+    tbody.innerHTML = '';
+    lastReportRows = Array.from(firmaMap.values()).sort((a, b) => (b.urun - a.urun));
+
+    if (!lastReportRows.length) {
+      tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:18px;">Seçilen tarih aralığında ve filtrede kayıt bulunamadı.</td></tr>';
+      return;
+    }
+
+    lastReportRows.forEach(fm => {
+      const fDays = daysByFirma.get(fm.firma) || 0;
+      const fFee = fDays * dailyRate;
+      fm.days = fDays;
+      fm.fee = fFee;
+      fm.currency = currency;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(fm.firma)}</strong></td>
+        <td>${fm.gelen}</td>
+        <td>${fm.giden}</td>
+        <td><strong>${fm.urun}</strong></td>
+        <td>${fm.kont}</td>
+        <td>${fm.mermer}</td>
+        <td>${fm.tankDolu} / ${fm.tankBos}</td>
+        <td>${fm.kantar.toLocaleString('tr-TR')}</td>
+        <td>${fDays} GÜN</td>
+        <td><strong>${fFee.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}</strong></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderItemSearch() {
+    const q = toTrUpper((document.getElementById('itemSearchNo')?.value || '').trim()).replace(/\s+/g, '');
+    const fNevi = document.getElementById('itemSearchNevi')?.value || '';
+    const fStatus = document.getElementById('itemSearchStatus')?.value || '';
+    const dailyRate = parseFloat(document.getElementById('repDailyRate')?.value || '0') || 0;
+    const currency = document.getElementById('repCurrency')?.value || 'USD';
+
+    const all = buildItemLifecycleList();
+    lastItemRows = all.filter(lc => {
+      if (fNevi && lc.nevi !== fNevi) return false;
+      if (fStatus && lc.status !== fStatus) return false;
+      if (q && !toTrUpper(lc.detayNo).replace(/\s+/g, '').includes(q)) return false;
+      return true;
+    });
+
+    const tbody = document.getElementById('itemSearchTbody');
+    tbody.innerHTML = '';
+
+    if (!lastItemRows.length) {
+      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:18px;">Aranan kriterde malzeme hareketi bulunamadı.</td></tr>';
+      return;
+    }
+
+    lastItemRows.forEach(lc => {
+      const fee = lc.days * dailyRate;
+      const statusBadge = lc.status === 'DEPODA'
+        ? '<span class="badge-type badge-in">DEPODA</span>'
+        : '<span class="badge-type badge-out">ÇIKIŞ YAPILDI</span>';
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(toTrUpper(lc.nevi))}</strong></td>
+        <td><strong>${escapeHtml(lc.detayNo)}</strong>${lc.extra ? '<div style="font-size:0.74rem;color:var(--muted);">' + escapeHtml(lc.extra) + '</div>' : ''}</td>
+        <td>${statusBadge}</td>
+        <td style="white-space:nowrap;">${escapeHtml(lc.inDate ? lc.inDate.replace('T', ' ') : '-')}</td>
+        <td>${escapeHtml(lc.inFirma || '-')}<div style="font-size:0.74rem;color:var(--muted);">${escapeHtml(lc.inArac || '-')}</div></td>
+        <td style="white-space:nowrap;">${escapeHtml(lc.outDate ? lc.outDate.replace('T', ' ') : '-')}</td>
+        <td>${escapeHtml(lc.outFirma || '-')}<div style="font-size:0.74rem;color:var(--muted);">${escapeHtml(lc.outArac || '-')}</div></td>
+        <td><strong>${lc.days} GÜN</strong></td>
+        <td><strong>${fee.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}</strong></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  ['repStartDate','repEndDate','repFirma','repYon','repNevi','repDailyRate','repCurrency'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', () => { renderReports(); renderItemSearch(); });
+    el.addEventListener('change', () => { renderReports(); renderItemSearch(); });
+  });
+  document.getElementById('btnRepResetWeek')?.addEventListener('click', () => {
+    setDefaultReportWeek();
+    renderReports();
+  });
+  document.getElementById('btnItemSearch')?.addEventListener('click', renderItemSearch);
+  document.getElementById('btnItemClear')?.addEventListener('click', () => {
+    document.getElementById('itemSearchNo').value = '';
+    document.getElementById('itemSearchNevi').value = '';
+    document.getElementById('itemSearchStatus').value = '';
+    renderItemSearch();
+  });
+  document.getElementById('itemSearchNo')?.addEventListener('input', renderItemSearch);
+  document.getElementById('itemSearchNevi')?.addEventListener('change', renderItemSearch);
+  document.getElementById('itemSearchStatus')?.addEventListener('change', renderItemSearch);
+
+  document.getElementById('btnRepExportCsv')?.addEventListener('click', () => {
+    const headers = ['FİRMA','GELEN ARAÇ','GİDEN ARAÇ','ÜRÜN ADEDİ','KONTEYNER','MERMER','TANK DOLU','TANK BOŞ','KANTAR KG','TOPLAM GÜN','TAHMİNİ TUTAR','PARA BİRİMİ'];
+    const rows = lastReportRows.map(fm => [fm.firma, fm.gelen, fm.giden, fm.urun, fm.kont, fm.mermer, fm.tankDolu, fm.tankBos, fm.kantar, fm.days || 0, (fm.fee || 0).toFixed(2), fm.currency || 'USD']);
+    const csv = [headers, ...rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }));
+    a.download = 'firma_ozet_ve_ardiye_raporu.csv';
+    a.click();
+  });
+
+  document.getElementById('btnItemExportCsv')?.addEventListener('click', () => {
+    const dailyRate = parseFloat(document.getElementById('repDailyRate')?.value || '0') || 0;
+    const currency = document.getElementById('repCurrency')?.value || 'USD';
+    const headers = ['NEVİ','MALZEME NO','DURUM','GELİŞ TARİHİ','GELİŞ FİRMA','GELİŞ ARAÇ','ÇIKIŞ TARİHİ','ÇIKIŞ FİRMA','ÇIKIŞ ARAÇ','KALIŞ GÜNÜ','ARDİYE TUTARI','PARA BİRİMİ'];
+    const rows = lastItemRows.map(lc => [lc.nevi, lc.detayNo, lc.status, lc.inDate, lc.inFirma, lc.inArac, lc.outDate, lc.outFirma, lc.outArac, lc.days, (lc.days * dailyRate).toFixed(2), currency]);
+    const csv = [headers, ...rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }));
+    a.download = 'malzeme_takip_raporu.csv';
+    a.click();
+  });
+
   let editDraftProducts = [];
   let editKapiPhotoData = '';
 
@@ -1970,7 +2475,7 @@
   });
 
   function renderAll() {
-    populateDatalists(); renderStats(); renderRecords(); renderIsEmirleri(); renderPersonel(); renderLogs();
+    populateDatalists(); renderStats(); renderRecords(); renderIsEmirleri(); renderPersonel(); renderLogs(); renderReports(); renderItemSearch();
   }
 
   document.getElementById('filterSearch').addEventListener('input', renderRecords);
@@ -2118,6 +2623,7 @@
   applyAppLogo();
 
   setDefaultDate();
+  setDefaultReportWeek();
   initSupabase();
   updateAuthUI();
   renderAll();
