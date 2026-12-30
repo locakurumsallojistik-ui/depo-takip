@@ -1028,47 +1028,98 @@
 
   const PERSONEL_TABLE = 'personel';
 
+  function extractStaffPayload(row) {
+    if (!row || typeof row !== 'object') return {};
+    const raw = row.payload ?? row.veri ?? row.data ?? row;
+    if (typeof raw === 'string') {
+      try { return JSON.parse(raw); } catch (_) { return {}; }
+    }
+    return (raw && typeof raw === 'object') ? raw : {};
+  }
+
   function mapDbStaffToLocal(row) {
+    const p = extractStaffPayload(row);
+    const adSoyad = toTrUpper(p.name || p.adSoyad || row.ad_soyad || '');
+    const kullaniciAdi = toTrUpper(p.username || p.kullaniciAdi || row.kullanici_adi || p.phone || row.telefon || row.id || '');
+    const sifre = String(p.pass ?? p.sifre ?? row.sifre ?? '');
+    const telefon = toTrUpper(p.phone || p.telefon || row.telefon || '');
+    const gorev = toTrUpper(p.department || p.gorev || row.gorev || '');
+    const rol = toTrUpper(p.role || p.rol || row.rol || 'GÜVENLİK');
+    const rawDurum = toTrUpper(p.status || p.durum || row.durum || 'AKTİF');
+    const durum = rawDurum === 'ACTIVE' ? 'AKTİF' : rawDurum;
     return {
-      id: row.id,
-      adSoyad: toTrUpper(row.ad_soyad || ''),
-      kullaniciAdi: toTrUpper(row.kullanici_adi || ''),
-      sifre: row.sifre || '',
-      telefon: toTrUpper(row.telefon || ''),
-      gorev: toTrUpper(row.gorev || ''),
-      rol: toTrUpper(row.rol || 'GÜVENLİK'),
-      durum: toTrUpper(row.durum || 'AKTİF')
+      id: String(row.id || p.id || kullaniciAdi),
+      adSoyad,
+      kullaniciAdi,
+      sifre,
+      telefon,
+      gorev,
+      rol,
+      durum
     };
   }
 
-  function mapLocalStaffToDb(p) {
-    return {
+  function mapLocalStaffToDb(p, existingRow) {
+    const prevPayload = extractStaffPayload(existingRow);
+    const payload = {
+      ...prevPayload,
       id: p.id,
-      ad_soyad: toTrUpper(p.adSoyad || ''),
-      kullanici_adi: toTrUpper(p.kullaniciAdi || ''),
-      sifre: p.sifre || '',
-      telefon: toTrUpper(p.telefon || ''),
-      gorev: toTrUpper(p.gorev || ''),
-      rol: toTrUpper(p.rol || 'GÜVENLİK'),
-      durum: toTrUpper(p.durum || 'AKTİF'),
+      name: toTrUpper(p.adSoyad || ''),
+      username: toTrUpper(p.kullaniciAdi || ''),
+      pass: String(p.sifre || ''),
+      phone: toTrUpper(p.telefon || ''),
+      department: toTrUpper(p.gorev || ''),
+      role: toTrUpper(p.rol || 'GÜVENLİK'),
+      status: toTrUpper(p.durum || 'AKTİF') === 'AKTİF' ? 'ACTIVE' : toTrUpper(p.durum || 'AKTİF')
+    };
+    const dbRow = {
+      id: String((existingRow && existingRow.id) || p.id),
       updated_at: new Date().toISOString()
     };
+    if (existingRow && Object.prototype.hasOwnProperty.call(existingRow, 'payload')) {
+      dbRow.payload = payload;
+    } else if (existingRow && Object.prototype.hasOwnProperty.call(existingRow, 'veri')) {
+      dbRow.veri = payload;
+    } else {
+      dbRow.payload = payload;
+    }
+    return dbRow;
+  }
+
+  async function findExistingStaffRow(staffObj) {
+    if (!supabaseClient || !staffObj) return null;
+    try {
+      const { data, error } = await supabaseClient.from(PERSONEL_TABLE).select('*');
+      if (error || !Array.isArray(data)) return null;
+      const targetUser = toTrUpper(staffObj.kullaniciAdi || '');
+      const targetPhone = toTrUpper(staffObj.telefon || '');
+      return data.find(row => {
+        const mapped = mapDbStaffToLocal(row);
+        return (staffObj.id && String(row.id) === String(staffObj.id)) ||
+          (targetUser && mapped.kullaniciAdi === targetUser) ||
+          (targetPhone && mapped.telefon === targetPhone);
+      }) || null;
+    } catch (_) {
+      return null;
+    }
   }
 
   async function upsertStaffToSupabase(staffObj) {
     if (!supabaseClient || !staffObj) return;
     try {
-      await supabaseClient.from(PERSONEL_TABLE).upsert([mapLocalStaffToDb(staffObj)], { onConflict: 'kullanici_adi' });
+      const existing = await findExistingStaffRow(staffObj);
+      const rowToSave = mapLocalStaffToDb(staffObj, existing);
+      await supabaseClient.from(PERSONEL_TABLE).upsert([rowToSave], { onConflict: 'id' });
     } catch (_) {}
   }
 
   async function deleteStaffFromSupabase(staffObj) {
     if (!supabaseClient || !staffObj) return;
     try {
-      if (staffObj.id) {
-        await supabaseClient.from(PERSONEL_TABLE).delete().eq('id', staffObj.id);
-      } else if (staffObj.kullaniciAdi) {
-        await supabaseClient.from(PERSONEL_TABLE).delete().eq('kullanici_adi', staffObj.kullaniciAdi);
+      const existing = await findExistingStaffRow(staffObj);
+      const targetId = (existing && existing.id) || staffObj.id;
+      if (targetId) {
+        await supabaseClient.from(PERSONEL_TABLE).delete().eq('id', targetId);
       }
     } catch (_) {}
   }
@@ -1079,23 +1130,14 @@
       const { data, error } = await supabaseClient.from(PERSONEL_TABLE).select('*');
       if (error || !Array.isArray(data)) return;
 
-      if (data.length === 0 && staffList.length > 0) {
-        for (const p of staffList) {
-          await upsertStaffToSupabase(p);
-        }
+      if (data.length === 0) {
         return;
       }
 
-      const remoteList = data.map(mapDbStaffToLocal).filter(x => x.kullaniciAdi);
+      const remoteList = data.map(mapDbStaffToLocal).filter(x => x.kullaniciAdi || x.adSoyad);
       if (remoteList.length) {
-        const mergedMap = new Map();
-        staffList.forEach(p => {
-          if (p.kullaniciAdi) mergedMap.set(toTrUpper(p.kullaniciAdi), p);
-        });
-        remoteList.forEach(r => {
-          mergedMap.set(toTrUpper(r.kullaniciAdi), r);
-        });
-        staffList = Array.from(mergedMap.values());
+        // Supabase is the single source of truth so stale localStorage passwords cannot overwrite DB
+        staffList = remoteList;
         localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
         renderPersonel();
       }
@@ -1151,9 +1193,14 @@
     let found = staffList.find(x => x.kullaniciAdi === u);
     if (!found && supabaseClient) {
       try {
-        const { data } = await supabaseClient.from(PERSONEL_TABLE).select('*').eq('kullanici_adi', u).limit(1);
+        const { data } = await supabaseClient.from(PERSONEL_TABLE).select('*');
+        if (Array.isArray(data)) {
+          const matched = data.map(mapDbStaffToLocal).find(x => x.kullaniciAdi === u || x.telefon === u);
+          if (matched) data.splice(0, data.length, matched);
+          else data.splice(0, data.length);
+        }
         if (Array.isArray(data) && data.length) {
-          found = mapDbStaffToLocal(data[0]);
+          found = data[0];
           if (!staffList.some(x => x.kullaniciAdi === found.kullaniciAdi)) {
             staffList.unshift(found);
             localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
