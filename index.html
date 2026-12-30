@@ -351,6 +351,22 @@
     }
     #lightbox-close:hover { background: var(--danger); }
 
+
+    /* Admin Approval Popup Modal */
+    #adminApprovalModal {
+      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.72);
+      z-index: 9800; align-items: center; justify-content: center; padding: 20px;
+    }
+    #adminApprovalModal.open { display: flex; }
+    .modal-card {
+      background: #fff; width: 100%; max-width: 560px; border-radius: 12px;
+      padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.35); border: 2px solid var(--warning);
+    }
+    .approval-item {
+      border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+      background: #f8fafc; margin-bottom: 10px;
+    }
+
     /* Toast */
     #toast {
       position: fixed; bottom: 20px; right: 20px; background: var(--primary); color: #fff;
@@ -384,13 +400,13 @@
         <button type="button" class="auth-link" id="btnShowForgot">Şifremi Unuttum</button>
       </div>
       <div class="auth-note">
-        Varsayılan Yönetici Girişi: Kullanıcı Kodu <strong>ADMIN</strong> • Şifre <strong>1234</strong>
+        Kurumsal giriş: Yetkili kullanıcı kodunuz ve şifrenizle oturum açın.
       </div>
     </div>
 
     <div id="forgotBox" style="display:none;">
       <div class="auth-title">🔑 Şifre Sıfırlama</div>
-      <div class="auth-sub">Kullanıcı kodunuzu ve kayıtlı telefon numaranızı doğrulayın</div>
+      <div class="auth-sub">Talebiniz <strong>ADMİN</strong> onayına düşer; onaylandıktan sonra yeni şifreniz aktif olur</div>
       <form id="forgotForm" autocomplete="off">
         <div class="form-group" style="margin-bottom:10px;">
           <label for="fpUser">Kullanıcı Kodu</label>
@@ -404,7 +420,7 @@
           <label for="fpNewPass">Yeni Şifre</label>
           <input type="password" id="fpNewPass" class="no-upper" placeholder="Yeni şifre (en az 4 karakter)" minlength="4" required />
         </div>
-        <button type="submit" class="btn btn-success" style="width:100%;">Şifreyi Güncelle</button>
+        <button type="submit" class="btn btn-success" style="width:100%;">ADMİN Onayına Gönder</button>
       </form>
       <div style="text-align:center; margin-top:12px;">
         <button type="button" class="auth-link" id="btnBackLogin">Giriş Ekranına Dön</button>
@@ -776,7 +792,7 @@
         </div>
       </div>
     </div>
-    <div class="card">
+    <div class="card" id="supabaseSettingsCard">
       <div class="card-title">Supabase Bulut Senkronizasyon Ayarları (depo_kayitlari)</div>
       <div class="form-grid">
         <div class="form-group">
@@ -803,6 +819,18 @@
   <div id="lightbox-caption"></div>
 </div>
 
+
+<!-- ADMİN ŞİFRE SIFIRLAMA ONAY POPUP -->
+<div id="adminApprovalModal" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 style="font-size:1.05rem;color:var(--primary);">🔔 Bekleyen Şifre Sıfırlama Talepleri (ADMİN Onayı)</h3>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnCloseApprovalModal">Kapat</button>
+    </div>
+    <div id="approvalListContainer"></div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
@@ -811,11 +839,20 @@
   const STAFF_KEY = 'depo_personel_v3';
   const SESSION_KEY = 'depo_session_v3';
   const SB_CFG_KEY = 'depo_supabase_cfg';
+  const PWD_REQ_KEY = 'depo_pwd_requests_v1';
+  // Tüm telefon ve bilgisayarlarda ortak kullanılacak varsayılan Supabase ayarları (isteğe bağlı doldurun)
+  // Tüm telefon ve bilgisayarlarda ortak kullanılacak varsayılan Supabase ayarları
+  // Kendi projenizin URL ve anon key değerlerini buraya gömün:
+  const EMBEDDED_SUPABASE_CONFIG = {
+    url: 'https://YOUR_PROJECT_REF.supabase.co',
+    anonKey: 'YOUR_SUPABASE_ANON_KEY'
+  };
 
   let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
   let logs = JSON.parse(localStorage.getItem(LOGS_KEY) || '[]');
   let staffList = JSON.parse(localStorage.getItem(STAFF_KEY) || '[]');
   let currentSession = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+  let pwdRequests = JSON.parse(localStorage.getItem(PWD_REQ_KEY) || '[]');
   let supabaseClient = null;
 
   let draftProducts = [];
@@ -879,15 +916,114 @@
     }[s]));
   }
 
+
+  function isAdmin() {
+    return currentSession && toTrUpper(currentSession.rol) === 'ADMİN';
+  }
+
+  function applyRolePermissions() {
+    const admin = isAdmin();
+    const ayarTabBtn = document.querySelector('nav.tabs button[data-tab="ayarlar"]');
+    const ayarPanel = document.getElementById('tab-ayarlar');
+    const sbCard = document.getElementById('supabaseSettingsCard');
+    if (ayarTabBtn) ayarTabBtn.style.display = admin ? '' : 'none';
+    if (sbCard) sbCard.style.display = admin ? '' : 'none';
+    if (!admin && ayarPanel && ayarPanel.classList.contains('active')) {
+      document.querySelector('nav.tabs button[data-tab="kapi"]')?.click();
+    }
+  }
+
+  function savePwdRequests() {
+    localStorage.setItem(PWD_REQ_KEY, JSON.stringify(pwdRequests));
+  }
+
+  function openApprovalModal() {
+    if (!isAdmin()) return;
+    const pending = pwdRequests.filter(r => r.status === 'PENDING');
+    const box = document.getElementById('approvalListContainer');
+    if (!pending.length) {
+      box.innerHTML = '<div style="color:var(--muted);font-size:0.9rem;">Onay bekleyen şifre sıfırlama talebi yok.</div>';
+    } else {
+      box.innerHTML = '';
+      pending.forEach(req => {
+        const div = document.createElement('div');
+        div.className = 'approval-item';
+        div.innerHTML = `
+          <div style="font-weight:700;color:var(--primary);">${escapeHtml(req.adSoyad)} (${escapeHtml(req.kullaniciAdi)})</div>
+          <div style="font-size:0.82rem;color:var(--muted);margin:4px 0;">Tarih: ${escapeHtml(req.createdAt)} • Telefon: ${escapeHtml(req.telefon || '-')}</div>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button type="button" class="btn btn-success btn-sm" data-approve="${req.id}">✅ Onayla ve Aktif Et</button>
+            <button type="button" class="btn btn-danger btn-sm" data-reject="${req.id}">❌ Reddet</button>
+          </div>
+        `;
+        div.querySelector('[data-approve]').onclick = () => {
+          const staff = staffList.find(s => s.kullaniciAdi === req.kullaniciAdi);
+          if (staff) {
+            staff.sifre = req.newPass;
+            localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
+          }
+          req.status = 'APPROVED';
+          req.decidedAt = new Date().toLocaleString('tr-TR');
+          req.decidedBy = currentSession.adSoyad;
+          savePwdRequests();
+          if (supabaseClient) {
+            supabaseClient.from('sifre_talepleri').update({
+              status: 'APPROVED',
+              decided_by: currentSession.adSoyad,
+              decided_at: new Date().toISOString()
+            }).eq('id', req.id).then(() => {}).catch(() => {});
+          }
+          addLog('ŞİFRE ONAYLANDI', `${req.kullaniciAdi} YENİ ŞİFRESİ AKTİF EDİLDİ`);
+          showToast(`✅ ${req.kullaniciAdi} için yeni şifre aktif edildi.`);
+          openApprovalModal();
+        };
+        div.querySelector('[data-reject]').onclick = () => {
+          req.status = 'REJECTED';
+          req.decidedAt = new Date().toLocaleString('tr-TR');
+          req.decidedBy = currentSession.adSoyad;
+          savePwdRequests();
+          if (supabaseClient) {
+            supabaseClient.from('sifre_talepleri').update({
+              status: 'REJECTED',
+              decided_by: currentSession.adSoyad,
+              decided_at: new Date().toISOString()
+            }).eq('id', req.id).then(() => {}).catch(() => {});
+          }
+          addLog('ŞİFRE REDDEDİLDİ', `${req.kullaniciAdi} TALEBİ REDDEDİLDİ`);
+          showToast(`❌ ${req.kullaniciAdi} talebi reddedildi.`);
+          openApprovalModal();
+        };
+        box.appendChild(div);
+      });
+    }
+    document.getElementById('adminApprovalModal').classList.add('open');
+  }
+
+  function checkPendingAdminPopup() {
+    if (!isAdmin()) return;
+    const pendingCount = pwdRequests.filter(r => r.status === 'PENDING').length;
+    if (pendingCount > 0) {
+      showToast(`🔔 ${pendingCount} adet şifre sıfırlama talebi onayınızı bekliyor!`);
+      openApprovalModal();
+    }
+  }
+
+  document.getElementById('btnCloseApprovalModal').onclick = () => {
+    document.getElementById('adminApprovalModal').classList.remove('open');
+  };
+
   // AUTH / LOGIN / ŞİFREMİ UNUTTUM
   function updateAuthUI() {
     const authScreen = document.getElementById('authScreen');
     if (currentSession) {
       authScreen.classList.add('hidden');
       document.getElementById('activeUserBadge').textContent = `${currentSession.adSoyad} (${currentSession.rol})`;
+      applyRolePermissions();
+      checkPendingAdminPopup();
     } else {
       authScreen.classList.remove('hidden');
       document.getElementById('activeUserBadge').textContent = 'Giriş Yapılmadı';
+      applyRolePermissions();
     }
   }
 
@@ -914,7 +1050,7 @@
     showToast(`Hoş geldiniz, ${found.adSoyad}`);
   });
 
-  document.getElementById('forgotForm').addEventListener('submit', (e) => {
+  document.getElementById('forgotForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const u = toTrUpper(document.getElementById('fpUser').value.trim());
     const tel = toTrUpper(document.getElementById('fpPhone').value.trim());
@@ -922,12 +1058,34 @@
     const found = staffList.find(x => x.kullaniciAdi === u);
     if (!found) return showToast('❌ Bu kullanıcı kodu bulunamadı!');
     if (found.telefon && found.telefon !== tel) return showToast('❌ Kayıtlı telefon numarası eşleşmiyor!');
-    found.sifre = newPass;
-    localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
-    addLog('ŞİFRE SIFIRLANDI', `${found.adSoyad} ŞİFREMİ UNUTTUM İLE ŞİFRESİNİ YENİLEDİ`);
+    const reqItem = {
+      id: 'PWD-' + Date.now(),
+      kullaniciAdi: found.kullaniciAdi,
+      adSoyad: found.adSoyad,
+      telefon: tel,
+      newPass,
+      status: 'PENDING',
+      createdAt: new Date().toLocaleString('tr-TR')
+    };
+    pwdRequests.unshift(reqItem);
+    savePwdRequests();
+    if (supabaseClient) {
+      try {
+        await supabaseClient.from('sifre_talepleri').insert([{
+          id: reqItem.id,
+          kullanici_adi: reqItem.kullaniciAdi,
+          ad_soyad: reqItem.adSoyad,
+          telefon: reqItem.telefon,
+          new_pass: reqItem.newPass,
+          status: 'PENDING',
+          created_at: new Date().toISOString()
+        }]);
+      } catch (_) {}
+    }
+    addLog('ŞİFRE TALEBİ', `${found.adSoyad} ŞİFRE SIFIRLAMA ONAYI BEKLİYOR`);
     document.getElementById('forgotForm').reset();
     document.getElementById('btnBackLogin').click();
-    showToast('✅ Şifreniz güncellendi. Yeni şifrenizle giriş yapabilirsiniz.');
+    showToast('🔔 Talebiniz ADMİN onayına gönderildi. Onay sonrası yeni şifreniz aktif olur.');
   });
 
   document.getElementById('btnLogout').onclick = () => {
@@ -1350,7 +1508,11 @@
 
   // Supabase
   function initSupabase() {
-    const saved = JSON.parse(localStorage.getItem(SB_CFG_KEY) || 'null');
+    const localSaved = JSON.parse(localStorage.getItem(SB_CFG_KEY) || 'null');
+    const embedded = (EMBEDDED_SUPABASE_CONFIG && EMBEDDED_SUPABASE_CONFIG.url && EMBEDDED_SUPABASE_CONFIG.anonKey)
+      ? { url: EMBEDDED_SUPABASE_CONFIG.url, key: EMBEDDED_SUPABASE_CONFIG.anonKey }
+      : null;
+    const saved = (localSaved && localSaved.url && localSaved.key) ? localSaved : embedded;
     if (saved && saved.url && saved.key && window.supabase) {
       document.getElementById('sbUrl').value = saved.url;
       document.getElementById('sbKey').value = saved.key;
@@ -1358,6 +1520,35 @@
         supabaseClient = window.supabase.createClient(saved.url, saved.key);
         document.getElementById('syncDot').classList.add('online');
         document.getElementById('syncText').textContent = 'Supabase Bağlı (depo_kayitlari)';
+        supabaseClient.from('sifre_talepleri').select('*').eq('status', 'PENDING').then(({ data }) => {
+          if (Array.isArray(data) && data.length) {
+            data.forEach(row => {
+              const mapped = {
+                id: row.id,
+                kullaniciAdi: row.kullanici_adi,
+                adSoyad: row.ad_soyad,
+                telefon: row.telefon || '',
+                newPass: row.new_pass,
+                status: row.status,
+                createdAt: row.created_at ? new Date(row.created_at).toLocaleString('tr-TR') : ''
+              };
+              if (!pwdRequests.some(x => x.id === mapped.id)) pwdRequests.unshift(mapped);
+            });
+            savePwdRequests();
+            checkPendingAdminPopup();
+          }
+        }).catch(() => {});
+        if (supabaseClient.channel) {
+          supabaseClient.channel('pwd-requests-watch')
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'sifre_talepleri' }, (payload) => {
+              const row = payload.new;
+              if (row && !pwdRequests.some(x => x.id === row.id)) {
+                pwdRequests.unshift(row);
+                savePwdRequests();
+                checkPendingAdminPopup();
+              }
+            }).subscribe();
+        }
       } catch (_) {}
     }
   }
