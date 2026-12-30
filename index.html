@@ -213,6 +213,7 @@
       max-width: 90vw;
     }
     .row-actions { display: flex; gap: 6px; }
+    input.upper-input { text-transform: uppercase; }
   </style>
 </head>
 <body>
@@ -502,7 +503,7 @@
     function normalizeRemoteRecord(row) {
       if (!row) return null;
       const data = (row.payload && typeof row.payload === 'object') ? row.payload : row;
-      return {
+      return normalizeRecordUpper({
         id: String(row.id ?? data.id ?? ''),
         date: data.date || row.date || new Date().toLocaleDateString('tr-TR'),
         dir: data.dir || row.dir || 'GELECEK',
@@ -515,7 +516,7 @@
         tryAmt: Number(data.tryAmt ?? row.try_amt ?? row.tryAmt ?? 0),
         usdAmt: Number(data.usdAmt ?? row.usd_amt ?? row.usdAmt ?? 0),
         note: data.note || row.note || ''
-      };
+      });
     }
 
     async function pullRemoteRecords() {
@@ -599,7 +600,7 @@ async function syncRecordRemote(record) {
         const map = new Map(state.staff.map((s) => [s.id, s]));
         for (const r of rows) {
           const item = (r.payload && typeof r.payload === 'object') ? r.payload : r;
-          if (item.id && item.phone) map.set(item.id, item);
+          if (item.id && item.phone) map.set(item.id, normalizeStaffUpper(item));
         }
         state.staff = [...map.values()];
         saveLocal();
@@ -657,11 +658,11 @@ async function syncRecordRemote(record) {
       if (name === null) return;
       const phone = window.prompt('Telefon:', person.phone);
       if (phone === null) return;
-      person.name = name.trim() || person.name;
+      person.name = toUpperTR(name.trim()) || person.name;
       person.phone = phone.trim() || person.phone;
       saveLocal();
       syncStaffRemote(person);
-      logAudit('PERSONEL_GUNCELLE', `${person.name} (${person.phone})`);
+      logAudit('PERSONEL_GUNCELLE', toUpperTR(`${person.name} (${person.phone})`));
       renderStaff();
       toast('Personel güncellendi');
     }
@@ -952,6 +953,54 @@ async function syncRecordRemote(record) {
       renderAudit();
     }
 
+    function toUpperTR(v) {
+      return String(v ?? '').toLocaleUpperCase('tr-TR');
+    }
+
+    function normalizeRecordUpper(rec) {
+      if (!rec || typeof rec !== 'object') return rec;
+      return {
+        ...rec,
+        dir: toUpperTR(rec.dir),
+        status: toUpperTR(rec.status),
+        company: toUpperTR(rec.company),
+        plate: toUpperTR(rec.plate),
+        type: toUpperTR(rec.type),
+        seal: toUpperTR(rec.seal),
+        note: toUpperTR(rec.note)
+      };
+    }
+
+    function normalizeStaffUpper(person) {
+      if (!person || typeof person !== 'object') return person;
+      return {
+        ...person,
+        name: toUpperTR(person.name),
+        role: toUpperTR(person.role),
+        status: toUpperTR(person.status)
+      };
+    }
+
+    function bindUppercaseInputs() {
+      const excludedTypes = new Set(['password', 'number', 'email', 'date', 'time', 'datetime-local', 'month', 'week', 'file', 'hidden', 'checkbox', 'radio']);
+      document.querySelectorAll('input').forEach((inp) => {
+        const type = (inp.type || 'text').toLowerCase();
+        if (excludedTypes.has(type)) return;
+        inp.classList.add('upper-input');
+        inp.addEventListener('input', () => {
+          const start = inp.selectionStart;
+          const end = inp.selectionEnd;
+          const upper = toUpperTR(inp.value);
+          if (inp.value !== upper) {
+            inp.value = upper;
+            if (typeof start === 'number' && typeof end === 'number') {
+              try { inp.setSelectionRange(start, end); } catch {}
+            }
+          }
+        });
+      });
+    }
+
     function esc(v) {
       return String(v ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
@@ -1014,14 +1063,14 @@ async function syncRecordRemote(record) {
           : new Date().toLocaleDateString('tr-TR'),
         dir: document.getElementById('recDir').value,
         status: document.getElementById('recStatus').value,
-        company: document.getElementById('recCompany').value.trim(),
-        plate: document.getElementById('recPlate').value.trim().toUpperCase(),
-        type: document.getElementById('recType').value,
-        seal: document.getElementById('recSeal').value.trim(),
+        company: toUpperTR(document.getElementById('recCompany').value.trim()),
+        plate: toUpperTR(document.getElementById('recPlate').value.trim()),
+        type: toUpperTR(document.getElementById('recType').value),
+        seal: toUpperTR(document.getElementById('recSeal').value.trim()),
         vcm: document.getElementById('recVcm').value === '' ? null : Number(document.getElementById('recVcm').value),
         tryAmt: Number(document.getElementById('recTry').value || 0),
         usdAmt: Number(document.getElementById('recUsd').value || 0),
-        note: document.getElementById('recNote').value.trim()
+        note: toUpperTR(document.getElementById('recNote').value.trim())
       };
       state.tombstones.delete(rec.id);
       if (existingId) {
@@ -1073,9 +1122,9 @@ async function syncRecordRemote(record) {
       const item = {
         id: 'gate_' + Date.now(),
         time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
-        plate: document.getElementById('gatePlate').value.trim().toUpperCase(),
-        trailer: document.getElementById('gateTrailer').value.trim().toUpperCase(),
-        company: document.getElementById('gateCompany').value.trim(),
+        plate: toUpperTR(document.getElementById('gatePlate').value.trim()),
+        trailer: toUpperTR(document.getElementById('gateTrailer').value.trim()),
+        company: toUpperTR(document.getElementById('gateCompany').value.trim()),
         photoData
       };
       state.gate.unshift(item);
@@ -1090,9 +1139,9 @@ async function syncRecordRemote(record) {
       e.preventDefault();
       const person = {
         id: 'u_' + Date.now(),
-        name: document.getElementById('staffName').value.trim(),
+        name: toUpperTR(document.getElementById('staffName').value.trim()),
         phone: document.getElementById('staffPhone').value.trim(),
-        role: document.getElementById('staffRole').value,
+        role: toUpperTR(document.getElementById('staffRole').value),
         pass: document.getElementById('staffPass').value.trim() || '1234',
         status: 'ACTIVE',
         resetRequested: false,
@@ -1226,6 +1275,7 @@ async function syncRecordRemote(record) {
       startRealtimeSync();
     }
 
+    bindUppercaseInputs();
     if (state.session) {
       bootApp();
     }
