@@ -303,23 +303,28 @@
           <form id="recordForm" class="form-grid">
             <input type="hidden" id="recId" />
             <div class="field"><label>Yön</label>
-              <select id="recDir"><option value="GELECEK">GELECEK</option><option value="GİDECEK">GİDECEK</option></select>
+              <select id="recDir"><option value="GELEN">GELEN</option><option value="GİDEN">GİDEN</option></select>
             </div>
             <div class="field"><label>Durum</label>
               <select id="recStatus"><option value="DEPODA">DEPODA</option><option value="BEKLIYOR">BEKLIYOR</option><option value="CIKTI">CIKTI</option></select>
             </div>
-            <div class="field"><label>Firma</label><input id="recCompany" required /></div>
+            <div class="field"><label>Firma (Seç veya Yeni Yaz)</label>
+              <input id="recCompany" list="companyList" required placeholder="Seçin veya yeni firma yazın" />
+              <datalist id="companyList"></datalist>
+            </div>
             <div class="field"><label>Plaka</label><input id="recPlate" required /></div>
             <div class="field"><label>Nevi / Tip</label>
               <select id="recType">
                 <option>40HC</option><option>40DC</option><option>20DC</option><option>45HC</option>
-                <option>MERMER</option><option>TANK DOLU</option><option>TANK BOŞ</option>
+                <option>MERMER</option><option>TANK DOLU</option><option>TANK BOŞ</option><option>DİĞER</option>
               </select>
             </div>
-            <div class="field"><label>Mühür / Konteyner No</label><input id="recSeal" /></div>
+            <div class="field"><label>Konteyner No</label><input id="recContainer" placeholder="Örn: MSCU1234567" /></div>
+            <div class="field"><label>Mühür No</label><input id="recSeal" placeholder="Örn: TR123456" /></div>
             <div class="field"><label>VCM Tartım (kg)</label><input id="recVcm" type="number" step="0.01" /></div>
             <div class="field"><label>Tutar (TRY)</label><input id="recTry" type="number" step="0.01" value="0" /></div>
             <div class="field"><label>Tutar (USD)</label><input id="recUsd" type="number" step="0.01" value="0" /></div>
+            <div class="field"><label>Çıkış Tarihi</label><input id="recExitDate" type="date" /></div>
             <div class="field" style="grid-column:1/-1;"><label>Not</label><input id="recNote" /></div>
             <div style="grid-column:1/-1;display:flex;gap:8px;">
               <button class="primary" type="submit">Kaydet</button>
@@ -343,8 +348,9 @@
             <table>
               <thead>
                 <tr>
-                  <th>Tarih</th><th>Yön</th><th>Durum</th><th>Firma</th><th>Plaka</th>
-                  <th>Nevi</th><th>Mühür</th><th class="num">VCM</th><th class="num">TRY</th>
+                  <th>Giriş Tarihi</th><th>Yön</th><th>Durum</th><th>Firma</th><th>Plaka</th>
+                  <th>Nevi</th><th>Konteyner No</th><th>Mühür No</th><th class="num">Bekleme (Gün)</th>
+                  <th>Çıkış Tarihi</th><th class="num">VCM</th><th class="num">TRY</th>
                   <th class="num">USD</th><th>İşlem</th>
                 </tr>
               </thead>
@@ -542,12 +548,15 @@
       return normalizeRecordUpper({
         id: String(row.id ?? data.id ?? ''),
         date: data.date || row.date || new Date().toLocaleDateString('tr-TR'),
-        dir: data.dir || row.dir || 'GELECEK',
+        dir: (data.dir || row.dir || 'GELEN').replace('GELECEK', 'GELEN').replace('GİDECEK', 'GİDEN'),
         status: data.status || row.status || 'DEPODA',
         company: data.company || row.company || '',
         plate: data.plate || row.plate || '',
         type: data.type || row.type || '40HC',
+        containerNo: data.containerNo || row.container_no || row.containerNo || '',
         seal: data.seal || row.seal || '',
+        exitDate: data.exitDate || row.exit_date || row.exitDate || '',
+        exitNote: data.exitNote || row.exit_note || row.exitNote || '',
         vcm: data.vcm ?? row.vcm ?? null,
         tryAmt: Number(data.tryAmt ?? row.try_amt ?? row.tryAmt ?? 0),
         usdAmt: Number(data.usdAmt ?? row.usd_amt ?? row.usdAmt ?? 0),
@@ -899,8 +908,8 @@ async function syncRecordRemote(record) {
 
     function renderHome() {
       const recs = state.records.filter((r) => !state.tombstones.has(r.id));
-      const incoming = recs.filter((r) => r.dir === 'GELECEK').length;
-      const outgoing = recs.filter((r) => r.dir === 'GİDECEK').length;
+      const incoming = recs.filter((r) => r.dir === 'GELEN' || r.dir === 'GELECEK').length;
+      const outgoing = recs.filter((r) => r.dir === 'GİDEN' || r.dir === 'GİDECEK').length;
       const inDepot = recs.filter((r) => r.status === 'DEPODA').length;
       const exited = recs.filter((r) => r.status === 'CIKTI').length;
 
@@ -932,13 +941,66 @@ async function syncRecordRemote(record) {
       applyRightAlignToNumericCells(document.getElementById('view-home'));
     }
 
+    function parseTrDate(dateStr) {
+      if (!dateStr) return null;
+      const s = String(dateStr).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+        const [y, m, d] = s.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+      const parts = s.split('.');
+      if (parts.length === 3) {
+        const [d, m, y] = parts.map(Number);
+        if (y && m && d) return new Date(y, m - 1, d);
+      }
+      const dt = new Date(s);
+      return Number.isNaN(dt.getTime()) ? null : dt;
+    }
+
+    function calcWaitDays(rec) {
+      const start = parseTrDate(rec.date);
+      if (!start) return 0;
+      const end = (rec.status === 'CIKTI' && rec.exitDate) ? (parseTrDate(rec.exitDate) || new Date()) : new Date();
+      const s0 = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+      const e0 = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+      return Math.max(0, Math.round((e0 - s0) / 86400000));
+    }
+
+    function refreshCompanyOptions() {
+      const dl = document.getElementById('companyList');
+      if (!dl) return;
+      const companies = [...new Set(
+        state.records.filter((r) => !state.tombstones.has(r.id)).map((r) => toUpperTR((r.company || '').trim())).filter(Boolean)
+      )].sort((a, b) => a.localeCompare(b, 'tr'));
+      dl.innerHTML = companies.map((c) => `<option value="${esc(c)}"></option>`).join('');
+    }
+
+    async function markRecordExit(id) {
+      const rec = state.records.find((r) => r.id === id);
+      if (!rec) return;
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const exitDate = window.prompt('Çıkış Tarihi (YYYY-AA-GG):', rec.exitDate || todayIso);
+      if (exitDate === null) return;
+      const exitNote = window.prompt('Çıkış Notu (opsiyonel):', rec.exitNote || '');
+      if (exitNote === null) return;
+      rec.status = 'CIKTI';
+      rec.exitDate = exitDate.trim() || todayIso;
+      rec.exitNote = toUpperTR(exitNote.trim());
+      saveLocal();
+      await syncRecordRemote(rec);
+      logAudit('DEPO_CIKIS', `${rec.plate} - ${rec.company} (${rec.exitDate})`);
+      renderAll();
+      toast('Depodan çıkış kaydedildi');
+    }
+
     function renderRecords() {
+      refreshCompanyOptions();
       const q = document.getElementById('recSearch').value.trim().toLowerCase();
       const st = document.getElementById('recStatusFilter').value;
       const rows = state.records
         .filter((r) => !state.tombstones.has(r.id))
         .filter((r) => (!st || r.status === st))
-        .filter((r) => !q || [r.company, r.plate, r.seal, r.type].some((x) => String(x || '').toLowerCase().includes(q)));
+        .filter((r) => !q || [r.company, r.plate, r.containerNo, r.seal, r.type].some((x) => String(x || '').toLowerCase().includes(q)));
 
       document.getElementById('recordsBody').innerHTML = rows.map((r) => `
         <tr>
@@ -948,16 +1010,20 @@ async function syncRecordRemote(record) {
           <td>${esc(r.company)}</td>
           <td>${esc(r.plate)}</td>
           <td>${esc(r.type)}</td>
+          <td>${esc(r.containerNo || '-')}</td>
           <td>${esc(r.seal || '-')}</td>
+          <td class="num">${calcWaitDays(r)} gün</td>
+          <td>${esc(r.exitDate || '-')}</td>
           <td class="num">${r.vcm ?? '-'}</td>
           <td class="num">${fmtMoney(r.tryAmt)}</td>
           <td class="num">${fmtMoney(r.usdAmt)}</td>
           <td class="row-actions">
+            ${r.status !== 'CIKTI' ? `<button onclick="markRecordExit('${r.id}')">Çıkış Yap</button>` : ''}
             <button onclick="editRecord('${r.id}')">Düzenle</button>
             <button class="danger" onclick="removeRecord('${r.id}')">Sil</button>
           </td>
         </tr>
-      `).join('') || '<tr><td colspan="11">Kayıt bulunamadı</td></tr>';
+      `).join('') || '<tr><td colspan="14">Kayıt bulunamadı</td></tr>';
     }
 
     function editRecord(id) {
@@ -969,7 +1035,9 @@ async function syncRecordRemote(record) {
       document.getElementById('recCompany').value = r.company;
       document.getElementById('recPlate').value = r.plate;
       document.getElementById('recType').value = r.type;
+      document.getElementById('recContainer').value = r.containerNo || '';
       document.getElementById('recSeal').value = r.seal || '';
+      document.getElementById('recExitDate').value = r.exitDate || '';
       document.getElementById('recVcm').value = r.vcm ?? '';
       document.getElementById('recTry').value = r.tryAmt ?? 0;
       document.getElementById('recUsd').value = r.usdAmt ?? 0;
@@ -1010,12 +1078,15 @@ async function syncRecordRemote(record) {
       const rec = {
         id: 'rec_' + Date.now(),
         date: new Date().toLocaleDateString('tr-TR'),
-        dir: 'GELECEK',
+        dir: 'GELEN',
         status: 'DEPODA',
         company: g.company,
         plate: g.plate,
         type: '40HC',
-        seal: g.trailer || '',
+        containerNo: g.trailer || '',
+        seal: '',
+        exitDate: '',
+        exitNote: '',
         vcm: null,
         tryAmt: 0,
         usdAmt: 0,
@@ -1104,7 +1175,9 @@ async function syncRecordRemote(record) {
         company: toUpperTR(rec.company),
         plate: toUpperTR(rec.plate),
         type: toUpperTR(rec.type),
+        containerNo: toUpperTR(rec.containerNo),
         seal: toUpperTR(rec.seal),
+        exitNote: toUpperTR(rec.exitNote),
         note: toUpperTR(rec.note)
       };
     }
@@ -1205,7 +1278,10 @@ async function syncRecordRemote(record) {
         company: toUpperTR(document.getElementById('recCompany').value.trim()),
         plate: toUpperTR(document.getElementById('recPlate').value.trim()),
         type: toUpperTR(document.getElementById('recType').value),
+        containerNo: toUpperTR(document.getElementById('recContainer').value.trim()),
         seal: toUpperTR(document.getElementById('recSeal').value.trim()),
+        exitDate: document.getElementById('recExitDate').value || '',
+        exitNote: existingId ? (state.records.find((x) => x.id === existingId)?.exitNote || '') : '',
         vcm: document.getElementById('recVcm').value === '' ? null : Number(document.getElementById('recVcm').value),
         tryAmt: Number(document.getElementById('recTry').value || 0),
         usdAmt: Number(document.getElementById('recUsd').value || 0),
@@ -1239,9 +1315,9 @@ async function syncRecordRemote(record) {
 
     document.getElementById('exportCsvBtn').addEventListener('click', () => {
       const recs = state.records.filter((r) => !state.tombstones.has(r.id));
-      const header = ['Tarih', 'Yon', 'Durum', 'Firma', 'Plaka', 'Nevi', 'Muhur', 'VCM', 'TRY', 'USD', 'Not'];
+      const header = ['Giris Tarihi', 'Yon', 'Durum', 'Firma', 'Plaka', 'Nevi', 'Konteyner No', 'Muhur No', 'Bekleme Gun', 'Cikis Tarihi', 'VCM', 'TRY', 'USD', 'Not'];
       const lines = [header.join(';')].concat(
-        recs.map((r) => [r.date, r.dir, r.status, r.company, r.plate, r.type, r.seal, r.vcm ?? '', r.tryAmt, r.usdAmt, r.note]
+        recs.map((r) => [r.date, r.dir, r.status, r.company, r.plate, r.type, r.containerNo, r.seal, calcWaitDays(r), r.exitDate, r.vcm ?? '', r.tryAmt, r.usdAmt, r.note]
           .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'))
       );
       const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
