@@ -534,11 +534,6 @@
             remoteMap.set(rec.id, rec);
           }
         }
-        for (const localRec of state.records) {
-          if (!state.tombstones.has(localRec.id) && !remoteMap.has(localRec.id)) {
-            remoteMap.set(localRec.id, localRec);
-          }
-        }
         state.records = [...remoteMap.values()];
         saveLocal();
         setSyncStatus('ok', 'Supabase Bağlı');
@@ -996,6 +991,7 @@ async function syncRecordRemote(record) {
     });
 
     document.getElementById('logoutBtn').addEventListener('click', () => {
+      stopRealtimeSync();
       logAudit('CIKIS', state.session?.name || '');
       state.session = null;
       localStorage.removeItem(STORAGE_KEYS.session);
@@ -1111,6 +1107,113 @@ async function syncRecordRemote(record) {
       toast('Personel eklendi');
     });
 
+    let realtimeSocket = null;
+    let realtimeHeartbeat = null;
+    let pollTimer = null;
+    let syncDebounceTimer = null;
+
+    function isEditingRecordForm() {
+      const active = document.activeElement;
+      const form = document.getElementById('recordForm');
+      const recId = document.getElementById('recId')?.value;
+      return Boolean(recId) || Boolean(form && active && form.contains(active) && ['INPUT', 'SELECT', 'TEXTAREA'].includes(active.tagName));
+    }
+
+    function scheduleCloudRefresh(forceRender = false) {
+      clearTimeout(syncDebounceTimer);
+      syncDebounceTimer = setTimeout(async () => {
+        await pullRemoteStaff();
+        await pullRemoteRecords();
+        if (forceRender || !isEditingRecordForm()) {
+          renderAll();
+        } else {
+          renderHome();
+          renderReports();
+          renderStaff();
+          renderAudit();
+        }
+      }, 250);
+    }
+
+    function startRealtimeSync() {
+      if (!hasSupabase()) return;
+      stopRealtimeSync();
+
+      const wsUrl = SUPABASE_CONFIG.url.replace(/^http/, 'ws') +
+        `/realtime/v1/websocket?apikey=${encodeURIComponent(SUPABASE_CONFIG.anonKey)}&vsn=1.0.0`;
+
+      try {
+        realtimeSocket = new WebSocket(wsUrl);
+
+        realtimeSocket.onopen = () => {
+          const joinMsg = (topic, table) => ({
+            topic,
+            event: 'phx_join',
+            payload: {
+              config: {
+                postgres_changes: [
+                  { event: '*', schema: 'public', table }
+                ]
+              }
+            },
+            ref: topic
+          });
+          realtimeSocket.send(JSON.stringify(joinMsg('realtime:depo', SUPABASE_CONFIG.table)));
+          realtimeSocket.send(JSON.stringify(joinMsg('realtime:personel', SUPABASE_CONFIG.staffTable)));
+
+          realtimeHeartbeat = setInterval(() => {
+            if (realtimeSocket?.readyState === WebSocket.OPEN) {
+              realtimeSocket.send(JSON.stringify({
+                topic: 'phoenix',
+                event: 'heartbeat',
+                payload: {},
+                ref: 'hb_' + Date.now()
+              }));
+            }
+          }, 25000);
+        };
+
+        realtimeSocket.onmessage = (evt) => {
+          try {
+            const msg = JSON.parse(evt.data);
+            if (msg.event === 'postgres_changes') {
+              scheduleCloudRefresh();
+            }
+          } catch {}
+        };
+
+        realtimeSocket.onclose = () => {
+          clearInterval(realtimeHeartbeat);
+          setTimeout(() => {
+            if (state.session) startRealtimeSync();
+          }, 4000);
+        };
+      } catch {}
+
+      pollTimer = setInterval(() => {
+        if (document.visibilityState === 'visible' && state.session) {
+          scheduleCloudRefresh();
+        }
+      }, 15000);
+    }
+
+    function stopRealtimeSync() {
+      clearInterval(realtimeHeartbeat);
+      clearInterval(pollTimer);
+      clearTimeout(syncDebounceTimer);
+      if (realtimeSocket) {
+        realtimeSocket.onclose = null;
+        realtimeSocket.close();
+        realtimeSocket = null;
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && state.session) {
+        scheduleCloudRefresh();
+      }
+    });
+
     async function bootApp() {
       if (!state.session) return;
       document.getElementById('loginGate').classList.add('hidden');
@@ -1120,6 +1223,7 @@ async function syncRecordRemote(record) {
       await pullRemoteStaff();
       await pullRemoteRecords();
       renderAll();
+      startRealtimeSync();
     }
 
     if (state.session) {
