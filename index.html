@@ -899,6 +899,36 @@
     }
   });
 
+  function safeSetStorage(key, value) {
+    try {
+      localStorage.setItem(key, value);
+      return true;
+    } catch (err) {
+      if (key === STORAGE_KEY && Array.isArray(records) && records.length > 1) {
+        // Önce eski kayıtların büyük fotoğraflarını temizleyip tekrar dene
+        for (let i = records.length - 1; i >= 1; i--) {
+          records[i].kapiFoto = '';
+          if (Array.isArray(records[i].urunler)) {
+            records[i].urunler.forEach(u => { u.irsaliyeFoto = ''; });
+          }
+          try {
+            localStorage.setItem(key, JSON.stringify(records));
+            return true;
+          } catch (_) {}
+        }
+        // Hâlâ sığmıyorsa en eski kayıtları kırp
+        while (records.length > 1) {
+          records.pop();
+          try {
+            localStorage.setItem(key, JSON.stringify(records));
+            return true;
+          } catch (_) {}
+        }
+      }
+      return false;
+    }
+  }
+
   function showToast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg;
@@ -915,7 +945,7 @@
       detail: toTrUpper(detail)
     });
     if (logs.length > 250) logs.pop();
-    localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
+    safeSetStorage(LOGS_KEY, JSON.stringify(logs));
     renderLogs();
   }
 
@@ -1531,7 +1561,7 @@
     };
 
     records.unshift(record);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    safeSetStorage(STORAGE_KEY, JSON.stringify(records));
     if (supabaseClient) {
       try { await supabaseClient.from('depo_kayitlari').insert([{ id: record.id, veri: record }]); } catch (_) {}
     }
@@ -1689,7 +1719,7 @@
       tr.querySelector('[data-del]').onclick = () => {
         if (!confirm('Bu araç kaydını silmek istediğinize emin misiniz?')) return;
         records = records.filter(x => x.id !== r.id);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        safeSetStorage(STORAGE_KEY, JSON.stringify(records));
         addLog('KAYIT SİLİNDİ', `${r.aracPlaka} (${r.yon})`);
         renderAll();
       };
@@ -1726,7 +1756,7 @@
       `;
       tr.querySelector('.status-select').onchange = (e) => {
         r.durum = e.target.value;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        safeSetStorage(STORAGE_KEY, JSON.stringify(records));
         addLog('DURUM GÜNCELLENDİ', `${r.aracPlaka} -> ${r.durum}`);
       };
       tbody.appendChild(tr);
