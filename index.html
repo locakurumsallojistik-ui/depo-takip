@@ -1779,8 +1779,12 @@
         supabaseClient = window.supabase.createClient(saved.url, saved.key);
         document.getElementById('syncDot').classList.add('online');
         document.getElementById('syncText').textContent = 'Supabase Bağlı (depo_kayitlari)';
-        supabaseClient.from('sifre_talepleri').select('*').eq('status', 'PENDING').then(({ data }) => {
-          if (Array.isArray(data) && data.length) {
+        supabaseClient.from('sifre_talepleri').select('*').eq('status', 'PENDING')supabaseClient.from('sifre_talepleri').select('*').eq('status', 'PENDING').then(({ data, error }) => {
+  if (error) {
+    showToast('⚠️ Şifre talepleri okunamadı: ' + error.message);
+    return;
+  }
+  if (Array.isArray(data) && data.length) {
             data.forEach(row => {
               const mapped = {
                 id: row.id,
