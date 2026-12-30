@@ -1278,7 +1278,13 @@
           } else {
             const hasLocalFoto = Boolean(local.kapiFoto) || (Array.isArray(local.urunler) && local.urunler.some(u => u && u.irsaliyeFoto));
             const hasRemoteFoto = Boolean(r.kapiFoto) || (Array.isArray(r.urunler) && r.urunler.some(u => u && u.irsaliyeFoto));
-            byId.set(id, hasRemoteFoto || !hasLocalFoto ? { ...local, ...r } : { ...r, kapiFoto: local.kapiFoto, urunler: local.urunler });
+            const localUpdated = Date.parse(local.updated_at || local.tarih || 0) || 0;
+            const remoteUpdated = Date.parse(row.updated_at || r.updated_at || r.tarih || 0) || 0;
+            const merged = hasRemoteFoto || !hasLocalFoto ? { ...local, ...r } : { ...r, kapiFoto: local.kapiFoto, urunler: local.urunler };
+            if (local.durum && localUpdated > remoteUpdated) {
+              merged.durum = local.durum;
+            }
+            byId.set(id, merged);
           }
         });
         records = Array.from(byId.values()).sort((a, b) => String(b.tarih || '').localeCompare(String(a.tarih || '')));
@@ -1598,7 +1604,12 @@
     records.unshift(record);
     safeSetStorage(STORAGE_KEY, JSON.stringify(records));
     if (supabaseClient) {
-      try { await supabaseClient.from('depo_kayitlari').insert([{ id: record.id, veri: record }]); } catch (_) {}
+      try {
+        const { error } = await supabaseClient
+          .from('depo_kayitlari')
+          .upsert([{ id: record.id, payload: record, updated_at: new Date().toISOString() }], { onConflict: 'id' });
+        if (error) showToast('⚠️ Bulut kaydı uyarı: ' + error.message);
+      } catch (_) {}
     }
 
     addLog(`${yon} ARAÇ KAYDI`, `${record.aracPlaka} - ${record.urunler.length} ÜRÜN`);
@@ -1796,7 +1807,13 @@
         r.durum = e.target.value;
         safeSetStorage(STORAGE_KEY, JSON.stringify(records));
         if (supabaseClient) {
-          supabaseClient.from('depo_kayitlari').upsert([{ id: r.id, veri: r }], { onConflict: 'id' }).then(() => {}).catch(() => {});
+          supabaseClient
+            .from('depo_kayitlari')
+            .upsert([{ id: r.id, payload: r, updated_at: new Date().toISOString() }], { onConflict: 'id' })
+            .then(({ error }) => {
+              if (error) showToast('⚠️ Durum kaydedilemedi: ' + error.message);
+            })
+            .catch(() => {});
         }
         addLog('DURUM GÜNCELLENDİ', `${r.aracPlaka} -> ${r.durum}`);
       };
