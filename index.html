@@ -3,1583 +3,1062 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LOCA KURUMSAL — Gelen Giden Depo Takip</title>
+  <title>Depo &amp; Lojistik Yönetim Sistemi</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #f4f6f9;
+      --bg: #f1f5f9;
       --surface: #ffffff;
-      --surface-2: #f8fafc;
-      --ink: #0f172a;
+      --primary: #0f172a;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --warning: #d97706;
+      --border: #cbd5e1;
+      --text: #1e293b;
       --muted: #64748b;
-      --border: #e2e8f0;
-      --primary: #0f4c81;
-      --primary-ink: #ffffff;
-      --ok: #15803d;
-      --warn: #b45309;
-      --danger: #b91c1c;
       --radius: 10px;
     }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-      line-height: 1.45;
-    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* Header */
     header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 18px;
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 20px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      position: sticky;
+      top: 0;
+      z-index: 100;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 16px;
-    }
-    .brand-logo {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      object-fit: cover;
-      border: 1px solid var(--border);
-      background: #fff;
-      flex-shrink: 0;
-    }
-    .login-logo {
-      width: 76px;
-      height: 76px;
-      border-radius: 50%;
-      object-fit: cover;
-      border: 1px solid var(--border);
-      background: #fff;
-      flex-shrink: 0;
-    }
-    .badge {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 3px 8px;
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 1.15rem; font-weight: 700; }
+    .brand span.badge {
+      background: var(--accent);
+      font-size: 0.7rem;
+      padding: 2px 8px;
       border-radius: 999px;
-      background: #e0f2fe;
-      color: var(--primary);
+      font-weight: 600;
     }
-    .sync-dot {
+    .header-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .role-select {
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid #475569;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+    .status-dot {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 12px;
-      color: var(--muted);
+      font-size: 0.78rem;
+      background: #1e293b;
+      padding: 5px 10px;
+      border-radius: 999px;
     }
-    .sync-dot i {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #94a3b8;
-      display: inline-block;
-    }
-    .sync-dot.ok i { background: var(--ok); }
-    .sync-dot.err i { background: var(--danger); }
-    nav {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    button, input, select, textarea { font: inherit; }
-    button {
-      cursor: pointer;
-      border: 1px solid var(--border);
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warning); }
+    .dot.online { background: #22c55e; }
+
+    /* Navigation Tabs */
+    nav.tabs {
       background: var(--surface);
-      color: var(--ink);
-      padding: 7px 12px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 500;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      overflow-x: auto;
+      padding: 0 16px;
+      gap: 4px;
     }
-    button:hover { background: var(--surface-2); }
-    button.primary {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: var(--primary-ink);
+    nav.tabs button {
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      padding: 13px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
     }
-    button.danger {
-      background: #fef2f2;
-      border-color: #fecaca;
-      color: var(--danger);
-    }
-    button.active {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: var(--primary-ink);
-    }
-    main {
-      max-width: 1280px;
-      margin: 18px auto;
-      padding: 0 16px 48px;
-    }
-    .grid-kpis {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
-    }
+    nav.tabs button:hover { color: var(--primary); }
+    nav.tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    /* Main Container */
+    main { max-width: 1200px; margin: 20px auto; padding: 0 16px 40px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Cards */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 16px;
-      margin-bottom: 14px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
-    .kpi-label { font-size: 12px; color: var(--muted); }
-    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 4px; }
-    .toolbar {
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Forms */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 0.84rem; font-weight: 600; color: var(--primary); }
+    label .req { color: var(--danger); margin-left: 2px; }
+    input, select, textarea {
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.92rem;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      transition: border 0.15s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(37,99,235,0.12); }
+
+    .nevi-section {
+      grid-column: 1 / -1;
+      background: #f8fafc;
+      border: 1px dashed #94a3b8;
+      border-radius: 8px;
+      padding: 14px;
+      display: none;
+    }
+    .nevi-section.visible { display: block; }
+    .nevi-section-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    /* Radio pills for Tank Dolu/Boş */
+    .radio-pills { display: flex; gap: 10px; }
+    .radio-pill {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      background: #fff;
+      transition: all 0.15s;
+    }
+    .radio-pill input { display: none; }
+    .radio-pill.selected-dolu { border-color: var(--danger); background: #fef2f2; color: var(--danger); }
+    .radio-pill.selected-bos { border-color: var(--success); background: #f0fdf4; color: var(--success); }
+
+    /* Photo upload & thumbnails */
+    .thumb-wrap {
+      margin-top: 6px;
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
-      margin-bottom: 12px;
     }
-    .toolbar input, .toolbar select {
+    .thumb-img {
+      width: 68px;
+      height: 68px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+      cursor: zoom-in;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .thumb-img:hover { transform: scale(1.06); box-shadow: 0 3px 10px rgba(0,0,0,0.2); border-color: var(--accent); }
+    .thumb-sm {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 5px;
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 10px;
-      font-size: 13px;
-      background: var(--surface);
+      cursor: zoom-in;
+      transition: transform 0.15s;
     }
-    .table-wrap {
-      width: 100%;
-      overflow-x: auto;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
-    th, td {
-      padding: 9px 10px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-      white-space: nowrap;
-    }
-    th {
-      background: var(--surface-2);
+    .thumb-sm:hover { transform: scale(1.1); border-color: var(--accent); }
+    .thumb-hint { font-size: 0.72rem; color: var(--muted); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border: none;
+      border-radius: 7px;
+      font-size: 0.9rem;
       font-weight: 600;
-      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
     }
-    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 10px;
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: #e2e8f0; color: var(--primary); }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+
+    /* Tables */
+    .table-responsive { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: middle;
     }
-    .field { display: flex; flex-direction: column; gap: 4px; }
-    .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
-    .field input, .field select, .field textarea {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 13px;
-      background: var(--surface);
-    }
-    .login-gate {
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 20px;
-    }
-    .login-box {
-      width: 100%;
-      max-width: 400px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 24px;
-    }
-    .pill {
+    th { background: #f8fafc; font-weight: 700; color: var(--primary); white-space: nowrap; }
+    tr:hover td { background: #f8fafc; }
+
+    .badge-type {
       display: inline-block;
       padding: 2px 8px;
       border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-      background: #f1f5f9;
+      font-size: 0.74rem;
+      font-weight: 700;
     }
-    .pill.ok { background: #dcfce7; color: var(--ok); }
-    .pill.warn { background: #fef3c7; color: var(--warn); }
-    .pill.danger { background: #fee2e2; color: var(--danger); }
-    .hidden { display: none !important; }
-    .toast {
+    .badge-konteyner { background: #dbeafe; color: #1e40af; }
+    .badge-mermer { background: #fef3c7; color: #92400e; }
+    .badge-tank-dolu { background: #fee2e2; color: #991b1b; }
+    .badge-tank-bos { background: #dcfce7; color: #166534; }
+    .badge-diger { background: #f1f5f9; color: #334155; }
+
+    /* Stats row */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .stat-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    .stat-value { font-size: 1.5rem; font-weight: 800; color: var(--primary); margin-top: 4px; }
+
+    /* Filter Bar */
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; align-items: center; }
+    .filter-bar input, .filter-bar select { min-width: 170px; }
+
+    /* Lightbox Modal */
+    #lightbox {
+      display: none;
       position: fixed;
-      right: 18px;
-      bottom: 18px;
-      z-index: 99;
-      background: var(--ink);
-      color: #fff;
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 13px;
-      max-width: 90vw;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.92);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 20px;
     }
-    .row-actions { display: flex; gap: 6px; }
-    input.upper-input { text-transform: uppercase; }
+    #lightbox.open { display: flex; }
+    #lightbox img {
+      max-width: 92vw;
+      max-height: 82vh;
+      object-fit: contain;
+      border-radius: 8px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+      background: #000;
+    }
+    #lightbox-caption {
+      color: #e2e8f0;
+      margin-top: 12px;
+      font-size: 0.92rem;
+      font-weight: 500;
+      text-align: center;
+    }
+    #lightbox-close {
+      position: fixed;
+      top: 18px;
+      right: 22px;
+      background: rgba(255,255,255,0.16);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.3);
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      font-size: 1.5rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+    #lightbox-close:hover { background: var(--danger); }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+      display: none;
+      z-index: 9000;
+    }
+    #toast.show { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
   </style>
 </head>
 <body>
-  <section id="loginGate" class="login-gate">
-    <div class="login-box">
-      <div class="brand" style="margin-bottom:8px;">
-        <img src="loca.jpeg" alt="LOCA KURUMSAL Logo" class="login-logo" />
-        <div>
-          <div>LOCA KURUMSAL</div>
-          <span class="badge">Depo Takip</span>
-        </div>
+
+<header>
+  <div class="brand">
+    <span>📦 Depo &amp; Lojistik Yönetimi</span>
+    <span class="badge">v2.0</span>
+  </div>
+  <div class="header-controls">
+    <div class="status-dot">
+      <span class="dot" id="syncDot"></span>
+      <span id="syncText">Yerel Mod (localStorage)</span>
+    </div>
+    <select id="roleSelect" class="role-select" title="Aktif Kullanıcı Rolü">
+      <option value="güvenlik">Rol: Güvenlik</option>
+      <option value="operator">Rol: Operatör</option>
+      <option value="admin" selected>Rol: Admin</option>
+    </select>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="active" data-tab="kapi">🚪 Güvenlik Kapı Girişi</button>
+  <button data-tab="kayitlar">📋 Kapı Kayıtları</button>
+  <button data-tab="isemirleri">🗂️ İş Emirleri</button>
+  <button data-tab="raporlar">💰 Finans &amp; Loglar</button>
+  <button data-tab="ayarlar">⚙️ Supabase Ayarları</button>
+</nav>
+
+<main>
+  <!-- TAB 1: GÜVENLİK KAPI GİRİŞİ -->
+  <section id="tab-kapi" class="tab-panel active">
+    <div class="card">
+      <div class="card-title">
+        <span>Yeni Araç / Yük Giriş Kaydı</span>
+        <span style="font-size:0.78rem;color:var(--muted);font-weight:500;">Fotoğraf küçük resimlerine tıklayarak büyütebilirsiniz</span>
       </div>
-      <p style="margin:0 0 16px;font-size:13px;color:var(--muted);">
-        Rol tabanlı giriş yapın (Demo: Yönetici <code>05330000001</code> / <code>1234</code>, Güvenlik <code>05330000002</code> / <code>1234</code>).
-      </p>
-      <form id="loginForm" class="form-grid" style="grid-template-columns:1fr;">
-        <div class="field">
-          <label for="loginPhone">Telefon</label>
-          <input id="loginPhone" required autocomplete="tel" placeholder="0533..." />
+      <form id="kapiForm" autocomplete="off">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="tarih">Giriş Tarih / Saat <span class="req">*</span></label>
+            <input type="datetime-local" id="tarih" required />
+          </div>
+          <div class="form-group">
+            <label for="firma">Firma Adı <span class="req">*</span></label>
+            <input type="text" id="firma" placeholder="Örn: Ege Mermer A.Ş." required />
+          </div>
+          <div class="form-group">
+            <label for="aracPlaka">Araç Plakası <span class="req">*</span></label>
+            <input type="text" id="aracPlaka" placeholder="Örn: 16 ABC 123" style="text-transform:uppercase" required />
+          </div>
+          <div class="form-group">
+            <label for="dorsePlaka">Dorse Plakası</label>
+            <input type="text" id="dorsePlaka" placeholder="Örn: 16 XYZ 45" style="text-transform:uppercase" />
+          </div>
+          <div class="form-group">
+            <label for="surucu">Sürücü Adı Soyadı</label>
+            <input type="text" id="surucu" placeholder="Örn: Mehmet Demir" />
+          </div>
+          <div class="form-group">
+            <label for="nevi">Nevi (Yük Türü) <span class="req">*</span></label>
+            <select id="nevi" required>
+              <option value="">-- Nevi Seçiniz --</option>
+              <option value="Konteyner">Konteyner</option>
+              <option value="Mermer">Mermer</option>
+              <option value="Tank">Tank</option>
+              <option value="Diğer">Diğer</option>
+            </select>
+          </div>
+
+          <!-- DİNAMİK ALAN: KONTEYNER -->
+          <div id="sec-Konteyner" class="nevi-section">
+            <div class="nevi-section-title">Konteyner Bilgileri</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="konteynerTipi">Konteyner Tipi <span class="req">*</span></label>
+                <select id="konteynerTipi">
+                  <option value="40HC">40HC</option>
+                  <option value="40DC">40DC</option>
+                  <option value="20DC">20DC</option>
+                  <option value="45HC">45HC</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="konteynerNo">Konteyner No <span class="req">*</span></label>
+                <input type="text" id="konteynerNo" placeholder="Örn: MSCU1234567" style="text-transform:uppercase" />
+              </div>
+              <div class="form-group">
+                <label for="muhurNo">Mühür No</label>
+                <input type="text" id="muhurNo" placeholder="Örn: MH-984512" style="text-transform:uppercase" />
+              </div>
+            </div>
+          </div>
+
+          <!-- DİNAMİK ALAN: MERMER -->
+          <div id="sec-Mermer" class="nevi-section">
+            <div class="nevi-section-title">Mermer Bilgileri</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="mermerNo">Mermer No <span class="req">*</span></label>
+                <input type="text" id="mermerNo" placeholder="Örn: MRM-2026-041" style="text-transform:uppercase" />
+              </div>
+              <div class="form-group">
+                <label for="mermerAciklama">Blok / Kasa Detayı</label>
+                <input type="text" id="mermerAciklama" placeholder="Örn: 2 Blok Bej Mermer" />
+              </div>
+            </div>
+          </div>
+
+          <!-- DİNAMİK ALAN: TANK -->
+          <div id="sec-Tank" class="nevi-section">
+            <div class="nevi-section-title">Tank Bilgileri</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Tank Durumu <span class="req">*</span></label>
+                <div class="radio-pills">
+                  <label class="radio-pill" id="pillDolu">
+                    <input type="radio" name="tankDurum" value="DOLU" /> DOLU
+                  </label>
+                  <label class="radio-pill" id="pillBos">
+                    <input type="radio" name="tankDurum" value="BOŞ" /> BOŞ
+                  </label>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="tankNo">Tank No <span class="req">*</span></label>
+                <input type="text" id="tankNo" placeholder="Örn: TNKU 884120" style="text-transform:uppercase" />
+              </div>
+            </div>
+          </div>
+
+          <!-- DİNAMİK ALAN: DİĞER -->
+          <div id="sec-Diğer" class="nevi-section">
+            <div class="nevi-section-title">Diğer Ürün Bilgileri</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="digerAciklama">Ürün Açıklaması <span class="req">*</span></label>
+                <input type="text" id="digerAciklama" placeholder="Örn: Paletli kimyasal / makine parçası" />
+              </div>
+              <div class="form-group">
+                <label for="kantarAgirlik">Kantar Ağırlığı (kg) <span class="req">*</span></label>
+                <input type="number" step="0.01" min="0" id="kantarAgirlik" placeholder="Örn: 24500" />
+              </div>
+              <div class="form-group">
+                <label for="irsaliyeFoto">İrsaliye Fotoğrafı <span class="req">*</span></label>
+                <input type="file" id="irsaliyeFoto" accept="image/*" capture="environment" />
+                <div id="irsaliyePreview" class="thumb-wrap"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- GENEL FOTOĞRAF & NOT -->
+          <div class="form-group">
+            <label for="kapiFoto">Kapı Giriş / Araç Fotoğrafı <span class="req">*</span></label>
+            <input type="file" id="kapiFoto" accept="image/*" capture="environment" required />
+            <div id="kapiFotoPreview" class="thumb-wrap"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="notlar">Ek Notlar</label>
+            <textarea id="notlar" rows="2" placeholder="Gözlem veya güvenlik notu..."></textarea>
+          </div>
         </div>
-        <div class="field">
-          <label for="loginPass">Şifre</label>
-          <input id="loginPass" type="password" required autocomplete="current-password" placeholder="••••" />
+
+        <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="submit" class="btn btn-primary">💾 Kaydı Kaydet</button>
+          <button type="button" id="btnResetForm" class="btn btn-secondary">Temizle</button>
         </div>
-        <button class="primary" type="submit">Giriş Yap</button>
       </form>
     </div>
   </section>
 
-  <div id="appShell" class="hidden">
-    <header>
-      <div class="brand">
-        <img src="loca.jpeg" alt="LOCA KURUMSAL Logo" class="brand-logo" />
-        <span>LOCA KURUMSAL</span>
-        <span id="roleBadge" class="badge">-</span>
-        <span id="syncStatus" class="sync-dot"><i></i><span>Yerel</span></span>
-        <button id="refreshCloudBtn" type="button" title="Supabase'den verileri çek">Yenile</button>
+  <!-- TAB 2: KAPI KAYITLARI -->
+  <section id="tab-kayitlar" class="tab-panel">
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Toplam Kayıt</div><div class="stat-value" id="statTotal">0</div></div>
+      <div class="stat-card"><div class="stat-label">Konteyner</div><div class="stat-value" id="statKonteyner">0</div></div>
+      <div class="stat-card"><div class="stat-label">Mermer</div><div class="stat-value" id="statMermer">0</div></div>
+      <div class="stat-card"><div class="stat-label">Tank (Dolu/Boş)</div><div class="stat-value" id="statTank">0</div></div>
+      <div class="stat-card"><div class="stat-label">Diğer</div><div class="stat-value" id="statDiger">0</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Kapı Giriş Kayıt Listesi</span>
+        <button class="btn btn-secondary btn-sm" id="btnExportCsv">📥 CSV İndir</button>
       </div>
-      <nav id="navBar">
-        <button data-view="home" class="active">Ana Sayfa</button>
-        <button data-view="records" class="admin-op">Kayıtlar</button>
-        <button data-view="gate" class="sec-all">Güvenlik Kapı</button>
-        <button data-view="reports" class="admin-op">Raporlar</button>
-        <button data-view="staff" class="admin-only">Personel &amp; Yetki</button>
-        <button data-view="audit" class="admin-only">Denetim</button>
-        <button id="logoutBtn" class="danger">Çıkış</button>
-      </nav>
-    </header>
+      <div class="filter-bar">
+        <input type="text" id="filterSearch" placeholder="Plaka, firma, no ara..." />
+        <select id="filterNevi">
+          <option value="">Tüm Neviler</option>
+          <option value="Konteyner">Konteyner</option>
+          <option value="Mermer">Mermer</option>
+          <option value="Tank">Tank</option>
+          <option value="Diğer">Diğer</option>
+        </select>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Tarih</th>
+              <th>Firma</th>
+              <th>Plaka / Dorse</th>
+              <th>Nevi</th>
+              <th>Detay / No</th>
+              <th>Kantar</th>
+              <th>Fotoğraflar</th>
+              <th>İşlem</th>
+            </tr>
+          </thead>
+          <tbody id="kayitlarTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 
-    <main>
-      <section id="view-home">
-        <div class="grid-kpis" id="kpiGrid"></div>
-        <div class="card">
-          <h3 style="margin:0 0 10px;">Firma Dağılımı</h3>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>Firma</th><th class="num">Kayıt</th><th class="num">Depoda</th><th class="num">TRY</th><th class="num">USD</th></tr>
-              </thead>
-              <tbody id="homeCompanyBody"></tbody>
-            </table>
-          </div>
+  <!-- TAB 3: İŞ EMİRLERİ -->
+  <section id="tab-isemirleri" class="tab-panel">
+    <div class="card">
+      <div class="card-title">İş Emirleri (Gelen / Giden)</div>
+      <p style="font-size:0.88rem;color:var(--muted);margin-bottom:12px;">
+        Kapı girişinden gelen kayıtlar burada otomatik olarak takip edilebilir. Operatör veya Admin rolüyle durum güncelleyebilirsiniz.
+      </p>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Giriş Tarihi</th>
+              <th>Firma</th>
+              <th>Nevi / No</th>
+              <th>Plaka</th>
+              <th>Durum</th>
+            </tr>
+          </thead>
+          <tbody id="isEmriTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: FİNANS & LOGLAR -->
+  <section id="tab-raporlar" class="tab-panel">
+    <div class="card">
+      <div class="card-title">Kullanıcı Değişiklik Logları (Audit Trail)</div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Zaman</th>
+              <th>Rol</th>
+              <th>İşlem</th>
+              <th>Detay</th>
+            </tr>
+          </thead>
+          <tbody id="logsTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: SUPABASE AYARLARI -->
+  <section id="tab-ayarlar" class="tab-panel">
+    <div class="card">
+      <div class="card-title">Supabase Bulut Senkronizasyon Ayarları (depo_kayitlari)</div>
+      <p style="font-size:0.86rem;color:var(--muted);margin-bottom:14px;">
+        Bu bilgileri girdiğinizde kayıtlar gerçek zamanlı olarak Supabase <code>depo_kayitlari</code> tablosuyla eşitlenir. Boş bırakırsanız tüm veriler tarayıcıdaki <code>localStorage</code> üzerinde saklanır.
+      </p>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="sbUrl">Supabase Project URL</label>
+          <input type="text" id="sbUrl" placeholder="https://xxxx.supabase.co" />
         </div>
-      </section>
-
-      <section id="view-records" class="hidden">
-        <div class="card">
-          <h3 style="margin:0 0 12px;" id="recordFormTitle">Yeni Depo Kaydı</h3>
-          <form id="recordForm" class="form-grid">
-            <input type="hidden" id="recId" />
-            <div class="field"><label>Yön</label>
-              <select id="recDir"><option value="GELEN">GELEN</option><option value="GİDEN">GİDEN</option></select>
-            </div>
-            <div class="field"><label>Durum</label>
-              <select id="recStatus"><option value="DEPODA">DEPODA</option><option value="BEKLIYOR">BEKLIYOR</option><option value="CIKTI">CIKTI</option></select>
-            </div>
-            <div class="field"><label>Firma (Seç veya Yeni Yaz)</label>
-              <input id="recCompany" list="companyList" required placeholder="Seçin veya yeni firma yazın" />
-              <datalist id="companyList"></datalist>
-            </div>
-            <div class="field"><label>Plaka</label><input id="recPlate" required /></div>
-            <div class="field"><label>Nevi / Tip</label>
-              <select id="recType">
-                <option>40HC</option><option>40DC</option><option>20DC</option><option>45HC</option>
-                <option>MERMER</option><option>TANK DOLU</option><option>TANK BOŞ</option><option>DİĞER</option>
-              </select>
-            </div>
-            <div class="field"><label>Konteyner No</label><input id="recContainer" placeholder="Örn: MSCU1234567" /></div>
-            <div class="field"><label>Mühür No</label><input id="recSeal" placeholder="Örn: TR123456" /></div>
-            <div class="field"><label>VCM Tartım (kg)</label><input id="recVcm" type="number" step="0.01" /></div>
-            <div class="field"><label>Tutar (TRY)</label><input id="recTry" type="number" step="0.01" value="0" /></div>
-            <div class="field"><label>Tutar (USD)</label><input id="recUsd" type="number" step="0.01" value="0" /></div>
-            <div class="field"><label>Çıkış Tarihi</label><input id="recExitDate" type="date" /></div>
-            <div class="field" style="grid-column:1/-1;"><label>Not</label><input id="recNote" /></div>
-            <div style="grid-column:1/-1;display:flex;gap:8px;">
-              <button class="primary" type="submit">Kaydet</button>
-              <button type="button" id="resetRecordFormBtn">Temizle</button>
-            </div>
-          </form>
+        <div class="form-group">
+          <label for="sbKey">Supabase Anon Key</label>
+          <input type="password" id="sbKey" placeholder="eyJhbGciOi..." />
         </div>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:10px;">
+        <button class="btn btn-primary" id="btnSaveSb">Kaydet &amp; Bağlan</button>
+        <button class="btn btn-secondary" id="btnClearSb">Bağlantıyı Temizle</button>
+      </div>
+    </div>
+  </section>
+</main>
 
-        <div class="card">
-          <div class="toolbar">
-            <input id="recSearch" placeholder="Firma, plaka, mühür ara..." />
-            <select id="recStatusFilter">
-              <option value="">Tüm Durumlar</option>
-              <option value="DEPODA">DEPODA</option>
-              <option value="BEKLIYOR">BEKLIYOR</option>
-              <option value="CIKTI">CIKTI</option>
-            </select>
-            <button id="exportCsvBtn">CSV İndir</button>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Giriş Tarihi</th><th>Yön</th><th>Durum</th><th>Firma</th><th>Plaka</th>
-                  <th>Nevi</th><th>Konteyner No</th><th>Mühür No</th><th class="num">Bekleme (Gün)</th>
-                  <th>Çıkış Tarihi</th><th class="num">VCM</th><th class="num">TRY</th>
-                  <th class="num">USD</th><th>İşlem</th>
-                </tr>
-              </thead>
-              <tbody id="recordsBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
+<!-- BÜYÜK FOTOĞRAF GÖRÜNTÜLEYİCİ (LIGHTBOX) -->
+<div id="lightbox" role="dialog" aria-modal="true" aria-label="Fotoğraf Önizleme">
+  <button id="lightbox-close" type="button" title="Kapat (ESC)">&times;</button>
+  <img id="lightbox-img" src="" alt="Büyük Fotoğraf" />
+  <div id="lightbox-caption"></div>
+</div>
 
-      <section id="view-gate" class="hidden">
-        <div class="card">
-          <h3 style="margin:0 0 12px;">Güvenlik Kapı Girişi</h3>
-          <form id="gateForm" class="form-grid">
-            <div class="field"><label>Plaka</label><input id="gatePlate" required /></div>
-            <div class="field"><label>Dorse / Konteyner</label><input id="gateTrailer" /></div>
-            <div class="field"><label>Firma</label><input id="gateCompany" required /></div>
-            <div class="field" style="grid-column:1/-1;">
-              <label>Fotoğraf Kanıtı (Zorunlu)</label>
-              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-                <button type="button" id="gateCameraBtn">Fotoğraf Çek</button>
-                <button type="button" id="gateFileBtn">Dosyadan Yükle</button>
-                <span id="gatePhotoStatus" style="font-size:12px;color:var(--muted);">Seçilmedi</span>
-              </div>
-              <input id="gatePhotoCamera" type="file" accept="image/*" capture="environment" class="hidden" />
-              <input id="gatePhotoFile" type="file" accept="image/*" class="hidden" />
-              <img id="gatePhotoPreview" alt="önizleme" class="hidden" style="margin-top:8px;max-height:90px;border-radius:6px;border:1px solid var(--border);align-self:flex-start;" />
-            </div>
-            <div style="grid-column:1/-1;"><button class="primary" type="submit">Kapı Kaydı Ekle</button></div>
-          </form>
-        </div>
-        <div class="card">
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Saat</th><th>Plaka</th><th>Dorse</th><th>Firma</th><th>Fotoğraf</th><th>İşlem</th></tr></thead>
-              <tbody id="gateBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
+<div id="toast"></div>
 
-      <section id="view-reports" class="hidden">
-        <div class="card">
-          <h3 style="margin:0 0 10px;">Mali Özet (TRY / USD)</h3>
-          <div class="grid-kpis" id="reportKpis"></div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Firma</th><th class="num">Kayıt</th><th class="num">TRY</th><th class="num">USD</th></tr></thead>
-              <tbody id="reportBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
+<script>
+  const STORAGE_KEY = 'depo_kayitlari_v2';
+  const LOGS_KEY = 'depo_logs_v2';
+  const SB_CFG_KEY = 'depo_supabase_cfg';
 
-      <section id="view-staff" class="hidden">
-        <div class="card">
-          <h3 style="margin:0 0 12px;">Personel &amp; Yetki Yönetimi</h3>
-          <form id="staffAddForm" class="form-grid" style="margin-bottom:14px;">
-            <div class="field"><label>Ad Soyad</label><input id="staffName" required /></div>
-            <div class="field"><label>Telefon</label><input id="staffPhone" required /></div>
-            <div class="field"><label>Rol</label>
-              <select id="staffRole">
-                <option value="OPERATOR">OPERATOR</option>
-                <option value="SECURITY">SECURITY</option>
-                <option value="ADMIN">ADMIN</option>
-              </select>
-            </div>
-            <div class="field"><label>Şifre</label><input id="staffPass" type="text" value="1234" required /></div>
-            <div style="align-self:end;"><button class="primary" type="submit">Personel Ekle</button></div>
-          </form>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Ad Soyad</th><th>Telefon</th><th>Rol</th><th>Durum</th>
-                  <th>Sıfırlama</th><th>Yetkiler</th><th>İşlemler</th>
-                </tr>
-              </thead>
-              <tbody id="staffBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
+  let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  let logs = JSON.parse(localStorage.getItem(LOGS_KEY) || '[]');
+  let supabaseClient = null;
+  let currentKapiPhoto = '';
+  let currentIrsaliyePhoto = '';
 
-      <section id="view-audit" class="hidden">
-        <div class="card">
-          <h3 style="margin:0 0 10px;">Denetim Günlüğü</h3>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Zaman</th><th>Kullanıcı</th><th>Rol</th><th>İşlem</th><th>Detay</th></tr></thead>
-              <tbody id="auditBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <div id="toast" class="toast hidden"></div>
-
-  <script>
-    const STORAGE_KEYS = {
-      session: 'loca_session_v1',
-      records: 'loca_records_v1',
-      gate: 'loca_gate_v1',
-      staff: 'loca_staff_v1',
-      audit: 'loca_audit_v1',
-      tombstones: 'loca_deleted_ids_v1'
-    };
-
-    const SUPABASE_CONFIG = {
-      url: "https://bardqlpxdjinaflwmroi.supabase.co",
-      anonKey: "sb_publishable_opSTnXDaIAmE7FXXqlyvdA_MSZcav8X",
-      table: 'depo_kayitlari',
-      staffTable: 'personel',
-      gateTable: 'kapi_kayitlari'
-    };
-
-    const DEFAULT_STAFF = [
-      { id: 'u1', name: 'Yüksel Sarfaklar', phone: '05330000001', pass: '1234', role: 'ADMIN', status: 'ACTIVE', resetRequested: false, perms: { exportCsv: true, deleteRec: true } },
-      { id: 'u2', name: 'Kapı Güvenlik', phone: '05330000002', pass: '1234', role: 'SECURITY', status: 'ACTIVE', resetRequested: false, perms: { exportCsv: false, deleteRec: false } }
-    ];
-
-    const state = {
-      session: loadJSON(STORAGE_KEYS.session, null),
-      records: loadJSON(STORAGE_KEYS.records, []),
-      gate: loadJSON(STORAGE_KEYS.gate, []),
-      staff: loadJSON(STORAGE_KEYS.staff, DEFAULT_STAFF),
-      audit: loadJSON(STORAGE_KEYS.audit, []),
-      tombstones: new Set(loadJSON(STORAGE_KEYS.tombstones, [])),
-      gateTombstones: new Set(loadJSON('loca_deleted_gate_ids_v1', [])),
-      staffCloudEnabled: true,
-      gateCloudEnabled: true
-    };
-
-    function loadJSON(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
-      } catch {
-        return fallback;
-      }
-    }
-
-    function safeSetLocal(key, value) {
-      try {
-        localStorage.setItem(key, value);
-        return true;
-      } catch {
-        return false;
-      }
-    }
-
-    function saveLocal() {
-      safeSetLocal(STORAGE_KEYS.records, JSON.stringify(state.records));
-      const gateJson = JSON.stringify(state.gate);
-      if (!safeSetLocal(STORAGE_KEYS.gate, gateJson)) {
-        const slimGate = state.gate.map((g) => ({ ...g, photoData: '' }));
-        safeSetLocal(STORAGE_KEYS.gate, JSON.stringify(slimGate));
-      }
-      safeSetLocal(STORAGE_KEYS.staff, JSON.stringify(state.staff));
-      safeSetLocal(STORAGE_KEYS.audit, JSON.stringify(state.audit.slice(0, 150)));
-      safeSetLocal(STORAGE_KEYS.tombstones, JSON.stringify([...state.tombstones]));
-      safeSetLocal('loca_deleted_gate_ids_v1', JSON.stringify([...state.gateTombstones]));
-    }
-
-    function toast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(toast._t);
-      toast._t = setTimeout(() => el.classList.add('hidden'), 3200);
-    }
-
-    function logAudit(action, detail) {
-      const u = state.session || { name: 'Sistem', role: 'SYSTEM' };
-      state.audit.unshift({
-        time: new Date().toLocaleString('tr-TR'),
-        user: u.name,
-        role: u.role,
-        action,
-        detail
-      });
-      saveLocal();
-    }
-
-    function hasSupabase() {
-      return Boolean(SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey);
-    }
-
-    function setSyncStatus(mode, text) {
-      const el = document.getElementById('syncStatus');
-      el.className = 'sync-dot ' + mode;
-      el.querySelector('span').textContent = text;
-    }
-
-    function sbHeaders(extra = {}) {
-      return {
-        'apikey': SUPABASE_CONFIG.anonKey,
-        'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey}`,
-        'Content-Type': 'application/json',
-        ...extra
-      };
-    }
-
-    function normalizeRemoteRecord(row) {
-      if (!row) return null;
-      const data = (row.payload && typeof row.payload === 'object') ? row.payload : row;
-      return normalizeRecordUpper({
-        id: String(row.id ?? data.id ?? ''),
-        date: data.date || row.date || new Date().toLocaleDateString('tr-TR'),
-        dir: (data.dir || row.dir || 'GELEN').replace('GELECEK', 'GELEN').replace('GİDECEK', 'GİDEN'),
-        status: data.status || row.status || 'DEPODA',
-        company: data.company || row.company || '',
-        plate: data.plate || row.plate || '',
-        type: data.type || row.type || '40HC',
-        containerNo: data.containerNo || row.container_no || row.containerNo || '',
-        seal: data.seal || row.seal || '',
-        exitDate: data.exitDate || row.exit_date || row.exitDate || '',
-        exitNote: data.exitNote || row.exit_note || row.exitNote || '',
-        vcm: data.vcm ?? row.vcm ?? null,
-        tryAmt: Number(data.tryAmt ?? row.try_amt ?? row.tryAmt ?? 0),
-        usdAmt: Number(data.usdAmt ?? row.usd_amt ?? row.usdAmt ?? 0),
-        note: data.note || row.note || ''
-      });
-    }
-
-    async function pullRemoteRecords() {
-      if (!hasSupabase()) return;
-      try {
-        const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.table}?select=*`, {
-          headers: sbHeaders()
-        });
-        const text = await res.text();
-        if (!res.ok) throw new Error(`HTTP ${res.status}: ${text.slice(0, 120)}`);
-        const rows = JSON.parse(text);
-        const remoteMap = new Map();
-        for (const row of rows) {
-          const rec = normalizeRemoteRecord(row);
-          if (rec && rec.id && !state.tombstones.has(rec.id)) {
-            remoteMap.set(rec.id, rec);
-          }
-        }
-        state.records = [...remoteMap.values()];
-        saveLocal();
-        setSyncStatus('ok', 'Supabase Bağlı');
-      } catch (err) {
-        setSyncStatus('err', 'Bağlantı Hatası');
-        toast('Supabase okuma hatası: ' + err.message);
-      }
-    }
-
-async function syncRecordRemote(record) {
-  if (!hasSupabase()) return;
-  try {
-    const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.table}?on_conflict=id`, {
-      method: 'POST',
-      headers: sbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
-      body: JSON.stringify({
-        id: record.id,
-        payload: record,
-        updated_at: new Date().toISOString()
-      })
-    });
-    if (!res.ok) {
-      const errText = await res.text();
-      throw new Error(`HTTP ${res.status}: ${errText.slice(0, 140)}`);
-    }
-    setSyncStatus('ok', 'Supabase Bağlı');
-  } catch (err) {
-    setSyncStatus('err', 'Senkron Hatası');
-    toast('Kayıt senkron hatası: ' + err.message);
+  // Utilities
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2800);
   }
-}
 
-    async function deleteRecordRemote(id) {
-      state.tombstones.add(id);
-      saveLocal();
-      if (!hasSupabase()) return;
-      try {
-        const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.table}?id=eq.${encodeURIComponent(id)}`, {
-          method: 'DELETE',
-          headers: sbHeaders()
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        setSyncStatus('ok', 'Supabase Bağlı');
-      } catch (err) {
-        setSyncStatus('err', 'Silme Hatası');
-        toast('Silme senkron hatası: ' + err.message);
+  function addLog(action, detail) {
+    const role = document.getElementById('roleSelect').value;
+    logs.unshift({
+      time: new Date().toLocaleString('tr-TR'),
+      role,
+      action,
+      detail
+    });
+    if (logs.length > 200) logs.pop();
+    localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
+    renderLogs();
+  }
+
+  function setDefaultDate() {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    document.getElementById('tarih').value = now.toISOString().slice(0, 16);
+  }
+
+  // Lightbox (Büyük Fotoğraf Görüntüleme)
+  function openLightbox(src, caption = '') {
+    if (!src) return;
+    document.getElementById('lightbox-img').src = src;
+    document.getElementById('lightbox-caption').textContent = caption;
+    document.getElementById('lightbox').classList.add('open');
+  }
+  function closeLightbox() {
+    document.getElementById('lightbox').classList.remove('open');
+    document.getElementById('lightbox-img').src = '';
+  }
+  document.getElementById('lightbox-close').addEventListener('click', closeLightbox);
+  document.getElementById('lightbox').addEventListener('click', (e) => {
+    if (e.target.id === 'lightbox') closeLightbox();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeLightbox();
+  });
+
+  // Image Reader + Thumbnail helper
+  function handleImageInput(inputEl, previewEl, caption, onLoad) {
+    inputEl.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) {
+        previewEl.innerHTML = '';
+        onLoad('');
+        return;
       }
-    }
-
-    function normalizeGateItem(row) {
-      if (!row) return null;
-      const data = (row.payload && typeof row.payload === 'object') ? row.payload : row;
-      return {
-        id: String(row.id ?? data.id ?? ''),
-        time: toUpperTR(data.time || row.time || new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })),
-        plate: toUpperTR(data.plate || row.plate || ''),
-        trailer: toUpperTR(data.trailer || row.trailer || ''),
-        company: toUpperTR(data.company || row.company || ''),
-        photoData: data.photoData || row.photo_data || row.photoData || ''
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const dataUrl = ev.target.result;
+        onLoad(dataUrl);
+        previewEl.innerHTML = '';
+        const img = document.createElement('img');
+        img.src = dataUrl;
+        img.className = 'thumb-img';
+        img.title = 'Büyütmek için tıklayın';
+        img.onclick = () => openLightbox(dataUrl, caption);
+        const hint = document.createElement('span');
+        hint.className = 'thumb-hint';
+        hint.textContent = 'Büyütmek için resme tıklayın';
+        previewEl.appendChild(img);
+        previewEl.appendChild(hint);
       };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  handleImageInput(
+    document.getElementById('kapiFoto'),
+    document.getElementById('kapiFotoPreview'),
+    'Kapı Giriş / Araç Fotoğrafı',
+    (val) => { currentKapiPhoto = val; }
+  );
+  handleImageInput(
+    document.getElementById('irsaliyeFoto'),
+    document.getElementById('irsaliyePreview'),
+    'İrsaliye Fotoğrafı',
+    (val) => { currentIrsaliyePhoto = val; }
+  );
+
+  // Nevi dynamic fields
+  const neviSelect = document.getElementById('nevi');
+  function updateNeviSections() {
+    const val = neviSelect.value;
+    document.querySelectorAll('.nevi-section').forEach(el => el.classList.remove('visible'));
+    if (val) {
+      const target = document.getElementById('sec-' + val);
+      if (target) target.classList.add('visible');
+    }
+  }
+  neviSelect.addEventListener('change', updateNeviSections);
+
+  // Tank DOLU / BOŞ radio pills
+  const pillDolu = document.getElementById('pillDolu');
+  const pillBos = document.getElementById('pillBos');
+  function syncTankPills() {
+    const checked = document.querySelector('input[name="tankDurum"]:checked')?.value;
+    pillDolu.classList.toggle('selected-dolu', checked === 'DOLU');
+    pillBos.classList.toggle('selected-bos', checked === 'BOŞ');
+  }
+  document.querySelectorAll('input[name="tankDurum"]').forEach(r => r.addEventListener('change', syncTankPills));
+
+  // Tab navigation
+  document.querySelectorAll('nav.tabs button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // Save to Supabase if connected
+  async function syncToSupabase(record) {
+    if (!supabaseClient) return;
+    try {
+      const { error } = await supabaseClient.from('depo_kayitlari').insert([{
+        id: record.id,
+        veri: record
+      }]);
+      if (error) console.warn('Supabase insert hatası:', error.message);
+    } catch (err) {
+      console.warn('Supabase bağlantı hatası:', err);
+    }
+  }
+
+  // Form submit
+  document.getElementById('kapiForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const nevi = neviSelect.value;
+    if (!nevi) return showToast('Lütfen Nevi seçiniz!');
+
+    let detayNo = '';
+    let tankDurum = '';
+    let kantarAgirlik = '';
+    let digerAciklama = '';
+    let konteynerTipi = '';
+    let muhurNo = '';
+    let mermerAciklama = '';
+
+    if (nevi === 'Konteyner') {
+      detayNo = document.getElementById('konteynerNo').value.trim().toUpperCase();
+      konteynerTipi = document.getElementById('konteynerTipi').value;
+      muhurNo = document.getElementById('muhurNo').value.trim().toUpperCase();
+      if (!detayNo) return showToast('Konteyner No zorunludur!');
+    } else if (nevi === 'Mermer') {
+      detayNo = document.getElementById('mermerNo').value.trim().toUpperCase();
+      mermerAciklama = document.getElementById('mermerAciklama').value.trim();
+      if (!detayNo) return showToast('Mermer No zorunludur!');
+    } else if (nevi === 'Tank') {
+      tankDurum = document.querySelector('input[name="tankDurum"]:checked')?.value || '';
+      detayNo = document.getElementById('tankNo').value.trim().toUpperCase();
+      if (!tankDurum) return showToast('Lütfen Tank durumu (DOLU veya BOŞ) seçiniz!');
+      if (!detayNo) return showToast('Tank No zorunludur!');
+    } else if (nevi === 'Diğer') {
+      digerAciklama = document.getElementById('digerAciklama').value.trim();
+      kantarAgirlik = document.getElementById('kantarAgirlik').value.trim();
+      if (!digerAciklama) return showToast('Ürün açıklaması zorunludur!');
+      if (!kantarAgirlik) return showToast('Kantar ağırlığı zorunludur!');
+      if (!currentIrsaliyePhoto) return showToast('Diğer ürün için irsaliye fotoğrafı zorunludur!');
+      detayNo = digerAciklama;
     }
 
-    async function pullRemoteGate() {
-      if (!hasSupabase() || !state.gateCloudEnabled) return;
-      try {
-        const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.gateTable}?select=*`, {
-          headers: sbHeaders()
-        });
-        if (res.status === 404) {
-          state.gateCloudEnabled = false;
-          return;
-        }
-        const text = await res.text();
-        if (!res.ok) throw new Error(`HTTP ${res.status}: ${text.slice(0, 120)}`);
-        const rows = JSON.parse(text);
-        const remoteMap = new Map();
-        for (const row of rows) {
-          const item = normalizeGateItem(row);
-          if (item && item.id && !state.gateTombstones.has(item.id)) {
-            remoteMap.set(item.id, item);
-          }
-        }
-        state.gate = [...remoteMap.values()];
-        saveLocal();
-      } catch (err) {
-        setSyncStatus('err', 'Kapı Senkron Hatası');
-        toast('Kapı okuma hatası: ' + err.message);
+    if (!currentKapiPhoto) return showToast('Kapı giriş fotoğrafı zorunludur!');
+
+    const record = {
+      id: 'K-' + Date.now(),
+      tarih: document.getElementById('tarih').value,
+      firma: document.getElementById('firma').value.trim(),
+      aracPlaka: document.getElementById('aracPlaka').value.trim().toUpperCase(),
+      dorsePlaka: document.getElementById('dorsePlaka').value.trim().toUpperCase(),
+      surucu: document.getElementById('surucu').value.trim(),
+      nevi,
+      konteynerTipi,
+      muhurNo,
+      mermerAciklama,
+      tankDurum,
+      detayNo,
+      digerAciklama,
+      kantarAgirlik,
+      kapiFoto: currentKapiPhoto,
+      irsaliyeFoto: nevi === 'Diğer' ? currentIrsaliyePhoto : '',
+      notlar: document.getElementById('notlar').value.trim(),
+      durum: 'Giriş Yapıldı'
+    };
+
+    records.unshift(record);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    await syncToSupabase(record);
+
+    addLog('KAPI GİRİŞİ', `${record.aracPlaka} - ${record.nevi} (${record.detayNo})`);
+    resetForm();
+    renderAll();
+    showToast('✅ Kapı giriş kaydı başarıyla oluşturuldu!');
+  });
+
+  function resetForm() {
+    document.getElementById('kapiForm').reset();
+    document.getElementById('kapiFotoPreview').innerHTML = '';
+    document.getElementById('irsaliyePreview').innerHTML = '';
+    currentKapiPhoto = '';
+    currentIrsaliyePhoto = '';
+    updateNeviSections();
+    syncTankPills();
+    setDefaultDate();
+  }
+  document.getElementById('btnResetForm').addEventListener('click', resetForm);
+
+  // Render Records
+  function renderRecords() {
+    const q = document.getElementById('filterSearch').value.toLowerCase();
+    const fNevi = document.getElementById('filterNevi').value;
+    const tbody = document.getElementById('kayitlarTbody');
+    tbody.innerHTML = '';
+
+    const filtered = records.filter(r => {
+      if (fNevi && r.nevi !== fNevi) return false;
+      const hay = `${r.firma} ${r.aracPlaka} ${r.dorsePlaka} ${r.detayNo} ${r.nevi}`.toLowerCase();
+      return !q || hay.includes(q);
+    });
+
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">Henüz kayıt bulunmuyor.</td></tr>';
+      return;
+    }
+
+    filtered.forEach(r => {
+      const tr = document.createElement('tr');
+      let badgeCls = 'badge-diger';
+      let badgeTxt = r.nevi;
+      if (r.nevi === 'Konteyner') badgeCls = 'badge-konteyner';
+      else if (r.nevi === 'Mermer') badgeCls = 'badge-mermer';
+      else if (r.nevi === 'Tank') {
+        badgeCls = r.tankDurum === 'DOLU' ? 'badge-tank-dolu' : 'badge-tank-bos';
+        badgeTxt = `Tank (${r.tankDurum})`;
       }
-    }
 
-    async function syncGateRemote(item) {
-      if (!hasSupabase() || !state.gateCloudEnabled) return;
-      try {
-        const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.gateTable}?on_conflict=id`, {
-          method: 'POST',
-          headers: sbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
-          body: JSON.stringify({
-            id: item.id,
-            payload: item,
-            updated_at: new Date().toISOString()
-          })
-        });
-        if (res.status === 404) {
-          state.gateCloudEnabled = false;
-          return;
-        }
-        if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`HTTP ${res.status}: ${errText.slice(0, 140)}`);
-        }
-        setSyncStatus('ok', 'Supabase Bağlı');
-      } catch (err) {
-        setSyncStatus('err', 'Kapı Kayıt Hatası');
-        toast('Kapı kayıt senkron hatası: ' + err.message);
-      }
-    }
+      let detayHtml = `<strong>${escapeHtml(r.detayNo)}</strong>`;
+      if (r.nevi === 'Konteyner' && r.konteynerTipi) detayHtml += `<div style="font-size:0.75rem;color:var(--muted);">${escapeHtml(r.konteynerTipi)}${r.muhurNo ? ' • Mühür: ' + escapeHtml(r.muhurNo) : ''}</div>`;
+      if (r.nevi === 'Mermer' && r.mermerAciklama) detayHtml += `<div style="font-size:0.75rem;color:var(--muted);">${escapeHtml(r.mermerAciklama)}</div>`;
 
-    async function deleteGateRemote(id) {
-      state.gateTombstones.add(id);
-      saveLocal();
-      if (!hasSupabase() || !state.gateCloudEnabled) return;
-      try {
-        const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.gateTable}?id=eq.${encodeURIComponent(id)}`, {
-          method: 'DELETE',
-          headers: sbHeaders()
-        });
-        if (res.status === 404) {
-          state.gateCloudEnabled = false;
-          return;
-        }
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        setSyncStatus('ok', 'Supabase Bağlı');
-      } catch (err) {
-        setSyncStatus('err', 'Kapı Silme Hatası');
-        toast('Kapı silme senkron hatası: ' + err.message);
-      }
-    }
-
-    async function removeGate(id) {
-      if (!window.confirm('Bu kapı kaydını silmek istediğinize emin misiniz?')) return;
-      state.gate = state.gate.filter((g) => g.id !== id);
-      await deleteGateRemote(id);
-      logAudit('KAPI_SIL', id);
-      renderGate();
-      toast('Kapı kaydı silindi');
-    }
-
-    async function pullRemoteStaff() {
-      if (!hasSupabase() || !state.staffCloudEnabled) return;
-      try {
-        const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.staffTable}?select=*`, {
-          headers: sbHeaders()
-        });
-        if (res.status === 404) {
-          state.staffCloudEnabled = false;
-          return;
-        }
-        if (!res.ok) return;
-        const rows = await res.json();
-        if (!Array.isArray(rows) || rows.length === 0) return;
-        const map = new Map(state.staff.map((s) => [s.id, s]));
-        for (const r of rows) {
-          const item = (r.payload && typeof r.payload === 'object') ? r.payload : r;
-          if (item.id && item.phone) map.set(item.id, normalizeStaffUpper(item));
-        }
-        state.staff = [...map.values()];
-        saveLocal();
-      } catch {
-        // Yerel personel listesi korunur
-      }
-    }
-
-    async function syncStaffRemote(person) {
-      if (!hasSupabase() || !state.staffCloudEnabled) return;
-      try {
-        let res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.staffTable}?on_conflict=id`, {
-          method: 'POST',
-          headers: sbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
-          body: JSON.stringify(person)
-        });
-        if (res.status === 404) {
-          state.staffCloudEnabled = false;
-          return;
-        }
-        if (!res.ok) {
-          await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.staffTable}?on_conflict=id`, {
-            method: 'POST',
-            headers: sbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
-            body: JSON.stringify({ id: person.id, payload: person })
-          });
-        }
-      } catch {
-        // Yerel kayıt güvende
-      }
-    }
-
-    function confirmOverwriteValue(inputEl, label = 'Bu alanı değiştirmek') {
-      if (!inputEl) return true;
-      const nextVal = String(inputEl.value ?? '').trim();
-      if (inputEl._lastConfirmedOverwrite === nextVal) return true;
-      const ok = window.confirm(`${label} istediğinize emin misiniz?`);
-      if (ok) inputEl._lastConfirmedOverwrite = nextVal;
-      return ok;
-    }
-
-    function applyRightAlignToNumericCells(root = document) {
-      root.querySelectorAll('table tbody td').forEach((td) => {
-        const txt = td.textContent.trim();
-        if (/^-?[\d.,]+$/.test(txt) && txt.length > 0) {
-          td.classList.add('num');
-        }
-      });
-    }
-
-    function editStaffField(id) {
-      const person = state.staff.find((s) => s.id === id);
-      if (!person) return;
-      const name = window.prompt('Ad Soyad:', person.name);
-      if (name === null) return;
-      const phone = window.prompt('Telefon:', person.phone);
-      if (phone === null) return;
-      person.name = toUpperTR(name.trim()) || person.name;
-      person.phone = phone.trim() || person.phone;
-      saveLocal();
-      syncStaffRemote(person);
-      logAudit('PERSONEL_GUNCELLE', toUpperTR(`${person.name} (${person.phone})`));
-      renderStaff();
-      toast('Personel güncellendi');
-    }
-
-    function changeStaffRole(id, role) {
-      const person = state.staff.find((s) => s.id === id);
-      if (!person) return;
-      person.role = role;
-      saveLocal();
-      syncStaffRemote(person);
-      logAudit('ROL_DEGISTIR', `${person.name} -> ${role}`);
-      renderStaff();
-      toast('Rol güncellendi');
-    }
-
-    function togglePerm(id, permKey) {
-      const person = state.staff.find((s) => s.id === id);
-      if (!person) return;
-      person.perms = person.perms || {};
-      person.perms[permKey] = !person.perms[permKey];
-      saveLocal();
-      syncStaffRemote(person);
-      logAudit('YETKI_DEGISTIR', `${person.name} - ${permKey}: ${person.perms[permKey]}`);
-      renderStaff();
-    }
-
-    function approveStaff(id) {
-      const person = state.staff.find((s) => s.id === id);
-      if (!person) return;
-      person.status = 'ACTIVE';
-      saveLocal();
-      syncStaffRemote(person);
-      logAudit('PERSONEL_ONAY', person.name);
-      renderStaff();
-      toast('Personel onaylandı');
-    }
-
-    function suspendStaff(id) {
-      const person = state.staff.find((s) => s.id === id);
-      if (!person) return;
-      person.status = person.status === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED';
-      saveLocal();
-      syncStaffRemote(person);
-      logAudit('PERSONEL_ASKI', `${person.name} -> ${person.status}`);
-      renderStaff();
-      toast('Durum güncellendi');
-    }
-
-    function setStaffPassword(id) {
-      const person = state.staff.find((s) => s.id === id);
-      if (!person) return;
-      const nextPass = window.prompt(`${person.name} için yeni şifre:`);
-      if (!nextPass) return;
-      person.pass = nextPass.trim();
-      person.resetRequested = false;
-      saveLocal();
-      syncStaffRemote(person);
-      logAudit('SIFRE_DEGISTIR', person.name);
-      renderStaff();
-      toast('Şifre güncellendi');
-    }
-
-    function approveReset(id) {
-      const person = state.staff.find((s) => s.id === id);
-      if (!person) return;
-      person.resetRequested = false;
-      person.pass = '1234';
-      saveLocal();
-      syncStaffRemote(person);
-      logAudit('SIFIRLAMA_ONAY', `${person.name} (varsayılan: 1234)`);
-      renderStaff();
-      toast('Şifre sıfırlandı (1234)');
-    }
-
-    function applyRoleVisibility() {
-      const role = state.session?.role;
-      document.getElementById('roleBadge').textContent = role || '-';
-      document.querySelectorAll('#navBar button[data-view]').forEach((btn) => {
-        const v = btn.dataset.view;
-        let allowed = true;
-        if (role === 'SECURITY') allowed = v === 'gate';
-        if (role === 'OPERATOR') allowed = ['home', 'records', 'gate', 'reports'].includes(v);
-        if (role === 'ADMIN') allowed = true;
-        btn.classList.toggle('hidden', !allowed);
-      });
-    }
-
-    function showView(viewName) {
-      const role = state.session?.role;
-      if (role === 'SECURITY' && viewName !== 'gate') viewName = 'gate';
-      if (role === 'OPERATOR' && ['staff', 'audit'].includes(viewName)) viewName = 'home';
-      document.querySelectorAll('main > section').forEach((sec) => {
-        sec.classList.toggle('hidden', sec.id !== `view-${viewName}`);
-      });
-      document.querySelectorAll('#navBar button[data-view]').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.view === viewName);
-      });
-      renderAll();
-    }
-
-    function renderHome() {
-      const recs = state.records.filter((r) => !state.tombstones.has(r.id));
-      const incoming = recs.filter((r) => r.dir === 'GELEN' || r.dir === 'GELECEK').length;
-      const outgoing = recs.filter((r) => r.dir === 'GİDEN' || r.dir === 'GİDECEK').length;
-      const inDepot = recs.filter((r) => r.status === 'DEPODA').length;
-      const exited = recs.filter((r) => r.status === 'CIKTI').length;
-
-      document.getElementById('kpiGrid').innerHTML = [
-        ['Gelecek', incoming],
-        ['Gidecek', outgoing],
-        ['Depoda', inDepot],
-        ['Çıkan', exited]
-      ].map(([l, v]) => `<div class="card"><div class="kpi-label">${l}</div><div class="kpi-val">${v}</div></div>`).join('');
-
-      const byComp = {};
-      for (const r of recs) {
-        const k = r.company || 'Belirsiz';
-        if (!byComp[k]) byComp[k] = { count: 0, depot: 0, trySum: 0, usdSum: 0 };
-        byComp[k].count++;
-        if (r.status === 'DEPODA') byComp[k].depot++;
-        byComp[k].trySum += Number(r.tryAmt || 0);
-        byComp[k].usdSum += Number(r.usdAmt || 0);
-      }
-      document.getElementById('homeCompanyBody').innerHTML = Object.entries(byComp).map(([k, v]) => `
-        <tr>
-          <td>${esc(k)}</td>
-          <td class="num">${v.count}</td>
-          <td class="num">${v.depot}</td>
-          <td class="num">${fmtMoney(v.trySum)}</td>
-          <td class="num">${fmtMoney(v.usdSum)}</td>
-        </tr>
-      `).join('') || '<tr><td colspan="5">Kayıt yok</td></tr>';
-      applyRightAlignToNumericCells(document.getElementById('view-home'));
-    }
-
-    function parseTrDate(dateStr) {
-      if (!dateStr) return null;
-      const s = String(dateStr).trim();
-      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
-        const [y, m, d] = s.split('-').map(Number);
-        return new Date(y, m - 1, d);
-      }
-      const parts = s.split('.');
-      if (parts.length === 3) {
-        const [d, m, y] = parts.map(Number);
-        if (y && m && d) return new Date(y, m - 1, d);
-      }
-      const dt = new Date(s);
-      return Number.isNaN(dt.getTime()) ? null : dt;
-    }
-
-    function calcWaitDays(rec) {
-      const start = parseTrDate(rec.date);
-      if (!start) return 0;
-      const end = (rec.status === 'CIKTI' && rec.exitDate) ? (parseTrDate(rec.exitDate) || new Date()) : new Date();
-      const s0 = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-      const e0 = new Date(end.getFullYear(), end.getMonth(), end.getDate());
-      return Math.max(0, Math.round((e0 - s0) / 86400000));
-    }
-
-    function refreshCompanyOptions() {
-      const dl = document.getElementById('companyList');
-      if (!dl) return;
-      const companies = [...new Set(
-        state.records.filter((r) => !state.tombstones.has(r.id)).map((r) => toUpperTR((r.company || '').trim())).filter(Boolean)
-      )].sort((a, b) => a.localeCompare(b, 'tr'));
-      dl.innerHTML = companies.map((c) => `<option value="${esc(c)}"></option>`).join('');
-    }
-
-    async function markRecordExit(id) {
-      const rec = state.records.find((r) => r.id === id);
-      if (!rec) return;
-      const todayIso = new Date().toISOString().slice(0, 10);
-      const exitDate = window.prompt('Çıkış Tarihi (YYYY-AA-GG):', rec.exitDate || todayIso);
-      if (exitDate === null) return;
-      const exitNote = window.prompt('Çıkış Notu (opsiyonel):', rec.exitNote || '');
-      if (exitNote === null) return;
-      rec.status = 'CIKTI';
-      rec.exitDate = exitDate.trim() || todayIso;
-      rec.exitNote = toUpperTR(exitNote.trim());
-      saveLocal();
-      await syncRecordRemote(rec);
-      logAudit('DEPO_CIKIS', `${rec.plate} - ${rec.company} (${rec.exitDate})`);
-      renderAll();
-      toast('Depodan çıkış kaydedildi');
-    }
-
-    function renderRecords() {
-      refreshCompanyOptions();
-      const q = document.getElementById('recSearch').value.trim().toLowerCase();
-      const st = document.getElementById('recStatusFilter').value;
-      const rows = state.records
-        .filter((r) => !state.tombstones.has(r.id))
-        .filter((r) => (!st || r.status === st))
-        .filter((r) => !q || [r.company, r.plate, r.containerNo, r.seal, r.type].some((x) => String(x || '').toLowerCase().includes(q)));
-
-      document.getElementById('recordsBody').innerHTML = rows.map((r) => `
-        <tr>
-          <td>${esc(r.date || '')}</td>
-          <td>${esc(r.dir)}</td>
-          <td><span class="pill ${r.status === 'DEPODA' ? 'ok' : r.status === 'CIKTI' ? 'warn' : ''}">${esc(r.status)}</span></td>
-          <td>${esc(r.company)}</td>
-          <td>${esc(r.plate)}</td>
-          <td>${esc(r.type)}</td>
-          <td>${esc(r.containerNo || '-')}</td>
-          <td>${esc(r.seal || '-')}</td>
-          <td class="num">${calcWaitDays(r)} gün</td>
-          <td>${esc(r.exitDate || '-')}</td>
-          <td class="num">${r.vcm ?? '-'}</td>
-          <td class="num">${fmtMoney(r.tryAmt)}</td>
-          <td class="num">${fmtMoney(r.usdAmt)}</td>
-          <td class="row-actions">
-            ${r.status !== 'CIKTI' ? `<button onclick="markRecordExit('${r.id}')">Çıkış Yap</button>` : ''}
-            <button onclick="editRecord('${r.id}')">Düzenle</button>
-            <button class="danger" onclick="removeRecord('${r.id}')">Sil</button>
-          </td>
-        </tr>
-      `).join('') || '<tr><td colspan="14">Kayıt bulunamadı</td></tr>';
-    }
-
-    function editRecord(id) {
-      const r = state.records.find((x) => x.id === id);
-      if (!r) return;
-      document.getElementById('recId').value = r.id;
-      document.getElementById('recDir').value = r.dir;
-      document.getElementById('recStatus').value = r.status;
-      document.getElementById('recCompany').value = r.company;
-      document.getElementById('recPlate').value = r.plate;
-      document.getElementById('recType').value = r.type;
-      document.getElementById('recContainer').value = r.containerNo || '';
-      document.getElementById('recSeal').value = r.seal || '';
-      document.getElementById('recExitDate').value = r.exitDate || '';
-      document.getElementById('recVcm').value = r.vcm ?? '';
-      document.getElementById('recTry').value = r.tryAmt ?? 0;
-      document.getElementById('recUsd').value = r.usdAmt ?? 0;
-      document.getElementById('recNote').value = r.note || '';
-      document.getElementById('recordFormTitle').textContent = 'Kaydı Düzenle';
-      showView('records');
-    }
-
-    async function removeRecord(id) {
-      if (!window.confirm('Bu kaydı silmek istediğinize emin misiniz?')) return;
-      state.records = state.records.filter((r) => r.id !== id);
-      await deleteRecordRemote(id);
-      logAudit('KAYIT_SIL', id);
-      renderAll();
-      toast('Kayıt silindi');
-    }
-
-    function renderGate() {
-      const gateRows = state.gate.filter((g) => !state.gateTombstones.has(g.id));
-      document.getElementById('gateBody').innerHTML = gateRows.map((g) => `
-        <tr>
-          <td>${esc(g.time)}</td>
-          <td>${esc(g.plate)}</td>
-          <td>${esc(g.trailer || '-')}</td>
-          <td>${esc(g.company)}</td>
-          <td>${g.photoData ? `<img src="${g.photoData}" alt="kanıt" style="height:38px;border-radius:4px;" />` : '-'}</td>
-          <td class="row-actions">
-            <button onclick="promoteGateToRecord('${g.id}')">Girişe Aktar</button>
-            <button class="danger" onclick="removeGate('${g.id}')">Sil</button>
-          </td>
-        </tr>
-      `).join('') || '<tr><td colspan="6">Kapı kaydı yok</td></tr>';
-    }
-
-    function promoteGateToRecord(gateId) {
-      const g = state.gate.find((x) => x.id === gateId);
-      if (!g) return;
-      const rec = {
-        id: 'rec_' + Date.now(),
-        date: new Date().toLocaleDateString('tr-TR'),
-        dir: 'GELEN',
-        status: 'DEPODA',
-        company: g.company,
-        plate: g.plate,
-        type: '40HC',
-        containerNo: g.trailer || '',
-        seal: '',
-        exitDate: '',
-        exitNote: '',
-        vcm: null,
-        tryAmt: 0,
-        usdAmt: 0,
-        note: 'Güvenlik kapıdan aktarıldı'
-      };
-      state.records.unshift(rec);
-      saveLocal();
-      syncRecordRemote(rec);
-      logAudit('KAPI_AKTARIM', `${g.plate} -> ${g.company}`);
-      showView('records');
-      toast('Kapı kaydı girişe aktarıldı');
-    }
-
-    function renderReports() {
-      const recs = state.records.filter((r) => !state.tombstones.has(r.id));
-      const totalTry = recs.reduce((a, r) => a + Number(r.tryAmt || 0), 0);
-      const totalUsd = recs.reduce((a, r) => a + Number(r.usdAmt || 0), 0);
-      document.getElementById('reportKpis').innerHTML = `
-        <div class="card"><div class="kpi-label">Toplam TRY</div><div class="kpi-val">${fmtMoney(totalTry)}</div></div>
-        <div class="card"><div class="kpi-label">Toplam USD</div><div class="kpi-val">${fmtMoney(totalUsd)}</div></div>
+      tr.innerHTML = `
+        <td style="white-space:nowrap;">${escapeHtml((r.tarih || '').replace('T', ' '))}</td>
+        <td><strong>${escapeHtml(r.firma)}</strong><div style="font-size:0.75rem;color:var(--muted);">${escapeHtml(r.surucu || '')}</div></td>
+        <td style="white-space:nowrap;">${escapeHtml(r.aracPlaka)}<div style="font-size:0.75rem;color:var(--muted);">${escapeHtml(r.dorsePlaka || '-')}</div></td>
+        <td><span class="badge-type ${badgeCls}">${escapeHtml(badgeTxt)}</span></td>
+        <td>${detayHtml}</td>
+        <td>${r.kantarAgirlik ? escapeHtml(r.kantarAgirlik) + ' kg' : '-'}</td>
+        <td class="foto-cell"></td>
+        <td><button class="btn btn-danger btn-sm" data-del="${r.id}">Sil</button></td>
       `;
-      const map = {};
-      for (const r of recs) {
-        const k = r.company || 'Belirsiz';
-        if (!map[k]) map[k] = { count: 0, trySum: 0, usdSum: 0 };
-        map[k].count++;
-        map[k].trySum += Number(r.tryAmt || 0);
-        map[k].usdSum += Number(r.usdAmt || 0);
+
+      const fotoCell = tr.querySelector('.foto-cell');
+      const fotoWrap = document.createElement('div');
+      fotoWrap.style.display = 'flex';
+      fotoWrap.style.gap = '6px';
+
+      if (r.kapiFoto) {
+        const img = document.createElement('img');
+        img.src = r.kapiFoto;
+        img.className = 'thumb-sm';
+        img.title = 'Kapı Fotoğrafı - Büyütmek için tıklayın';
+        img.onclick = () => openLightbox(r.kapiFoto, `${r.aracPlaka} - Kapı Giriş Fotoğrafı`);
+        fotoWrap.appendChild(img);
       }
-      document.getElementById('reportBody').innerHTML = Object.entries(map).map(([k, v]) => `
-        <tr><td>${esc(k)}</td><td class="num">${v.count}</td><td class="num">${fmtMoney(v.trySum)}</td><td class="num">${fmtMoney(v.usdSum)}</td></tr>
-      `).join('') || '<tr><td colspan="4">Veri yok</td></tr>';
-    }
-
-    function renderStaff() {
-      document.getElementById('staffBody').innerHTML = state.staff.map((s) => `
-        <tr>
-          <td>${esc(s.name)}</td>
-          <td>${esc(s.phone)}</td>
-          <td>
-            <select onchange="changeStaffRole('${s.id}', this.value)">
-              ${['ADMIN', 'OPERATOR', 'SECURITY'].map((r) => `<option value="${r}" ${s.role === r ? 'selected' : ''}>${r}</option>`).join('')}
-            </select>
-          </td>
-          <td><span class="pill ${s.status === 'ACTIVE' ? 'ok' : 'danger'}">${esc(s.status)}</span></td>
-          <td>${s.resetRequested ? `<button onclick="approveReset('${s.id}')">Sıfırlamayı Onayla</button>` : '-'}</td>
-          <td>
-            <label><input type="checkbox" ${s.perms?.exportCsv ? 'checked' : ''} onchange="togglePerm('${s.id}','exportCsv')" /> CSV</label>
-            <label><input type="checkbox" ${s.perms?.deleteRec ? 'checked' : ''} onchange="togglePerm('${s.id}','deleteRec')" /> Silme</label>
-          </td>
-          <td class="row-actions">
-            <button onclick="editStaffField('${s.id}')">Düzenle</button>
-            <button onclick="approveStaff('${s.id}')">Onayla</button>
-            <button onclick="suspendStaff('${s.id}')">${s.status === 'SUSPENDED' ? 'Aktifleştir' : 'Askıya Al'}</button>
-            <button onclick="setStaffPassword('${s.id}')">Şifre</button>
-          </td>
-        </tr>
-      `).join('');
-    }
-
-    function renderAudit() {
-      document.getElementById('auditBody').innerHTML = state.audit.map((a) => `
-        <tr><td>${esc(a.time)}</td><td>${esc(a.user)}</td><td>${esc(a.role)}</td><td>${esc(a.action)}</td><td>${esc(a.detail)}</td></tr>
-      `).join('') || '<tr><td colspan="5">Kayıt yok</td></tr>';
-    }
-
-    function renderAll() {
-      renderHome();
-      renderRecords();
-      renderGate();
-      renderReports();
-      renderStaff();
-      renderAudit();
-    }
-
-    function toUpperTR(v) {
-      return String(v ?? '').toLocaleUpperCase('tr-TR');
-    }
-
-    function normalizeRecordUpper(rec) {
-      if (!rec || typeof rec !== 'object') return rec;
-      return {
-        ...rec,
-        dir: toUpperTR(rec.dir),
-        status: toUpperTR(rec.status),
-        company: toUpperTR(rec.company),
-        plate: toUpperTR(rec.plate),
-        type: toUpperTR(rec.type),
-        containerNo: toUpperTR(rec.containerNo),
-        seal: toUpperTR(rec.seal),
-        exitNote: toUpperTR(rec.exitNote),
-        note: toUpperTR(rec.note)
-      };
-    }
-
-    function normalizeStaffUpper(person) {
-      if (!person || typeof person !== 'object') return person;
-      return {
-        ...person,
-        name: toUpperTR(person.name),
-        role: toUpperTR(person.role),
-        status: toUpperTR(person.status)
-      };
-    }
-
-    function bindUppercaseInputs() {
-      const excludedTypes = new Set(['password', 'number', 'email', 'date', 'time', 'datetime-local', 'month', 'week', 'file', 'hidden', 'checkbox', 'radio']);
-      document.querySelectorAll('input').forEach((inp) => {
-        const type = (inp.type || 'text').toLowerCase();
-        if (excludedTypes.has(type)) return;
-        inp.classList.add('upper-input');
-        inp.addEventListener('input', () => {
-          const start = inp.selectionStart;
-          const end = inp.selectionEnd;
-          const upper = toUpperTR(inp.value);
-          if (inp.value !== upper) {
-            inp.value = upper;
-            if (typeof start === 'number' && typeof end === 'number') {
-              try { inp.setSelectionRange(start, end); } catch {}
-            }
-          }
-        });
-      });
-    }
-
-    function esc(v) {
-      return String(v ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-    }
-
-    function fmtMoney(n) {
-      return Number(n || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    function fileToDataUrl(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
-    function compressImageToDataUrl(file, maxSide = 1024, quality = 0.72) {
-      return new Promise((resolve) => {
-        const img = new Image();
-        const url = URL.createObjectURL(file);
-        img.onload = () => {
-          URL.revokeObjectURL(url);
-          let { width, height } = img;
-          if (width > maxSide || height > maxSide) {
-            if (width >= height) {
-              height = Math.round((height * maxSide) / width);
-              width = maxSide;
-            } else {
-              width = Math.round((width * maxSide) / height);
-              height = maxSide;
-            }
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
-          try {
-            resolve(canvas.toDataURL('image/jpeg', quality));
-          } catch {
-            fileToDataUrl(file).then(resolve).catch(() => resolve(''));
-          }
-        };
-        img.onerror = () => {
-          URL.revokeObjectURL(url);
-          fileToDataUrl(file).then(resolve).catch(() => resolve(''));
-        };
-        img.src = url;
-      });
-    }
-
-    document.getElementById('refreshCloudBtn').addEventListener('click', async () => {
-      await pullRemoteStaff();
-      await pullRemoteRecords();
-      await pullRemoteGate();
-      renderAll();
-      toast('Bulut verileri güncellendi');
-    });
-
-    document.getElementById('loginForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      await pullRemoteStaff();
-      const phone = document.getElementById('loginPhone').value.trim();
-      const pass = document.getElementById('loginPass').value;
-      const user = state.staff.find((s) => s.phone === phone && s.pass === pass);
-      if (!user) return toast('Telefon veya şifre hatalı');
-      if (user.status !== 'ACTIVE') return toast('Hesap aktif değil');
-      state.session = { id: user.id, name: user.name, role: user.role };
-      localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(state.session));
-      logAudit('GIRIS', `${user.name} (${user.role})`);
-      await bootApp();
-    });
-
-    document.getElementById('logoutBtn').addEventListener('click', () => {
-      stopRealtimeSync();
-      logAudit('CIKIS', state.session?.name || '');
-      state.session = null;
-      localStorage.removeItem(STORAGE_KEYS.session);
-      document.getElementById('appShell').classList.add('hidden');
-      document.getElementById('loginGate').classList.remove('hidden');
-    });
-
-    document.getElementById('navBar').addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-view]');
-      if (btn) showView(btn.dataset.view);
-    });
-
-    document.getElementById('recordForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const existingId = document.getElementById('recId').value;
-      const rec = {
-        id: existingId || ('rec_' + Date.now()),
-        date: existingId
-          ? (state.records.find((x) => x.id === existingId)?.date || new Date().toLocaleDateString('tr-TR'))
-          : new Date().toLocaleDateString('tr-TR'),
-        dir: document.getElementById('recDir').value,
-        status: document.getElementById('recStatus').value,
-        company: toUpperTR(document.getElementById('recCompany').value.trim()),
-        plate: toUpperTR(document.getElementById('recPlate').value.trim()),
-        type: toUpperTR(document.getElementById('recType').value),
-        containerNo: toUpperTR(document.getElementById('recContainer').value.trim()),
-        seal: toUpperTR(document.getElementById('recSeal').value.trim()),
-        exitDate: document.getElementById('recExitDate').value || '',
-        exitNote: existingId ? (state.records.find((x) => x.id === existingId)?.exitNote || '') : '',
-        vcm: document.getElementById('recVcm').value === '' ? null : Number(document.getElementById('recVcm').value),
-        tryAmt: Number(document.getElementById('recTry').value || 0),
-        usdAmt: Number(document.getElementById('recUsd').value || 0),
-        note: toUpperTR(document.getElementById('recNote').value.trim())
-      };
-      state.tombstones.delete(rec.id);
-      if (existingId) {
-        state.records = state.records.map((r) => (r.id === existingId ? rec : r));
-        logAudit('KAYIT_GUNCELLE', `${rec.plate} - ${rec.company}`);
-      } else {
-        state.records.unshift(rec);
-        logAudit('KAYIT_EKLE', `${rec.plate} - ${rec.company}`);
+      if (r.irsaliyeFoto) {
+        const img2 = document.createElement('img');
+        img2.src = r.irsaliyeFoto;
+        img2.className = 'thumb-sm';
+        img2.title = 'İrsaliye Fotoğrafı - Büyütmek için tıklayın';
+        img2.onclick = () => openLightbox(r.irsaliyeFoto, `${r.aracPlaka} - İrsaliye Fotoğrafı`);
+        fotoWrap.appendChild(img2);
       }
-      saveLocal();
-      await syncRecordRemote(rec);
-      document.getElementById('recordForm').reset();
-      document.getElementById('recId').value = '';
-      document.getElementById('recordFormTitle').textContent = 'Yeni Depo Kaydı';
-      renderAll();
-      toast('Kayıt kaydedildi');
+      fotoCell.appendChild(fotoWrap);
+
+      tr.querySelector('[data-del]').onclick = () => {
+        if (!confirm('Bu kaydı silmek istediğinize emin misiniz?')) return;
+        records = records.filter(x => x.id !== r.id);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        addLog('KAYIT SİLİNDİ', `${r.aracPlaka} - ${r.nevi} (${r.detayNo})`);
+        renderAll();
+      };
+
+      tbody.appendChild(tr);
     });
+  }
 
-    document.getElementById('resetRecordFormBtn').addEventListener('click', () => {
-      document.getElementById('recordForm').reset();
-      document.getElementById('recId').value = '';
-      document.getElementById('recordFormTitle').textContent = 'Yeni Depo Kaydı';
+  function renderStats() {
+    document.getElementById('statTotal').textContent = records.length;
+    document.getElementById('statKonteyner').textContent = records.filter(r => r.nevi === 'Konteyner').length;
+    document.getElementById('statMermer').textContent = records.filter(r => r.nevi === 'Mermer').length;
+    document.getElementById('statTank').textContent = records.filter(r => r.nevi === 'Tank').length;
+    document.getElementById('statDiger').textContent = records.filter(r => r.nevi === 'Diğer').length;
+  }
+
+  function renderIsEmirleri() {
+    const tbody = document.getElementById('isEmriTbody');
+    tbody.innerHTML = '';
+    if (!records.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px;">Bekleyen iş emri yok.</td></tr>';
+      return;
+    }
+    records.forEach(r => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${escapeHtml((r.tarih || '').replace('T', ' '))}</td>
+        <td>${escapeHtml(r.firma)}</td>
+        <td>${escapeHtml(r.nevi)} - <strong>${escapeHtml(r.detayNo)}</strong></td>
+        <td>${escapeHtml(r.aracPlaka)}</td>
+        <td>
+          <select class="status-select" data-id="${r.id}">
+            <option ${r.durum === 'Giriş Yapıldı' ? 'selected' : ''}>Giriş Yapıldı</option>
+            <option ${r.durum === 'İşlemde' ? 'selected' : ''}>İşlemde</option>
+            <option ${r.durum === 'Tamamlandı' ? 'selected' : ''}>Tamamlandı</option>
+            <option ${r.durum === 'Çıkış Yaptı' ? 'selected' : ''}>Çıkış Yaptı</option>
+          </select>
+        </td>
+      `;
+      tr.querySelector('.status-select').onchange = (e) => {
+        r.durum = e.target.value;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        addLog('DURUM GÜNCELLENDİ', `${r.aracPlaka} -> ${r.durum}`);
+        showToast('Durum güncellendi: ' + r.durum);
+      };
+      tbody.appendChild(tr);
     });
+  }
 
-    document.getElementById('recSearch').addEventListener('input', renderRecords);
-    document.getElementById('recStatusFilter').addEventListener('change', renderRecords);
-
-    document.getElementById('exportCsvBtn').addEventListener('click', () => {
-      const recs = state.records.filter((r) => !state.tombstones.has(r.id));
-      const header = ['Giris Tarihi', 'Yon', 'Durum', 'Firma', 'Plaka', 'Nevi', 'Konteyner No', 'Muhur No', 'Bekleme Gun', 'Cikis Tarihi', 'VCM', 'TRY', 'USD', 'Not'];
-      const lines = [header.join(';')].concat(
-        recs.map((r) => [r.date, r.dir, r.status, r.company, r.plate, r.type, r.containerNo, r.seal, calcWaitDays(r), r.exitDate, r.vcm ?? '', r.tryAmt, r.usdAmt, r.note]
-          .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'))
-      );
-      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'loca-depo-kayitlari.csv';
-      a.click();
-      URL.revokeObjectURL(a.href);
-      logAudit('CSV_DISA_AKTAR', `${recs.length} kayıt`);
+  function renderLogs() {
+    const tbody = document.getElementById('logsTbody');
+    tbody.innerHTML = '';
+    if (!logs.length) {
+      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:18px;">Henüz işlem logu yok.</td></tr>';
+      return;
+    }
+    logs.forEach(l => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${escapeHtml(l.time)}</td><td><strong>${escapeHtml(l.role)}</strong></td><td>${escapeHtml(l.action)}</td><td>${escapeHtml(l.detail)}</td>`;
+      tbody.appendChild(tr);
     });
+  }
 
-    let selectedGatePhotoFile = null;
-    const gatePhotoCameraEl = document.getElementById('gatePhotoCamera');
-    const gatePhotoFileEl = document.getElementById('gatePhotoFile');
-    const gatePhotoStatusEl = document.getElementById('gatePhotoStatus');
-    const gatePhotoPreviewEl = document.getElementById('gatePhotoPreview');
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, s => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[s]));
+  }
 
-    async function handleGatePhotoSelect(file, sourceLabel) {
-      if (!file) return;
-      selectedGatePhotoFile = file;
-      gatePhotoStatusEl.textContent = `${sourceLabel}: ${file.name}`;
+  function renderAll() {
+    renderStats();
+    renderRecords();
+    renderIsEmirleri();
+    renderLogs();
+  }
+
+  document.getElementById('filterSearch').addEventListener('input', renderRecords);
+  document.getElementById('filterNevi').addEventListener('change', renderRecords);
+
+  // CSV Export
+  document.getElementById('btnExportCsv').addEventListener('click', () => {
+    const headers = ['Tarih', 'Firma', 'Araç Plaka', 'Dorse Plaka', 'Sürücü', 'Nevi', 'Tank Durum', 'Detay/No', 'Kantar (kg)', 'Durum'];
+    const rows = records.map(r => [r.tarih, r.firma, r.aracPlaka, r.dorsePlaka, r.surucu, r.nevi, r.tankDurum, r.detayNo, r.kantarAgirlik, r.durum]);
+    const csv = [headers, ...rows].map(row => row.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'depo_kapi_kayitlari.csv';
+    a.click();
+  });
+
+  // Supabase config
+  function initSupabase() {
+    const saved = JSON.parse(localStorage.getItem(SB_CFG_KEY) || 'null');
+    if (saved && saved.url && saved.key && window.supabase) {
+      document.getElementById('sbUrl').value = saved.url;
+      document.getElementById('sbKey').value = saved.key;
       try {
-        const previewUrl = await compressImageToDataUrl(file);
-        gatePhotoPreviewEl.src = previewUrl;
-        gatePhotoPreviewEl.classList.remove('hidden');
-      } catch {}
-    }
-
-    document.getElementById('gateCameraBtn').addEventListener('click', () => {
-      gatePhotoCameraEl.value = '';
-      gatePhotoCameraEl.click();
-    });
-
-    document.getElementById('gateFileBtn').addEventListener('click', () => {
-      gatePhotoFileEl.value = '';
-      gatePhotoFileEl.click();
-    });
-
-    gatePhotoCameraEl.addEventListener('change', (e) => handleGatePhotoSelect(e.target.files[0], 'Kamera'));
-    gatePhotoFileEl.addEventListener('change', (e) => handleGatePhotoSelect(e.target.files[0], 'Dosya'));
-
-    document.getElementById('gateForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!selectedGatePhotoFile) return toast('Fotoğraf zorunludur');
-      const photoData = await compressImageToDataUrl(selectedGatePhotoFile);
-      const item = {
-        id: 'gate_' + Date.now(),
-        time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
-        plate: toUpperTR(document.getElementById('gatePlate').value.trim()),
-        trailer: toUpperTR(document.getElementById('gateTrailer').value.trim()),
-        company: toUpperTR(document.getElementById('gateCompany').value.trim()),
-        photoData
-      };
-      state.gateTombstones.delete(item.id);
-      state.gate.unshift(item);
-      saveLocal();
-      await syncGateRemote(item);
-      logAudit('KAPI_GIRIS', `${item.plate} - ${item.company}`);
-      e.target.reset();
-      selectedGatePhotoFile = null;
-      gatePhotoStatusEl.textContent = 'Seçilmedi';
-      gatePhotoPreviewEl.src = '';
-      gatePhotoPreviewEl.classList.add('hidden');
-      renderGate();
-      toast('Kapı kaydı eklendi');
-    });
-
-    document.getElementById('staffAddForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const person = {
-        id: 'u_' + Date.now(),
-        name: toUpperTR(document.getElementById('staffName').value.trim()),
-        phone: document.getElementById('staffPhone').value.trim(),
-        role: toUpperTR(document.getElementById('staffRole').value),
-        pass: document.getElementById('staffPass').value.trim() || '1234',
-        status: 'ACTIVE',
-        resetRequested: false,
-        perms: { exportCsv: false, deleteRec: false }
-      };
-      state.staff.push(person);
-      saveLocal();
-      await syncStaffRemote(person);
-      logAudit('PERSONEL_EKLE', `${person.name} (${person.role})`);
-      e.target.reset();
-      renderStaff();
-      toast('Personel eklendi');
-    });
-
-    let realtimeSocket = null;
-    let realtimeHeartbeat = null;
-    let pollTimer = null;
-    let syncDebounceTimer = null;
-
-    function isEditingRecordForm() {
-      const active = document.activeElement;
-      const form = document.getElementById('recordForm');
-      const recId = document.getElementById('recId')?.value;
-      return Boolean(recId) || Boolean(form && active && form.contains(active) && ['INPUT', 'SELECT', 'TEXTAREA'].includes(active.tagName));
-    }
-
-    function scheduleCloudRefresh(forceRender = false) {
-      clearTimeout(syncDebounceTimer);
-      syncDebounceTimer = setTimeout(async () => {
-        await pullRemoteStaff();
-        await pullRemoteRecords();
-        await pullRemoteGate();
-        if (forceRender || !isEditingRecordForm()) {
-          renderAll();
-        } else {
-          renderHome();
-          renderReports();
-          renderStaff();
-          renderAudit();
-        }
-      }, 250);
-    }
-
-    function startRealtimeSync() {
-      if (!hasSupabase()) return;
-      stopRealtimeSync();
-
-      const wsUrl = SUPABASE_CONFIG.url.replace(/^http/, 'ws') +
-        `/realtime/v1/websocket?apikey=${encodeURIComponent(SUPABASE_CONFIG.anonKey)}&vsn=1.0.0`;
-
-      try {
-        realtimeSocket = new WebSocket(wsUrl);
-
-        realtimeSocket.onopen = () => {
-          const joinMsg = (topic, table) => ({
-            topic,
-            event: 'phx_join',
-            payload: {
-              config: {
-                postgres_changes: [
-                  { event: '*', schema: 'public', table }
-                ]
-              }
-            },
-            ref: topic
-          });
-          realtimeSocket.send(JSON.stringify(joinMsg('realtime:depo', SUPABASE_CONFIG.table)));
-          realtimeSocket.send(JSON.stringify(joinMsg('realtime:personel', SUPABASE_CONFIG.staffTable)));
-          realtimeSocket.send(JSON.stringify(joinMsg('realtime:kapi', SUPABASE_CONFIG.gateTable)));
-
-          realtimeHeartbeat = setInterval(() => {
-            if (realtimeSocket?.readyState === WebSocket.OPEN) {
-              realtimeSocket.send(JSON.stringify({
-                topic: 'phoenix',
-                event: 'heartbeat',
-                payload: {},
-                ref: 'hb_' + Date.now()
-              }));
-            }
-          }, 25000);
-        };
-
-        realtimeSocket.onmessage = (evt) => {
-          try {
-            const msg = JSON.parse(evt.data);
-            if (msg.event === 'postgres_changes') {
-              scheduleCloudRefresh();
-            }
-          } catch {}
-        };
-
-        realtimeSocket.onclose = () => {
-          clearInterval(realtimeHeartbeat);
-          setTimeout(() => {
-            if (state.session) startRealtimeSync();
-          }, 4000);
-        };
-      } catch {}
-
-      pollTimer = setInterval(() => {
-        if (document.visibilityState === 'visible' && state.session) {
-          scheduleCloudRefresh();
-        }
-      }, 15000);
-    }
-
-    function stopRealtimeSync() {
-      clearInterval(realtimeHeartbeat);
-      clearInterval(pollTimer);
-      clearTimeout(syncDebounceTimer);
-      if (realtimeSocket) {
-        realtimeSocket.onclose = null;
-        realtimeSocket.close();
-        realtimeSocket = null;
+        supabaseClient = window.supabase.createClient(saved.url, saved.key);
+        document.getElementById('syncDot').classList.add('online');
+        document.getElementById('syncText').textContent = 'Supabase Bağlı (depo_kayitlari)';
+      } catch (e) {
+        console.warn(e);
       }
     }
+  }
+  document.getElementById('btnSaveSb').addEventListener('click', () => {
+    const url = document.getElementById('sbUrl').value.trim();
+    const key = document.getElementById('sbKey').value.trim();
+    if (!url || !key) return showToast('URL ve Anon Key giriniz!');
+    localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url, key }));
+    initSupabase();
+    showToast('Supabase bağlantısı kaydedildi.');
+  });
+  document.getElementById('btnClearSb').addEventListener('click', () => {
+    localStorage.removeItem(SB_CFG_KEY);
+    supabaseClient = null;
+    document.getElementById('syncDot').classList.remove('online');
+    document.getElementById('syncText').textContent = 'Yerel Mod (localStorage)';
+    showToast('Supabase bağlantısı kaldırıldı.');
+  });
 
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && state.session) {
-        scheduleCloudRefresh();
-      }
-    });
-
-    async function bootApp() {
-      if (!state.session) return;
-      document.getElementById('loginGate').classList.add('hidden');
-      document.getElementById('appShell').classList.remove('hidden');
-      applyRoleVisibility();
-      showView(state.session.role === 'SECURITY' ? 'gate' : 'home');
-      await pullRemoteStaff();
-      await pullRemoteRecords();
-      await pullRemoteGate();
-      renderAll();
-      startRealtimeSync();
-    }
-
-    bindUppercaseInputs();
-    if (state.session) {
-      bootApp();
-    }
-  </script>
+  // Init
+  setDefaultDate();
+  initSupabase();
+  renderAll();
+</script>
 </body>
 </html>
