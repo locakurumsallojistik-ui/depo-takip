@@ -352,6 +352,22 @@
     #lightbox-close:hover { background: var(--danger); }
 
 
+
+    /* Edit Record Modal */
+    #editRecordModal {
+      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.75);
+      z-index: 9850; align-items: center; justify-content: center; padding: 18px; overflow-y: auto;
+    }
+    #editRecordModal.open { display: flex; }
+    .edit-modal-card {
+      background: #fff; width: 100%; max-width: 720px; max-height: 90vh; overflow-y: auto;
+      border-radius: 12px; padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.4); border: 2px solid var(--accent);
+    }
+    .photo-actions {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;
+    }
+    .photo-actions .btn { padding: 5px 10px; font-size: 0.78rem; }
+
     /* Admin Approval Popup Modal */
     #adminApprovalModal {
       display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.72);
@@ -483,19 +499,19 @@
           </div>
           <div class="form-group">
             <label for="firma">Firma Adı <span class="req">*</span></label>
-            <input type="text" id="firma" placeholder="ÖRN: EGE MERMER A.Ş." required />
+            <input type="text" id="firma" list="dlFirmalar" placeholder="ÖRN: EGE MERMER A.Ş. (Seç veya yaz)" required />
           </div>
           <div class="form-group">
             <label for="aracPlaka">Araç Plakası <span class="req">*</span></label>
-            <input type="text" id="aracPlaka" placeholder="ÖRN: 16 ABC 123" required />
+            <input type="text" id="aracPlaka" list="dlPlakalar" placeholder="ÖRN: 16ABC123 (Boşluksuz kaydedilir)" required />
           </div>
           <div class="form-group">
             <label for="dorsePlaka">Dorse Plakası</label>
-            <input type="text" id="dorsePlaka" placeholder="ÖRN: 16 XYZ 45" />
+            <input type="text" id="dorsePlaka" list="dlDorseler" placeholder="ÖRN: 16XYZ45 (Boşluksuz kaydedilir)" />
           </div>
           <div class="form-group">
             <label for="surucu">Sürücü Adı Soyadı</label>
-            <input type="text" id="surucu" placeholder="ÖRN: MEHMET DEMİR" />
+            <input type="text" id="surucu" list="dlSuruculer" placeholder="ÖRN: MEHMET DEMİR (Seç veya yaz)" />
           </div>
 
           <!-- ÇOKLU ÜRÜN EKLEME ALANI -->
@@ -531,7 +547,7 @@
                 </div>
                 <div class="form-group">
                   <label for="konteynerNo">Konteyner No <span class="req">*</span></label>
-                  <input type="text" id="konteynerNo" placeholder="ÖRN: MSCU1234567" />
+                  <input type="text" id="konteynerNo" list="dlUrunDetay" placeholder="Seç veya yaz" />
                 </div>
                 <div class="form-group">
                   <label for="muhurNo">Mühür No</label>
@@ -545,7 +561,7 @@
               <div class="form-grid">
                 <div class="form-group">
                   <label for="mermerNo">Mermer No <span class="req">*</span></label>
-                  <input type="text" id="mermerNo" placeholder="ÖRN: MRM-2026-041" />
+                  <input type="text" id="mermerNo" list="dlUrunDetay" placeholder="Seç veya yaz" />
                 </div>
                 <div class="form-group">
                   <label for="mermerAciklama">Blok / Kasa Detayı</label>
@@ -570,7 +586,7 @@
                 </div>
                 <div class="form-group">
                   <label for="tankNo">Tank No <span class="req">*</span></label>
-                  <input type="text" id="tankNo" placeholder="ÖRN: TNKU 884120" />
+                  <input type="text" id="tankNo" list="dlUrunDetay" placeholder="Seç veya yaz" />
                 </div>
               </div>
             </div>
@@ -580,7 +596,7 @@
               <div class="form-grid">
                 <div class="form-group">
                   <label for="digerAciklama">Ürün Açıklaması <span class="req">*</span></label>
-                  <input type="text" id="digerAciklama" placeholder="ÖRN: PALETLİ KİMYASAL" />
+                  <input type="text" id="digerAciklama" list="dlUrunDetay" placeholder="Seç veya yaz" />
                 </div>
                 <div class="form-group">
                   <label for="kantarAgirlik">Kantar Ağırlığı (kg) <span class="req">*</span></label>
@@ -588,7 +604,11 @@
                 </div>
                 <div class="form-group">
                   <label for="irsaliyeFoto">İrsaliye Fotoğrafı <span class="req">*</span></label>
-                  <input type="file" id="irsaliyeFoto" accept="image/*" capture="environment" />
+                  <div class="photo-actions">
+                    <button type="button" class="btn btn-secondary" id="btnIrsaliyeFile">📁 Dosyadan Seç</button>
+                    <button type="button" class="btn btn-primary" id="btnIrsaliyeCam">📷 Fotoğraf Çek</button>
+                  </div>
+                  <input type="file" id="irsaliyeFoto" accept="image/*" style="display:none;" />
                   <div id="irsaliyePreview" class="thumb-wrap"></div>
                 </div>
               </div>
@@ -604,7 +624,11 @@
           <!-- GENEL FOTOĞRAF & NOT -->
           <div class="form-group">
             <label for="kapiFoto">Kapı / Araç Fotoğrafı <span class="req">*</span></label>
-            <input type="file" id="kapiFoto" accept="image/*" capture="environment" required />
+            <div class="photo-actions">
+              <button type="button" class="btn btn-secondary" id="btnKapiFile">📁 Dosyadan Seç</button>
+              <button type="button" class="btn btn-primary" id="btnKapiCam">📷 Fotoğraf Çek</button>
+            </div>
+            <input type="file" id="kapiFoto" accept="image/*" style="display:none;" />
             <div id="kapiFotoPreview" class="thumb-wrap"></div>
           </div>
 
@@ -684,6 +708,7 @@
               <th>Plaka</th>
               <th>Ürün Sayısı</th>
               <th>Durum</th>
+              <th>İşlem</th>
             </tr>
           </thead>
           <tbody id="isEmriTbody"></tbody>
@@ -829,6 +854,91 @@
 </div>
 
 
+
+<datalist id="dlFirmalar"></datalist>
+<datalist id="dlPlakalar"></datalist>
+<datalist id="dlDorseler"></datalist>
+<datalist id="dlSuruculer"></datalist>
+<datalist id="dlUrunDetay"></datalist>
+
+
+<!-- KAYIT DÜZENLEME MODALI -->
+<div id="editRecordModal" role="dialog" aria-modal="true">
+  <div class="edit-modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
+      <h3 style="font-size:1.08rem;color:var(--primary);">✏️ Kayıt Düzenle</h3>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnCloseEditModal">Kapat</button>
+    </div>
+    <form id="editRecordForm" autocomplete="off">
+      <input type="hidden" id="editRecId" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="editYon">Hareket Yönü</label>
+          <select id="editYon">
+            <option value="GELEN">GELEN</option>
+            <option value="GİDEN">GİDEN</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="editTarih">Tarih / Saat</label>
+          <input type="datetime-local" id="editTarih" required />
+        </div>
+        <div class="form-group">
+          <label for="editFirma">Firma Adı</label>
+          <input type="text" id="editFirma" list="dlFirmalar" required />
+        </div>
+        <div class="form-group">
+          <label for="editAracPlaka">Araç Plakası</label>
+          <input type="text" id="editAracPlaka" list="dlPlakalar" required />
+        </div>
+        <div class="form-group">
+          <label for="editDorsePlaka">Dorse Plakası</label>
+          <input type="text" id="editDorsePlaka" list="dlDorseler" />
+        </div>
+        <div class="form-group">
+          <label for="editSurucu">Sürücü Adı Soyadı</label>
+          <input type="text" id="editSurucu" list="dlSuruculer" />
+        </div>
+        <div class="form-group">
+          <label for="editDurum">İş Emri Durumu</label>
+          <select id="editDurum">
+            <option value="GİRİŞ YAPILDI">GİRİŞ YAPILDI</option>
+            <option value="İŞLEMDE">İŞLEMDE</option>
+            <option value="TAMAMLANDI">TAMAMLANDI</option>
+            <option value="ÇIKIŞ YAPILDI">ÇIKIŞ YAPILDI</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="editKapiFoto">Kapı / Araç Fotoğrafı</label>
+          <div class="photo-actions">
+            <button type="button" class="btn btn-secondary" id="btnEditKapiFile">📁 Dosyadan Seç</button>
+            <button type="button" class="btn btn-primary" id="btnEditKapiCam">📷 Fotoğraf Çek</button>
+          </div>
+          <input type="file" id="editKapiFoto" accept="image/*" style="display:none;" />
+          <div id="editKapiFotoPreview" class="thumb-wrap"></div>
+        </div>
+        <div class="form-group full">
+          <label for="editNotlar">Ek Notlar</label>
+          <textarea id="editNotlar" rows="2"></textarea>
+        </div>
+      </div>
+
+      <div class="product-builder" style="margin-top:14px;">
+        <div class="product-builder-title">
+          <span>📦 Kayıttaki Ürünler (Düzenle / Ekle / Sil)</span>
+          <button type="button" class="btn btn-success btn-sm" id="btnEditAddProductRow">➕ Ürün Satırı Ekle</button>
+        </div>
+        <div id="editProductsList" class="added-products-list"></div>
+      </div>
+
+      <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">
+        <button type="button" class="btn btn-secondary" id="btnCancelEditModal">İptal</button>
+        <button type="submit" class="btn btn-primary">💾 Değişiklikleri Kaydet</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- ADMİN ŞİFRE SIFIRLAMA ONAY POPUP -->
 <div id="adminApprovalModal" role="dialog" aria-modal="true">
   <div class="modal-card">
@@ -947,6 +1057,51 @@
     if (logs.length > 250) logs.pop();
     safeSetStorage(LOGS_KEY, JSON.stringify(logs));
     renderLogs();
+  }
+
+
+  function normalizePlate(str) {
+    return toTrUpper(str).replace(/\s+/g, '');
+  }
+
+  function populateDatalists() {
+    const firmalar = new Set();
+    const plakalar = new Set();
+    const dorseler = new Set();
+    const suruculer = new Set();
+    const urunDetay = new Set();
+
+    records.forEach(r => {
+      if (r.firma) firmalar.add(toTrUpper(r.firma.trim()));
+      if (r.aracPlaka) plakalar.add(normalizePlate(r.aracPlaka));
+      if (r.dorsePlaka) dorseler.add(normalizePlate(r.dorsePlaka));
+      if (r.surucu) suruculer.add(toTrUpper(r.surucu.trim()));
+      (r.urunler || []).forEach(u => {
+        if (u.detayNo) urunDetay.add(toTrUpper(u.detayNo.trim()));
+      });
+    });
+
+    const fill = (id, set) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = Array.from(set).filter(Boolean).slice(0, 200).map(v => `<option value="${escapeHtml(v)}"></option>`).join('');
+    };
+    fill('dlFirmalar', firmalar);
+    fill('dlPlakalar', plakalar);
+    fill('dlDorseler', dorseler);
+    fill('dlSuruculer', suruculer);
+    fill('dlUrunDetay', urunDetay);
+  }
+
+  function triggerPhotoPicker(inputEl, useCamera) {
+    if (!inputEl) return;
+    if (useCamera) {
+      inputEl.setAttribute('capture', 'environment');
+    } else {
+      inputEl.removeAttribute('capture');
+    }
+    inputEl.value = '';
+    inputEl.click();
   }
 
   function escapeHtml(str) {
@@ -1592,8 +1747,8 @@
       yon,
       tarih: document.getElementById('tarih').value,
       firma: toTrUpper(document.getElementById('firma').value.trim()),
-      aracPlaka: toTrUpper(document.getElementById('aracPlaka').value.trim()),
-      dorsePlaka: toTrUpper(document.getElementById('dorsePlaka').value.trim()),
+      aracPlaka: normalizePlate(document.getElementById('aracPlaka').value.trim()),
+      dorsePlaka: normalizePlate(document.getElementById('dorsePlaka').value.trim()),
       surucu: toTrUpper(document.getElementById('surucu').value.trim()),
       urunler: draftProducts,
       kapiFoto: currentKapiPhoto,
@@ -1691,6 +1846,7 @@
           showToast('Şifre güncellendi.');
         }
       };
+      tr.querySelector('[data-edit]').onclick = () => openEditRecordModal(r.id);
       tr.querySelector('[data-del]').onclick = () => {
         if (!confirm(`${p.adSoyad} silinsin mi?`)) return;
         staffList = staffList.filter(x => x.id !== p.id);
@@ -1741,7 +1897,7 @@
         <td style="white-space:nowrap;">${escapeHtml(r.aracPlaka)}<div style="font-size:0.75rem;color:var(--muted);">${escapeHtml(r.dorsePlaka || '-')}</div></td>
         <td>${urunlerHtml}</td>
         <td class="foto-cell"></td>
-        <td><button class="btn btn-danger btn-sm" data-del="${r.id}">Sil</button></td>
+        <td style="white-space:nowrap;"><button class="btn btn-secondary btn-sm" data-edit="${r.id}" style="margin-right:4px;">Düzenle</button><button class="btn btn-danger btn-sm" data-del="${r.id}">Sil</button></td>
       `;
 
       const wrap = document.createElement('div');
@@ -1802,6 +1958,7 @@
             <option ${r.durum === 'ÇIKIŞ YAPILDI' ? 'selected' : ''}>ÇIKIŞ YAPILDI</option>
           </select>
         </td>
+        <td><button class="btn btn-secondary btn-sm" data-edit-is="${r.id}">Düzenle</button></td>
       `;
       tr.querySelector('.status-select').onchange = (e) => {
         r.durum = e.target.value;
@@ -1817,6 +1974,8 @@
         }
         addLog('DURUM GÜNCELLENDİ', `${r.aracPlaka} -> ${r.durum}`);
       };
+      tr.querySelector('[data-edit-is]').onclick = () => openEditRecordModal(r.id);
+      };
       tbody.appendChild(tr);
     });
   }
@@ -1831,8 +1990,141 @@
     });
   }
 
+
+  let editDraftProducts = [];
+  let editKapiPhotoData = '';
+
+  function renderEditKapiPreview() {
+    const wrap = document.getElementById('editKapiFotoPreview');
+    wrap.innerHTML = '';
+    if (!editKapiPhotoData) return;
+    const img = document.createElement('img');
+    img.src = editKapiPhotoData;
+    img.className = 'thumb-img';
+    img.onclick = () => openLightbox(editKapiPhotoData, 'Kapı / Araç Fotoğrafı');
+    wrap.appendChild(img);
+  }
+
+  function renderEditProductsList() {
+    const list = document.getElementById('editProductsList');
+    list.innerHTML = '';
+    editDraftProducts.forEach((u, idx) => {
+      const div = document.createElement('div');
+      div.className = 'added-item';
+      div.innerHTML = `
+        <div style="display:flex;flex-wrap:wrap;gap:8px;flex:1;align-items:center;">
+          <select class="ep-nevi" style="min-width:120px;">
+            <option value="Konteyner" ${u.nevi === 'Konteyner' ? 'selected' : ''}>KONTEYNER</option>
+            <option value="Mermer" ${u.nevi === 'Mermer' ? 'selected' : ''}>MERMER</option>
+            <option value="Tank" ${u.nevi === 'Tank' ? 'selected' : ''}>TANK</option>
+            <option value="Diğer" ${u.nevi === 'Diğer' ? 'selected' : ''}>DİĞER</option>
+          </select>
+          <input type="text" class="ep-detay" list="dlUrunDetay" value="${escapeHtml(u.detayNo || '')}" placeholder="NO / AÇIKLAMA" style="flex:1;min-width:140px;" />
+          <input type="text" class="ep-extra" value="${escapeHtml(u.konteynerTipi || u.tankDurum || u.kantarAgirlik || '')}" placeholder="TİP / DOLU-BOŞ / KG" style="width:130px;" />
+        </div>
+        <button type="button" class="btn btn-danger btn-sm" data-ep-del="${idx}">Kaldır</button>
+      `;
+      div.querySelector('.ep-nevi').onchange = (e) => { editDraftProducts[idx].nevi = e.target.value; };
+      div.querySelector('.ep-detay').oninput = (e) => { editDraftProducts[idx].detayNo = toTrUpper(e.target.value); };
+      div.querySelector('.ep-extra').oninput = (e) => {
+        const val = toTrUpper(e.target.value);
+        const nevi = editDraftProducts[idx].nevi;
+        if (nevi === 'Konteyner') editDraftProducts[idx].konteynerTipi = val;
+        else if (nevi === 'Tank') editDraftProducts[idx].tankDurum = val;
+        else if (nevi === 'Diğer') editDraftProducts[idx].kantarAgirlik = val;
+        else editDraftProducts[idx].mermerAciklama = val;
+      };
+      div.querySelector('[data-ep-del]').onclick = () => {
+        editDraftProducts.splice(idx, 1);
+        renderEditProductsList();
+      };
+      list.appendChild(div);
+    });
+  }
+
+  function openEditRecordModal(recId) {
+    const rec = records.find(x => String(x.id) === String(recId));
+    if (!rec) return;
+    populateDatalists();
+    document.getElementById('editRecId').value = rec.id;
+    document.getElementById('editYon').value = rec.yon || 'GELEN';
+    document.getElementById('editTarih').value = (rec.tarih || '').slice(0, 16);
+    document.getElementById('editFirma').value = rec.firma || '';
+    document.getElementById('editAracPlaka').value = normalizePlate(rec.aracPlaka || '');
+    document.getElementById('editDorsePlaka').value = normalizePlate(rec.dorsePlaka || '');
+    document.getElementById('editSurucu').value = rec.surucu || '';
+    document.getElementById('editDurum').value = rec.durum || 'GİRİŞ YAPILDI';
+    document.getElementById('editNotlar').value = rec.notlar || '';
+    editKapiPhotoData = rec.kapiFoto || '';
+    renderEditKapiPreview();
+    editDraftProducts = JSON.parse(JSON.stringify(rec.urunler || []));
+    renderEditProductsList();
+    document.getElementById('editRecordModal').classList.add('open');
+  }
+
+  function closeEditRecordModal() {
+    document.getElementById('editRecordModal').classList.remove('open');
+  }
+
+  document.getElementById('btnCloseEditModal').onclick = closeEditRecordModal;
+  document.getElementById('btnCancelEditModal').onclick = closeEditRecordModal;
+  document.getElementById('btnEditKapiFile')?.addEventListener('click', () => triggerPhotoPicker(document.getElementById('editKapiFoto'), false));
+  document.getElementById('btnEditKapiCam')?.addEventListener('click', () => triggerPhotoPicker(document.getElementById('editKapiFoto'), true));
+  document.getElementById('editKapiFoto')?.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      editKapiPhotoData = ev.target.result;
+      renderEditKapiPreview();
+    };
+    reader.readAsDataURL(file);
+  });
+  document.getElementById('btnEditAddProductRow')?.addEventListener('click', () => {
+    editDraftProducts.push({ nevi: 'Konteyner', detayNo: '', konteynerTipi: '40HC', muhurNo: '', mermerAciklama: '', tankDurum: '', kantarAgirlik: '', irsaliyeFoto: '' });
+    renderEditProductsList();
+  });
+
+  document.getElementById('editRecordForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const recId = document.getElementById('editRecId').value;
+    const idx = records.findIndex(x => String(x.id) === String(recId));
+    if (idx === -1) return;
+
+    const updated = {
+      ...records[idx],
+      yon: document.getElementById('editYon').value,
+      tarih: document.getElementById('editTarih').value,
+      firma: toTrUpper(document.getElementById('editFirma').value.trim()),
+      aracPlaka: normalizePlate(document.getElementById('editAracPlaka').value.trim()),
+      dorsePlaka: normalizePlate(document.getElementById('editDorsePlaka').value.trim()),
+      surucu: toTrUpper(document.getElementById('editSurucu').value.trim()),
+      durum: document.getElementById('editDurum').value,
+      notlar: toTrUpper(document.getElementById('editNotlar').value.trim()),
+      kapiFoto: editKapiPhotoData,
+      urunler: editDraftProducts.filter(u => u && (u.detayNo || u.nevi)),
+      updated_at: new Date().toISOString()
+    };
+
+    records[idx] = updated;
+    safeSetStorage(STORAGE_KEY, JSON.stringify(records));
+    if (supabaseClient) {
+      try {
+        const { error } = await supabaseClient
+          .from('depo_kayitlari')
+          .upsert([{ id: updated.id, payload: updated, updated_at: updated.updated_at }], { onConflict: 'id' });
+        if (error) showToast('⚠️ Bulut güncelleme uyarı: ' + error.message);
+      } catch (_) {}
+    }
+
+    addLog('KAYIT DÜZENLENDİ', `${updated.aracPlaka} (${updated.durum})`);
+    closeEditRecordModal();
+    renderAll();
+    showToast('✅ Kayıt güncellendi.');
+  });
+
   function renderAll() {
-    renderStats(); renderRecords(); renderIsEmirleri(); renderPersonel(); renderLogs();
+    populateDatalists(); renderStats(); renderRecords(); renderIsEmirleri(); renderPersonel(); renderLogs();
   }
 
   document.getElementById('filterSearch').addEventListener('input', renderRecords);
