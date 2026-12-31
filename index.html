@@ -325,7 +325,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.16 • GİDEN Firma Çıkış Kayıtları Listesi</span>
+    <span class="badge">v3.17 • Firma, Konteyner No & Bekleyen Ürün Gruplu Liste</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -531,8 +531,12 @@
         <input type="text" id="filterSearch" placeholder="PLAKA, FİRMA, ÜRÜN NO ARA..." />
         <select id="filterYon"><option value="">TÜM YÖNLER</option><option value="GELEN">GELEN</option><option value="GİDEN">GİDEN</option></select>
         <select id="filterNevi"><option value="">TÜM NEVİLER</option><option value="Konteyner">KONTEYNER</option><option value="Mermer">MERMER</option><option value="Tank">TANK</option><option value="Diğer">DİĞER</option></select>
-        <select id="filterGroupMode"><option value="RECORD">ARAÇ BAZLI LİSTE</option><option value="COMPANY_PENDING">FİRMA / BEKLEYEN ÜRÜN GRUPLU</option>
-          <option value="COMPANY_EXITED">FİRMA ÇIKIŞI YAPILMIŞ KAYITLAR</option></select>
+        <select id="filterGroupMode">
+          <option value="COMPANY_CONTAINER_PENDING">FİRMA + KONTEYNER NO + BEKLEYEN ÜRÜN GRUPLU</option>
+          <option value="COMPANY_PENDING">FİRMA / BEKLEYEN ÜRÜN GRUPLU</option>
+          <option value="COMPANY_EXITED">FİRMA ÇIKIŞI YAPILMIŞ KAYITLAR</option>
+          <option value="RECORD">ARAÇ BAZLI LİSTE</option>
+        </select>
       </div>
       <div class="table-responsive">
         <table>
@@ -1606,7 +1610,7 @@
     const q = toTrUpper((document.getElementById('filterSearch')?.value || '').trim());
     const yonQ = document.getElementById('filterYon')?.value || '';
     const neviQ = document.getElementById('filterNevi')?.value || '';
-    const mode = document.getElementById('filterGroupMode')?.value || 'RECORD';
+    const mode = document.getElementById('filterGroupMode')?.value || 'COMPANY_CONTAINER_PENDING';
     const tbody = document.getElementById('kayitlarTbody'); tbody.innerHTML = '';
     if (mode === 'COMPANY_EXITED' || (yonQ === 'GİDEN' && mode === 'COMPANY_PENDING')) {
       const exitedList = records.filter(r => {
@@ -1643,6 +1647,64 @@
         tr.querySelector('.foto-cell').appendChild(wrap);
         tr.querySelector('[data-edit]').onclick = () => openEditRecordModal(r.id);
         tr.querySelector('[data-del]')?.addEventListener('click', () => deleteRecordById(r.id));
+        tbody.appendChild(tr);
+      });
+      return;
+    }
+    if (mode === 'COMPANY_CONTAINER_PENDING' && yonQ !== 'GİDEN') {
+      const groups = getCompanyContainerPendingGroups().filter(g => {
+        if (neviQ && !g.items.some(it => it.nevi === neviQ)) return false;
+        if (q) {
+          const hay = [
+            g.firma,
+            g.konteynerNo,
+            g.konteynerTipi,
+            g.muhurNo,
+            ...Array.from(g.plakalar),
+            ...g.items.map(it => `${it.nevi} ${it.no} ${it.urun?.muhurNo || ''}`)
+          ].map(toTrUpper).join(' ');
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      if (!groups.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);">Firma / Konteyner No bazında bekleyen ürün bulunamadı.</td></tr>';
+        return;
+      }
+      groups.forEach(g => {
+        const tr = document.createElement('tr');
+        const itemsHtml = g.items.map(it => {
+          const tip = it.urun?.konteynerTipi ? ` (${escapeHtml(it.urun.konteynerTipi)})` : '';
+          const muhur = it.urun?.muhurNo ? ` • Mühür: ${escapeHtml(it.urun.muhurNo)}` : '';
+          return `${escapeHtml(toTrUpper(it.nevi))}: <strong>${escapeHtml(it.no)}</strong>${tip}${muhur}`;
+        }).join('<br>');
+        const kontLabel = g.konteynerNo === 'KONTEYNERSİZ / DİĞER'
+          ? '<span class="badge-type badge-out">DİĞER ÜRÜN</span>'
+          : `<span class="badge-type badge-gelen">${escapeHtml(g.konteynerNo)}</span>`;
+        const fotoCell = document.createElement('div');
+        fotoCell.style.display = 'flex'; fotoCell.style.gap = '4px'; fotoCell.style.flexWrap = 'wrap';
+        const photos = [];
+        g.items.forEach(it => {
+          getProductPhotos(it.urun).forEach(p => { if (!photos.includes(p)) photos.push(p); });
+          (it.kapiFotolar || []).forEach(p => { if (!photos.includes(p)) photos.push(p); });
+        });
+        photos.slice(0, 4).forEach(srcImg => {
+          const img = document.createElement('img'); img.src = srcImg; img.className = 'thumb-sm';
+          img.onclick = () => openLightbox(srcImg, `${g.firma} — ${g.konteynerNo}`);
+          fotoCell.appendChild(img);
+        });
+        const preKey = g.items[0]?.key || '';
+        tr.innerHTML = `
+          <td>${escapeHtml((g.lastTarih || '').replace('T', ' '))}</td>
+          <td>${kontLabel}</td>
+          <td><strong>${escapeHtml(g.firma)}</strong><br><span style="font-size:0.75rem;color:var(--muted);">Plaka: ${escapeHtml(Array.from(g.plakalar).join(', ') || '-')}</span></td>
+          <td>${escapeHtml(Array.from(g.plakalar).join(', ') || '-')}</td>
+          <td>${itemsHtml}</td>
+          <td class="foto-cell"></td>
+          <td style="white-space:nowrap;"><button class="btn btn-success btn-sm" data-exit-firma="${escapeHtml(g.firma)}" data-exit-key="${escapeHtml(preKey)}">⬆️ Çıkış Yap</button></td>
+        `;
+        tr.querySelector('.foto-cell').appendChild(fotoCell);
+        tr.querySelector('[data-exit-firma]').onclick = () => openCompanyExitModal(g.firma, preKey);
         tbody.appendChild(tr);
       });
       return;
@@ -2201,6 +2263,38 @@
     return `${toTrUpper(u?.nevi || 'DİĞER')}::${toTrUpper(u?.detayNo || '')}`;
   }
 
+  function getCompanyContainerPendingGroups() {
+    const groups = getCompanyPendingGroups();
+    const rows = [];
+    groups.forEach(g => {
+      const byContainer = new Map();
+      g.items.forEach(it => {
+        const u = it.urun || {};
+        const isContainer = toTrUpper(u.nevi || it.nevi || '') === 'KONTEYNER';
+        const kontNo = isContainer ? toTrUpper(u.detayNo || it.no || 'KONTEYNERSİZ') : 'KONTEYNERSİZ / DİĞER';
+        const key = `${g.firma}::${kontNo}`;
+        if (!byContainer.has(key)) {
+          byContainer.set(key, {
+            key,
+            firma: g.firma,
+            konteynerNo: kontNo,
+            konteynerTipi: u.konteynerTipi || '',
+            muhurNo: u.muhurNo || '',
+            plakalar: new Set(),
+            lastTarih: it.tarih || g.lastTarih || '',
+            items: []
+          });
+        }
+        const entry = byContainer.get(key);
+        entry.items.push(it);
+        if (it.aracPlaka) entry.plakalar.add(it.aracPlaka);
+        if (String(it.tarih || '') > String(entry.lastTarih || '')) entry.lastTarih = it.tarih;
+      });
+      byContainer.forEach(entry => rows.push(entry));
+    });
+    return rows.sort((a, b) => a.firma.localeCompare(b.firma, 'tr') || a.konteynerNo.localeCompare(b.konteynerNo, 'tr'));
+  }
+
   function getCompanyPendingGroups() {
     const events = [];
     records.forEach(r => {
@@ -2468,8 +2562,12 @@
       el.onchange = () => {
         const yonEl = document.getElementById('filterYon');
         const modeEl = document.getElementById('filterGroupMode');
-        if (id === 'filterYon' && yonEl?.value === 'GİDEN' && modeEl && modeEl.value === 'RECORD') {
-          modeEl.value = 'COMPANY_EXITED';
+        if (id === 'filterYon' && modeEl) {
+          if (yonEl?.value === 'GİDEN' && (modeEl.value === 'RECORD' || modeEl.value === 'COMPANY_CONTAINER_PENDING')) {
+            modeEl.value = 'COMPANY_EXITED';
+          } else if (yonEl?.value !== 'GİDEN' && modeEl.value === 'COMPANY_EXITED') {
+            modeEl.value = 'COMPANY_CONTAINER_PENDING';
+          }
         }
         renderRecords();
       };
