@@ -41,7 +41,7 @@
       z-index: 100;
     }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.05rem; }
-    .brand-logo { width: 36px; height: 36px; border-radius: 50%; cursor: zoom-in; object-fit: cover; }
+    .brand-logo { width: 36px; height: 36px; border-radius: 50%; cursor: zoom-in; object-fit: cover; overflow: hidden; flex-shrink: 0; font-size: 0; }
     .badge { background: rgba(255,255,255,0.16); padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; }
     .header-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
     .status-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; background: rgba(255,255,255,0.1); padding: 5px 10px; border-radius: 999px; }
@@ -214,7 +214,7 @@
       background: #fff; width: 100%; max-width: 400px; border-radius: 14px;
       padding: 26px; box-shadow: 0 24px 60px rgba(0,0,0,0.4);
     }
-    .auth-logo { width: 72px; height: 72px; display: block; margin: 0 auto 10px; border-radius: 50%; object-fit: cover; }
+    .auth-logo { width: 72px; height: 72px; display: block; margin: 0 auto 10px; border-radius: 50%; object-fit: cover; overflow: hidden; flex-shrink: 0; font-size: 0; }
     .auth-title { text-align: center; font-size: 1.25rem; font-weight: 800; color: var(--primary); }
     .auth-sub { text-align: center; font-size: 0.84rem; color: var(--muted); margin: 4px 0 16px; }
     .auth-link { background: none; border: none; color: var(--accent); font-weight: 600; cursor: pointer; text-decoration: underline; }
@@ -278,14 +278,14 @@
       <img class="auth-logo app-logo-img" alt="LOCA KURUMSAL Logo" />
       <div class="auth-title">LOCA KURUMSAL</div>
       <div class="auth-sub">Devam etmek için kullanıcı kodunuz ve şifrenizle giriş yapın</div>
-      <form id="loginForm" autocomplete="off">
+      <form id="loginForm" autocomplete="off" data-lpignore="true" data-form-type="other">
         <div class="form-group" style="margin-bottom:12px;">
           <label for="loginUser">Kullanıcı Kodu</label>
-          <input type="text" id="loginUser" placeholder="ÖRN: ADMIN" required />
+          <input type="text" id="loginUser" name="login_staff_code_x" autocomplete="new-password" data-lpignore="true" readonly onfocus="this.removeAttribute('readonly')" placeholder="ÖRN: ADMIN" required />
         </div>
         <div class="form-group" style="margin-bottom:14px;">
           <label for="loginPass">Şifre</label>
-          <input type="password" id="loginPass" class="no-upper" placeholder="Şifreniz" required />
+          <input type="password" id="loginPass" name="login_staff_pass_x" class="no-upper" autocomplete="new-password" data-lpignore="true" readonly onfocus="this.removeAttribute('readonly')" placeholder="Şifreniz" required />
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%;">Giriş Yap</button>
       </form>
@@ -324,7 +324,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.5 • Autofill Korumalı &amp; Tam Senkron</span>
+    <span class="badge">v3.6 • Giriş Autofill Korumalı &amp; Logo Düzeltmeli</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -1539,7 +1539,13 @@
 
   document.getElementById('loginForm').onsubmit = e => {
     e.preventDefault();
-    const u = toTrUpper(document.getElementById('loginUser').value.trim());
+    const rawUser = document.getElementById('loginUser').value.trim();
+    if (/^https?:\/\//i.test(rawUser) || rawUser.includes('supabase')) {
+      document.getElementById('loginUser').value = '';
+      document.getElementById('loginPass').value = '';
+      return showToast('❌ Kullanıcı koduna URL/anahtar girilemez!');
+    }
+    const u = toTrUpper(rawUser);
     const p = document.getElementById('loginPass').value;
     const found = staffList.find(x => x.kullaniciAdi === u && x.sifre === p);
     if (!found) return showToast('❌ Hatalı giriş!');
@@ -1547,7 +1553,7 @@
     localStorage.setItem(SESSION_KEY, JSON.stringify(currentSession));
     updateAuthUI();
   };
-  document.getElementById('btnLogout').onclick = () => { currentSession = null; localStorage.removeItem(SESSION_KEY); updateAuthUI(); };
+  document.getElementById('btnLogout').onclick = () => { currentSession = null; localStorage.removeItem(SESSION_KEY); document.getElementById('loginForm')?.reset(); updateAuthUI(); };
   function updateAuthUI() {
     const scr = document.getElementById('authScreen');
     if (currentSession) { scr.classList.add('hidden'); document.getElementById('activeUserBadge').textContent = `${currentSession.adSoyad} (${currentSession.rol})`; document.getElementById('personelForm')?.reset(); renderPersonel(); }
@@ -1592,7 +1598,7 @@
     initSupabase(); showToast('Kaydedildi.');
   };
 
-  const DEFAULT_LOGO = "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Ccircle cx='60' cy='60' r='58' fill='%230f172a'/%3E%3Ctext x='60' y='68' text-anchor='middle' font-family='Arial' font-weight='800' font-size='26' fill='%23f59e0b'%3ELOCA%3C/text%3E%3C/svg%3E";
+  const DEFAULT_LOGO = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxMjAgMTIwJz48Y2lyY2xlIGN4PSc2MCcgY3k9JzYwJyByPSc1OCcgZmlsbD0nIzBmMTcyYScvPjx0ZXh0IHg9JzYwJyB5PSc2OCcgdGV4dC1hbmNob3I9J21pZGRsZScgZm9udC1mYW1pbHk9J0FyaWFsLHNhbnMtc2VyaWYnIGZvbnQtd2VpZ2h0PSc4MDAnIGZvbnQtc2l6ZT0nMjYnIGZpbGw9JyNmNTllMGInPkxPQ0E8L3RleHQ+PC9zdmc+";
   document.querySelectorAll('.app-logo-img').forEach(img => img.src = DEFAULT_LOGO);
 
   setDefaultDate(); setDefaultReportWeek(); initSupabase(); updateAuthUI(); renderAll();
