@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LOCA KURUMSAL — Depo &amp; Kapı Hareketleri</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230f172a'/%3E%3Ctext x='32' y='40' text-anchor='middle' fill='%23f59e0b' font-size='20' font-weight='700'%3EL%3C/text%3E%3C/svg%3E" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -2101,7 +2102,75 @@
       scr.classList.remove('hidden');
     }
   }
+function toLocalYmd(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
 
+function setDefaultReportDates(daysBack = 7, force = false) {
+  const startEl = document.getElementById('repStartDate');
+  const endEl = document.getElementById('repEndDate');
+  if (!startEl || !endEl) return;
+
+  const now = new Date();
+  const past = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysBack);
+
+  if (force || !endEl.value) endEl.value = toLocalYmd(now);
+  if (force || !startEl.value) startEl.value = toLocalYmd(past);
+}
+
+function renderReports() {
+  setDefaultReportDates(7, false);
+  const startVal = document.getElementById('repStartDate')?.value || '';
+  const endVal = document.getElementById('repEndDate')?.value || '';
+  const firmaQ = toTrUpper((document.getElementById('repFirma')?.value || '').trim());
+  const yonQ = document.getElementById('repYon')?.value || '';
+  const neviQ = document.getElementById('repNevi')?.value || '';
+
+  const filtered = (records || []).filter((r) => {
+    const recDate = String(r.tarih || '').slice(0, 10);
+    if (startVal && recDate && recDate < startVal) return false;
+    if (endVal && recDate && recDate > endVal) return false;
+    if (yonQ && r.yon !== yonQ) return false;
+    if (firmaQ && !toTrUpper(r.firma || '').includes(firmaQ)) return false;
+    if (neviQ && !(r.urunler || []).some((u) => u.nevi === neviQ)) return false;
+    return true;
+  });
+
+  const gelen = filtered.filter((r) => r.yon === 'GELEN').length;
+  const giden = filtered.filter((r) => r.yon === 'GİDEN').length;
+  const urun = filtered.reduce((s, r) => s + (r.urunler?.length || 0), 0);
+
+  const elArac = document.getElementById('repStatArac');
+  const elSub = document.getElementById('repStatAracSub');
+  const elUrun = document.getElementById('repStatUrun');
+  if (elArac) elArac.textContent = String(filtered.length);
+  if (elSub) elSub.textContent = `${gelen} / ${giden}`;
+  if (elUrun) elUrun.textContent = String(urun);
+}
+
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('#btnRepResetWeek');
+  if (!btn) return;
+  setDefaultReportDates(7, true);
+  renderReports();
+  showToast('📅 Son 7 gün aralığı uygulandı.');
+});
+
+document.querySelectorAll('nav.tabs button[data-tab="raporlar"]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    setDefaultReportDates(7, false);
+    renderReports();
+  });
+});
+
+['repStartDate', 'repEndDate', 'repFirma', 'repYon', 'repNevi'].forEach((id) => {
+  document.getElementById(id)?.addEventListener('change', renderReports);
+});
+
+setDefaultReportDates(7, false);
   const LOGO_KEY = 'depo_custom_logo_v1';
   const DEFAULT_LOGO = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxMjAgMTIwJz48Y2lyY2xlIGN4PSc2MCcgY3k9JzYwJyByPSc1OCcgZmlsbD0nIzBmMTcyYScvPjx0ZXh0IHg9JzYwJyB5PSc2OCcgdGV4dC1hbmNob3I9J21pZGRsZScgZm9udC1mYW1pbHk9J0FyaWFsLHNhbnMtc2VyaWYnIGZvbnQtd2VpZ2h0PSc4MDAnIGZvbnQtc2l6ZT0nMjYnIGZpbGw9JyNmNTllMGInPkxPQ0E8L3RleHQ+PC9zdmc+";
   document.querySelectorAll('.app-logo-img').forEach(img => { img.src = localStorage.getItem(LOGO_KEY) || DEFAULT_LOGO; });
