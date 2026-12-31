@@ -327,7 +327,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.24 • Takip Firma Sıralaması & Firma Detayında Kayıt Bazlı Düzenle</span>
+    <span class="badge">v3.25 • Detaydan Açılan Düzenle Sonrası Detaya Dönüş</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -1724,7 +1724,16 @@
       btns.appendChild(editBtn); btns.appendChild(del); div.appendChild(btns); list.appendChild(div);
     });
   }
-  function openEditRecordModal(recId) {
+  let editReturnDetailContext = null;
+  function returnToDetailAfterEdit() {
+    const ctx = editReturnDetailContext;
+    editReturnDetailContext = null;
+    if (!ctx) return;
+    if (ctx.type === 'company') openCompanyDetailModal(ctx.firma, ctx.kontFilter || '');
+    else if (ctx.type === 'record' && ctx.recId) openRecordDetailModal(ctx.recId);
+  }
+  function openEditRecordModal(recId, returnCtx = null) {
+    editReturnDetailContext = returnCtx || null;
     const rec = records.find(x => String(x.id) === String(recId)); if (!rec) return;
     document.getElementById('editRecId').value = rec.id;
     document.getElementById('editYon').value = rec.yon || 'GELEN';
@@ -1740,8 +1749,14 @@
     renderEditKapiPreview(); renderEditProductsList();
     document.getElementById('editRecordModal').classList.add('open');
   }
-  document.getElementById('btnCloseEditModal').onclick = () => document.getElementById('editRecordModal').classList.remove('open');
-  document.getElementById('btnCancelEditModal').onclick = () => document.getElementById('editRecordModal').classList.remove('open');
+  document.getElementById('btnCloseEditModal').onclick = () => {
+    document.getElementById('editRecordModal').classList.remove('open');
+    returnToDetailAfterEdit();
+  };
+  document.getElementById('btnCancelEditModal').onclick = () => {
+    document.getElementById('editRecordModal').classList.remove('open');
+    returnToDetailAfterEdit();
+  };
   document.getElementById('btnEditKapiFile').onclick = () => triggerPhotoPicker(document.getElementById('editKapiFoto'), false);
   document.getElementById('btnEditKapiCam').onclick = () => triggerPhotoPicker(document.getElementById('editKapiFoto'), true);
   document.getElementById('editKapiFoto').onchange = async e => { editKapiPhotos.push(...await readFilesAsDataUrls(e.target.files)); renderEditKapiPreview(); };
@@ -1773,6 +1788,7 @@
     await syncSingleRecordToSupabase(updated);
     document.getElementById('editRecordModal').classList.remove('open');
     renderAll(); showToast('✅ Güncellendi.');
+    returnToDetailAfterEdit();
     if (updated.durum === 'ÇIKIŞ YAPILDI') handleStatusExitTransition(updated, updated.durum);
   };
 
@@ -3131,7 +3147,7 @@
         sEditBtn.textContent = '✏️ Düzenle';
         sEditBtn.onclick = () => {
           document.getElementById('detailModal').classList.remove('open');
-          openEditRecordModal(sec.editRecId);
+          openEditRecordModal(sec.editRecId, sec.returnCtx || null);
         };
         head.appendChild(sEditBtn);
       }
@@ -3206,7 +3222,8 @@
         label: `${r.yon || ''} • ${formatDateTimeTr(r.tarih)} • ${r.aracPlaka || '-'}`,
         text: `Durum: ${getLastOperationStatus(r)} | Ürünler: ${urunText || '-'} | Yapan: ${getActorName(r, null)}`,
         photos,
-        editRecId: r.id
+        editRecId: r.id,
+        returnCtx: { type: 'company', firma: fUpper, kontFilter }
       };
     });
     showDetailModal(`🏢 Firma Detayı — ${fUpper}`, kontFilter ? `Konteyner Filtresi: ${kontFilter} • Toplam ${matching.length} kayıt` : `Toplam ${matching.length} kayıt`, sections, matching[0]?.id || null);
