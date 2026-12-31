@@ -327,7 +327,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.25 • Detaydan Açılan Düzenle Sonrası Detaya Dönüş</span>
+    <span class="badge">v3.26 • Aylık Personel Performansı & Firma Cari Kart</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -345,6 +345,7 @@
   <button data-tab="kayitlar">📋 Hareket Kayıtları</button>
   <button data-tab="isemirleri">🗂️ İş Emirleri</button>
   <button data-tab="raporlar">📊 Raporlar</button>
+  <button data-tab="cari">💼 Cari Kartlar</button>
   <button data-tab="malzeme">🔍 Takip</button>
   <button data-tab="personel">👥 Personel &amp; Şifre/Rol</button>
   <button data-tab="loglar">📜 Loglar</button>
@@ -618,6 +619,75 @@
 
   </section>
 
+  <section id="tab-cari" class="tab-panel">
+    <div class="card">
+      <div class="card-title">
+        <span>💼 Firma Cari Kartları</span>
+        <span style="font-size:0.78rem;color:var(--muted);">USD / TL • Ardiye, Tahakkuk &amp; Tahsilat</span>
+      </div>
+      <div class="form-grid" style="margin-bottom:14px;">
+        <div class="form-group">
+          <label for="cariFirmaSelect">Firma Adı <span class="req">*</span></label>
+          <input type="text" id="cariFirmaSelect" list="dlFirmalar" placeholder="FİRMA SEÇİN / YAZIN" />
+        </div>
+        <div class="form-group">
+          <label for="cariVergiNo">Vergi No / İletişim</label>
+          <input type="text" id="cariVergiNo" placeholder="VKN / TELEFON" />
+        </div>
+        <div class="form-group">
+          <label for="cariCurrency">Para Birimi</label>
+          <select id="cariCurrency"><option value="USD">USD</option><option value="TL">TL</option></select>
+        </div>
+        <div class="form-group">
+          <label for="cariGunlukArdiye">Günlük Ardiye Tarifesi</label>
+          <input type="number" id="cariGunlukArdiye" step="0.01" min="0" value="0" />
+        </div>
+        <div class="form-group">
+          <label for="cariAcilisBakiye">Açılış Bakiyesi</label>
+          <input type="number" id="cariAcilisBakiye" step="0.01" value="0" />
+        </div>
+        <div class="form-group" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-primary" id="btnSaveCariCard">💾 Cari Kartı Kaydet</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Kayıtlı Cari</div><div class="stat-value" id="cariStatCount">0</div></div>
+        <div class="stat-card"><div class="stat-label">Toplam Borç / Tahakkuk</div><div class="stat-value" id="cariStatBorc">0.00</div></div>
+        <div class="stat-card"><div class="stat-label">Toplam Tahsilat</div><div class="stat-value" id="cariStatAlacak">0.00</div></div>
+        <div class="stat-card"><div class="stat-label">Açık Bakiye</div><div class="stat-value" id="cariStatBakiye">0.00</div></div>
+      </div>
+
+      <div class="card" style="background:#f8fafc;border:1px dashed #94a3b8;margin-bottom:16px;">
+        <div class="card-title"><span>➕ Manuel Cari Hareket (Fatura / Tahsilat / Borç)</span></div>
+        <div class="form-grid">
+          <div class="form-group"><label for="cariMovFirma">Firma <span class="req">*</span></label><input type="text" id="cariMovFirma" list="dlFirmalar" /></div>
+          <div class="form-group"><label for="cariMovTarih">Tarih <span class="req">*</span></label><input type="date" id="cariMovTarih" /></div>
+          <div class="form-group"><label for="cariMovTip">İşlem Türü</label><select id="cariMovTip"><option value="BORÇ">BORÇ / FATURA</option><option value="TAHSİLAT">TAHSİLAT / ÖDEME</option></select></div>
+          <div class="form-group"><label for="cariMovTutar">Tutar <span class="req">*</span></label><input type="number" id="cariMovTutar" step="0.01" min="0" /></div>
+          <div class="form-group"><label for="cariMovCurr">Döviz</label><select id="cariMovCurr"><option value="USD">USD</option><option value="TL">TL</option></select></div>
+          <div class="form-group"><label for="cariMovAciklama">Açıklama</label><input type="text" id="cariMovAciklama" placeholder="FATURA NO / DEKONT / NOT" /></div>
+        </div>
+        <div style="margin-top:10px;"><button type="button" class="btn btn-success btn-sm" id="btnAddCariMov">➕ Hareket Ekle</button></div>
+      </div>
+
+      <div class="table-responsive" style="margin-bottom:16px;">
+        <table>
+          <thead><tr><th>Firma</th><th>Vergi / İletişim</th><th>Döviz</th><th>Günlük Ardiye</th><th>Açılış</th><th>Hareket Borç</th><th>Tahsilat</th><th>Bakiye</th><th>İşlem</th></tr></thead>
+          <tbody id="cariCardsTbody"></tbody>
+        </table>
+      </div>
+
+      <div class="card-title"><span>📄 Cari Hareket Ekstresi</span></div>
+      <div class="table-responsive">
+        <table>
+          <thead><tr><th>Tarih</th><th>Firma</th><th>Tür</th><th>Tutar</th><th>Açıklama</th><th>Ekleyen</th><th>Sil</th></tr></thead>
+          <tbody id="cariMovsTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
   <section id="tab-malzeme" class="tab-panel">
     <div class="card">
       <div class="card-title"><span>🔍 Takip Sorgulama</span><button type="button" class="btn btn-secondary btn-sm no-print" id="btnItemExportCsv">📥 Sorgu CSV</button></div>
@@ -679,6 +749,39 @@
   </section>
 
   <section id="tab-loglar" class="tab-panel">
+    <div class="card">
+      <div class="card-title">
+        <span>📈 Aylık Personel Performans Tablosu</span>
+        <span style="font-size:0.78rem;color:var(--muted);">Ay ve işlem türüne göre hareket sayıları</span>
+      </div>
+      <div class="filter-bar">
+        <input type="month" id="logPerfMonth" />
+        <select id="logPerfRole">
+          <option value="">TÜM ROLLER</option>
+          <option value="ADMİN">ADMİN</option>
+          <option value="OPERATÖR">OPERATÖR</option>
+          <option value="GÜVENLİK">GÜVENLİK</option>
+        </select>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnLogPerfCurrentMonth">Bu Ay</button>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Personel</th>
+              <th>Rol</th>
+              <th>Gelen</th>
+              <th>Giden</th>
+              <th>Dolum / Sevk / Park</th>
+              <th>Düzenleme / Durum</th>
+              <th>Silme</th>
+              <th>Toplam İşlem</th>
+            </tr>
+          </thead>
+          <tbody id="logPerfTbody"></tbody>
+        </table>
+      </div>
+    </div>
     <div class="card">
       <div class="card-title">Kullanıcı Değişiklik Logları</div>
       <div class="table-responsive">
@@ -1130,6 +1233,8 @@
   const SESSION_KEY = 'depo_session_v3';
   const SB_CFG_KEY = 'depo_supabase_cfg';
   const PWD_REQ_KEY = 'depo_pwd_requests_v1';
+  const CARI_CARDS_KEY = 'depo_cari_cards_v1';
+  const CARI_MOVS_KEY = 'depo_cari_movs_v1';
   const STORAGE_BUCKET = 'depo-fotolar';
   const EMBEDDED_SUPABASE_CONFIG = {
     url: 'https://bardqlpxdjinaflwmroi.supabase.co',
@@ -1145,6 +1250,8 @@
   let staffList = safeParseJson(STAFF_KEY, []);
   let currentSession = safeParseJson(SESSION_KEY, null);
   let pwdRequests = safeParseJson(PWD_REQ_KEY, []);
+  let cariCards = safeParseJson(CARI_CARDS_KEY, []);
+  let cariMovs = safeParseJson(CARI_MOVS_KEY, []);
   let supabaseClient = null;
   let draftProducts = [];
   let currentKapiPhotos = [];
@@ -1207,7 +1314,7 @@
   }
 
   function addLog(action, detail) {
-    logs.unshift({ time: new Date().toLocaleString('tr-TR'), user: currentSession?.adSoyad || 'SİSTEM', role: currentSession?.rol || '-', action: toTrUpper(action), detail: toTrUpper(detail) });
+    logs.unshift({ isoTime: new Date().toISOString(), time: new Date().toLocaleString('tr-TR'), user: currentSession?.adSoyad || 'SİSTEM', role: currentSession?.rol || '-', action: toTrUpper(action), detail: toTrUpper(detail) });
     if (logs.length > 250) logs.pop();
     safeSetStorage(LOGS_KEY, JSON.stringify(logs));
     renderLogs();
@@ -1307,6 +1414,8 @@
       document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
       if (btn.dataset.tab === 'raporlar') { renderReports(); renderItemSearch(); }
       if (btn.dataset.tab === 'malzeme') { renderItemSearch(false); }
+      if (btn.dataset.tab === 'cari') { renderCariKartlar(); }
+      if (btn.dataset.tab === 'loglar') { renderLogs(); }
     };
   });
 
@@ -2119,10 +2228,180 @@
     });
   }
 
+  function getLogMonthKey(l) {
+    if (l?.isoTime && /^\d{4}-\d{2}/.test(l.isoTime)) return l.isoTime.slice(0, 7);
+    const m = String(l?.time || '').match(/(\d{2})\.(\d{2})\.(\d{4})/);
+    if (m) return `${m[3]}-${m[2]}`;
+    return new Date().toISOString().slice(0, 7);
+  }
+  function renderLogPerformance() {
+    const monthEl = document.getElementById('logPerfMonth');
+    const roleEl = document.getElementById('logPerfRole');
+    const tbody = document.getElementById('logPerfTbody');
+    if (!tbody) return;
+    if (monthEl && !monthEl.value) monthEl.value = new Date().toISOString().slice(0, 7);
+    const targetMonth = monthEl?.value || '';
+    const targetRole = toTrUpper(roleEl?.value || '');
+    const map = new Map();
+    logs.forEach(l => {
+      if (targetMonth && getLogMonthKey(l) !== targetMonth) return;
+      const role = toTrUpper(l.role || '-');
+      if (targetRole && role !== targetRole) return;
+      const user = toTrUpper(l.user || 'SİSTEM');
+      const key = `${user}::${role}`;
+      if (!map.has(key)) {
+        map.set(key, { user, role, gelen: 0, giden: 0, op: 0, edit: 0, del: 0, total: 0 });
+      }
+      const row = map.get(key);
+      const act = toTrUpper(l.action || '');
+      row.total += 1;
+      if (act.includes('GELEN')) row.gelen += 1;
+      else if (act.includes('GİDEN') || act.includes('ÇIKIŞ')) row.giden += 1;
+      else if (act.includes('DOLUM') || act.includes('SEVK') || act.includes('PARK') || act.includes('BOŞALTMA')) row.op += 1;
+      else if (act.includes('SİLİNDİ') || act.includes('SİL')) row.del += 1;
+      else if (act.includes('DURUM') || act.includes('GÜNCELLENDİ') || act.includes('DÜZENLE')) row.edit += 1;
+    });
+    const rows = Array.from(map.values()).sort((a, b) => b.total - a.total || a.user.localeCompare(b.user, 'tr'));
+    tbody.innerHTML = '';
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="8" style="color:var(--muted);">Seçili ay ve rolde log kaydı bulunamadı.</td></tr>';
+      return;
+    }
+    rows.forEach(r => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td><strong>${escapeHtml(r.user)}</strong></td><td>${escapeHtml(r.role)}</td><td>${r.gelen}</td><td>${r.giden}</td><td>${r.op}</td><td>${r.edit}</td><td>${r.del}</td><td><strong>${r.total}</strong></td>`;
+      tbody.appendChild(tr);
+    });
+  }
   function renderLogs() {
-    const tbody = document.getElementById('logsTbody'); tbody.innerHTML = '';
+    renderLogPerformance();
+    const tbody = document.getElementById('logsTbody'); if (!tbody) return; tbody.innerHTML = '';
     logs.forEach(l => { const tr = document.createElement('tr'); tr.innerHTML = `<td>${escapeHtml(l.time)}</td><td>${escapeHtml(l.user)}</td><td>${escapeHtml(l.role)}</td><td>${escapeHtml(l.action)}</td><td>${escapeHtml(l.detail)}</td>`; tbody.appendChild(tr); });
   }
+  document.getElementById('logPerfMonth')?.addEventListener('change', renderLogPerformance);
+  document.getElementById('logPerfRole')?.addEventListener('change', renderLogPerformance);
+  document.getElementById('btnLogPerfCurrentMonth')?.addEventListener('click', () => {
+    const m = document.getElementById('logPerfMonth');
+    if (m) m.value = new Date().toISOString().slice(0, 7);
+    renderLogPerformance();
+  });
+
+  function saveCariData() {
+    safeSetStorage(CARI_CARDS_KEY, JSON.stringify(cariCards));
+    safeSetStorage(CARI_MOVS_KEY, JSON.stringify(cariMovs));
+  }
+  function renderCariKartlar() {
+    const dateEl = document.getElementById('cariMovTarih');
+    if (dateEl && !dateEl.value) dateEl.value = new Date().toISOString().slice(0, 10);
+    const admin = isAdminRole();
+    const cardsTbody = document.getElementById('cariCardsTbody');
+    const movsTbody = document.getElementById('cariMovsTbody');
+    if (!cardsTbody || !movsTbody) return;
+
+    let totalBorc = 0, totalAlacak = 0, totalBakiye = 0;
+    cardsTbody.innerHTML = '';
+    if (!cariCards.length) {
+      cardsTbody.innerHTML = '<tr><td colspan="9" style="color:var(--muted);">Henüz cari kart oluşturulmadı.</td></tr>';
+    } else {
+      cariCards.forEach(c => {
+        const fUpper = toTrUpper(c.firma || '');
+        const fMovs = cariMovs.filter(m => toTrUpper(m.firma || '') === fUpper);
+        const borc = fMovs.filter(m => m.tip === 'BORÇ').reduce((s, m) => s + (parseFloat(m.tutar) || 0), 0);
+        const alacak = fMovs.filter(m => m.tip === 'TAHSİLAT').reduce((s, m) => s + (parseFloat(m.tutar) || 0), 0);
+        const acilis = parseFloat(c.acilisBakiye) || 0;
+        const bakiye = acilis + borc - alacak;
+        totalBorc += borc; totalAlacak += alacak; totalBakiye += bakiye;
+        const curr = c.currency || 'USD';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(fUpper)}</strong></td>
+          <td>${escapeHtml(c.vergiNo || '-')}</td>
+          <td>${escapeHtml(curr)}</td>
+          <td>${escapeHtml(formatAmountForRole(`${(parseFloat(c.gunlukArdiye) || 0).toFixed(2)} ${curr}`))}</td>
+          <td>${escapeHtml(formatAmountForRole(`${acilis.toFixed(2)} ${curr}`))}</td>
+          <td>${escapeHtml(formatAmountForRole(`${borc.toFixed(2)} ${curr}`))}</td>
+          <td>${escapeHtml(formatAmountForRole(`${alacak.toFixed(2)} ${curr}`))}</td>
+          <td><strong>${escapeHtml(formatAmountForRole(`${bakiye.toFixed(2)} ${curr}`))}</strong></td>
+          <td>${admin ? `<button type="button" class="btn btn-danger btn-sm" data-del-cari="${escapeHtml(c.id)}">Sil</button>` : '-'}</td>
+        `;
+        tr.querySelector('[data-del-cari]')?.addEventListener('click', () => {
+          if (!confirm(`${fUpper} cari kartı silinsin mi?`)) return;
+          cariCards = cariCards.filter(x => x.id !== c.id);
+          saveCariData(); addLog('CARİ KART SİLİNDİ', fUpper); renderCariKartlar();
+        });
+        cardsTbody.appendChild(tr);
+      });
+    }
+    document.getElementById('cariStatCount').textContent = String(cariCards.length);
+    document.getElementById('cariStatBorc').textContent = formatAmountForRole(totalBorc.toFixed(2));
+    document.getElementById('cariStatAlacak').textContent = formatAmountForRole(totalAlacak.toFixed(2));
+    document.getElementById('cariStatBakiye').textContent = formatAmountForRole(totalBakiye.toFixed(2));
+
+    movsTbody.innerHTML = '';
+    if (!cariMovs.length) {
+      movsTbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);">Henüz manuel cari hareket girilmedi.</td></tr>';
+    } else {
+      cariMovs.forEach(m => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(m.tarih || '-')}</td>
+          <td><strong>${escapeHtml(m.firma || '-')}</strong></td>
+          <td><span class="badge-type ${m.tip === 'TAHSİLAT' ? 'badge-in' : 'badge-giden'}">${escapeHtml(m.tip)}</span></td>
+          <td>${escapeHtml(formatAmountForRole(`${(parseFloat(m.tutar) || 0).toFixed(2)} ${m.currency || 'USD'}`))}</td>
+          <td>${escapeHtml(m.aciklama || '-')}</td>
+          <td>${escapeHtml(m.ekleyen || '-')}</td>
+          <td>${admin ? `<button type="button" class="btn btn-danger btn-sm" data-del-mov="${escapeHtml(m.id)}">Sil</button>` : '-'}</td>
+        `;
+        tr.querySelector('[data-del-mov]')?.addEventListener('click', () => {
+          cariMovs = cariMovs.filter(x => x.id !== m.id);
+          saveCariData(); addLog('CARİ HAREKET SİLİNDİ', `${m.firma} ${m.tip}`); renderCariKartlar();
+        });
+        movsTbody.appendChild(tr);
+      });
+    }
+  }
+  document.getElementById('btnSaveCariCard')?.addEventListener('click', () => {
+    if (!isAdminRole()) return showToast('❌ Cari kart için ADMİN yetkisi gerekir!');
+    const firma = toTrUpper(document.getElementById('cariFirmaSelect').value.trim());
+    if (!firma) return showToast('Firma adı zorunludur!');
+    const existing = cariCards.find(c => toTrUpper(c.firma) === firma);
+    const payload = {
+      id: existing?.id || ('C-' + Date.now()),
+      firma,
+      vergiNo: toTrUpper(document.getElementById('cariVergiNo').value.trim()),
+      currency: document.getElementById('cariCurrency').value || 'USD',
+      gunlukArdiye: parseFloat(document.getElementById('cariGunlukArdiye').value || '0') || 0,
+      acilisBakiye: parseFloat(document.getElementById('cariAcilisBakiye').value || '0') || 0
+    };
+    if (existing) Object.assign(existing, payload);
+    else cariCards.unshift(payload);
+    saveCariData();
+    addLog('CARİ KART KAYDEDİLDİ', `${firma} (${payload.currency})`);
+    renderCariKartlar();
+    showToast('✅ Cari kart kaydedildi.');
+  });
+  document.getElementById('btnAddCariMov')?.addEventListener('click', () => {
+    if (!isAdminRole()) return showToast('❌ Cari hareket için ADMİN yetkisi gerekir!');
+    const firma = toTrUpper(document.getElementById('cariMovFirma').value.trim());
+    const tutar = parseFloat(document.getElementById('cariMovTutar').value || '0');
+    if (!firma || !tutar || tutar <= 0) return showToast('Firma ve geçerli tutar zorunludur!');
+    cariMovs.unshift({
+      id: 'CM-' + Date.now(),
+      firma,
+      tarih: document.getElementById('cariMovTarih').value || new Date().toISOString().slice(0, 10),
+      tip: document.getElementById('cariMovTip').value || 'BORÇ',
+      tutar,
+      currency: document.getElementById('cariMovCurr').value || 'USD',
+      aciklama: toTrUpper(document.getElementById('cariMovAciklama').value.trim()),
+      ekleyen: currentSession?.adSoyad || currentSession?.kullaniciAdi || 'SİSTEM'
+    });
+    saveCariData();
+    addLog('CARİ HAREKET EKLENDİ', `${firma} • ${tutar}`);
+    document.getElementById('cariMovTutar').value = '';
+    document.getElementById('cariMovAciklama').value = '';
+    renderCariKartlar();
+    showToast('✅ Cari hareket eklendi.');
+  });
   function saveStaff() { safeSetStorage(STAFF_KEY, JSON.stringify(staffList)); }
   function savePwdRequests() { safeSetStorage(PWD_REQ_KEY, JSON.stringify(pwdRequests)); }
 
