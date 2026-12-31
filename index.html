@@ -6,32 +6,42 @@
   <title>LOCA KURUMSAL — Depo & Kapı Hareketleri</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
   // =========================================================================
-  // v3.36: İŞ EMRİ BAZLI GENEL CARİ DURUM (KARTLI & TASLAK FİRMALAR)
+  // v3.37: GENEL CARİ DURUM — FİRMA BAZLI TABLO (GÖRSEL MANTIĞI)
   // =========================================================================
-  function getCompanyWorkOrderSummaryMap() {
-    const map = new Map();
-    const pendingGroups = getCompanyPendingGroups();
-    const pendingByFirma = new Map(pendingGroups.map(g => [toTrUpper(g.firma), g]));
+  function formatUsdTryPair(usdVal, tlVal) {
+    if (!isAdminRole()) return 'YETKİ YOK';
+    const fmtUsd = (n) => {
+      const abs = Math.abs(n).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+      return (n < 0 ? '-' : '') + '$' + abs;
+    };
+    const fmtTl = (n) => {
+      const abs = Math.abs(n).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+      return (n < 0 ? '-' : '') + '₺' + abs;
+    };
+    return `${fmtUsd(usdVal)} / ${fmtTl(tlVal)}`;
+  }
 
-    records.forEach(r => {
-      const f = toTrUpper(r.firma || '');
-      if (!f) return;
-      if (!map.has(f)) {
-        map.set(f, { firma: f, totalOrders: 0, openOrders: 0, pendingItems: 0, lastTarih: r.tarih || '' });
+  function openCompanyLedgerDetail(fUpper, hasCard) {
+    const fMovs = cariMovs.filter(m => toTrUpper(m.firma || '') === fUpper);
+    const c = getCariKartByFirma(fUpper);
+    const sections = [
+      {
+        label: 'Cari Kart Özeti',
+        text: `Durum: ${hasCard ? 'Cari Kartlı' : 'Kart Yok'} | Vergi/İletişim: ${c.vergiNo || '-'} | Free Time: ${c.free_time_gun} Gün | Açılış: ${formatUsdTryPair(c.acilisUsd || 0, c.acilisTl || 0)}`
       }
-      const entry = map.get(f);
-      entry.totalOrders += 1;
-      if (r.durum !== 'ÇIKIŞ YAPILDI') entry.openOrders += 1;
-      if (String(r.tarih || '') > String(entry.lastTarih || '')) entry.lastTarih = r.tarih || '';
-    });
-
-    pendingByFirma.forEach((grp, f) => {
-      if (!map.has(f)) {
-        map.set(f, { firma: f, totalOrders: 0, openOrders: 0, pendingItems: 0, lastTarih: grp.lastTarih || '' });
-      }
-      map.get(f).pendingItems = (grp.items || []).length;
-    });
-    return map;
+    ];
+    if (!fMovs.length) {
+      sections.push({ label: 'Hareketler', text: 'Bu firmaya ait cari hareket kaydı bulunmuyor.' });
+    } else {
+      fMovs.forEach(m => {
+        const sym = (m.currency || 'USD') === 'TL' ? '₺' : '$';
+        sections.push({
+          label: `${formatDateDDMMYYYY(m.tarih || '-')} • ${m.tip || '-'}`,
+          text: `Tutar: ${formatAmountForRole((parseFloat(m.tutar) || 0).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' ' + sym)} | Açıklama: ${m.aciklama || '-'} | Durum: ${m.locked ? 'Kilitli' : 'Açık'}`
+        });
+      });
+    }
+    showDetailModal(`💼 Firma Cari Detayı — ${fUpper}`, `Toplam ${fMovs.length} hareket`, sections, null);
   }
 
   function renderCariKartlarV336() {
@@ -84,14 +94,7 @@
       tBorcTl += borcTl; tAlacakTl += alacakTl; tBakiyeTl += bakiyeTl;
 
       const wo = woMap.get(fUpper) || { totalOrders: 0, openOrders: 0, pendingItems: 0 };
-      const tObj = c.tariffs || {};
-      const tariffSummary = Object.keys(CARI_TARIFF_LABELS).map(k => {
-        const v = tObj[k];
-        if (!v || (!v.usd && !v.tl)) return '';
-        return `${CARI_TARIFF_LABELS[k]}: ${v.usd || 0}$/${v.tl || 0}₺`;
-      }).filter(Boolean).join('<br>') || '-';
-
-      return { fUpper, hasCard, c, wo, borcUsd, alacakUsd, bakiyeUsd, borcTl, alacakTl, bakiyeTl, tariffSummary };
+      return { fUpper, hasCard, c, wo, borcUsd, alacakUsd, bakiyeUsd, borcTl, alacakTl, bakiyeTl };
     }).filter(r => {
       if (statusFilter === 'WITH_CARD' && !r.hasCard) return false;
       if (statusFilter === 'NO_CARD' && r.hasCard) return false;
@@ -105,35 +108,31 @@
 
     cardsTbody.innerHTML = '';
     if (!rows.length) {
-      cardsTbody.innerHTML = '<tr><td colspan="13" style="color:var(--muted);">Filtreye uygun firma bulunamadı.</td></tr>';
+      cardsTbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">Filtreye uygun firma bulunamadı.</td></tr>';
     } else {
       rows.forEach(r => {
         const tr = document.createElement('tr');
-        const statusBadge = r.hasCard
-          ? '<span class="badge-type badge-in">KARTLI</span>'
-          : '<span class="badge-type badge-draft">TASLAK (KART YOK)</span>';
-        const woText = r.wo.pendingItems > 0
-          ? `<strong>${r.wo.pendingItems} Bekleyen</strong> (${r.wo.totalOrders} İş Emri)`
-          : `${r.wo.totalOrders} İş Emri`;
+        const statusText = r.hasCard ? 'Cari Kartlı' : 'Kart Yok';
+        const borcPair = formatUsdTryPair(r.borcUsd, r.borcTl);
+        const alacakPair = formatUsdTryPair(r.alacakUsd, r.alacakTl);
+        const bakiyePair = formatUsdTryPair(r.bakiyeUsd, r.bakiyeTl);
 
         tr.innerHTML = `
           <td><strong>${escapeHtml(r.fUpper)}</strong></td>
-          <td>${statusBadge}</td>
-          <td>${escapeHtml(r.c.vergiNo || '-')}</td>
-          <td><span class="badge-type badge-in">${r.c.free_time_gun} GÜN</span></td>
-          <td>${woText}</td>
-          <td>${escapeHtml(formatAmountForRole(`${r.borcUsd.toFixed(2)} $`))}</td>
-          <td>${escapeHtml(formatAmountForRole(`${r.alacakUsd.toFixed(2)} $`))}</td>
-          <td><strong>${escapeHtml(formatAmountForRole(`${r.bakiyeUsd.toFixed(2)} $`))}</strong></td>
-          <td>${escapeHtml(formatAmountForRole(`${r.borcTl.toFixed(2)} ₺`))}</td>
-          <td>${escapeHtml(formatAmountForRole(`${r.alacakTl.toFixed(2)} ₺`))}</td>
-          <td><strong>${escapeHtml(formatAmountForRole(`${r.bakiyeTl.toFixed(2)} ₺`))}</strong></td>
-          <td style="font-size:0.74rem;color:var(--muted);">${r.tariffSummary}</td>
+          <td>${escapeHtml(statusText)}</td>
+          <td>${escapeHtml(borcPair)}</td>
+          <td>${escapeHtml(alacakPair)}</td>
+          <td><strong>${escapeHtml(bakiyePair)}</strong></td>
           <td class="action-cell">
-            <button type="button" class="btn btn-primary btn-sm" data-open-cari="${escapeHtml(r.fUpper)}">${r.hasCard ? 'Düzenle' : '+ Kart Aç'}</button>
+            ${r.hasCard
+              ? `<button type="button" class="btn btn-secondary btn-sm" data-detail-cari="1">Detay</button>
+                 <button type="button" class="btn btn-primary btn-sm" data-open-cari="1">Düzenle</button>`
+              : `<button type="button" class="btn btn-primary btn-sm" data-open-cari="1">Kart Oluştur</button>`
+            }
             ${r.hasCard && admin ? `<button type="button" class="btn btn-danger btn-sm" data-del-cari="${escapeHtml(r.c.id)}">Sil</button>` : ''}
           </td>
         `;
+        tr.querySelector('[data-detail-cari]')?.addEventListener('click', () => openCompanyLedgerDetail(r.fUpper, r.hasCard));
         tr.querySelector('[data-open-cari]')?.addEventListener('click', () => {
           document.getElementById('cariFirmaSelect').value = r.fUpper;
           fillCariCardForm(r.fUpper);
@@ -150,10 +149,10 @@
 
     document.getElementById('cariStatCount').textContent = String(allFirmas.size);
     const draftSub = document.getElementById('cariStatDraftSub');
-    if (draftSub) draftSub.textContent = `${withCardCount} Kartlı / ${draftCount} Taslak`;
-    document.getElementById('cariStatBorc').textContent = formatAmountForRole(`${tBorcUsd.toFixed(2)} USD / ${tBorcTl.toFixed(2)} TL`);
-    document.getElementById('cariStatAlacak').textContent = formatAmountForRole(`${tAlacakUsd.toFixed(2)} USD / ${tAlacakTl.toFixed(2)} TL`);
-    document.getElementById('cariStatBakiye').textContent = formatAmountForRole(`${tBakiyeUsd.toFixed(2)} USD / ${tBakiyeTl.toFixed(2)} TL`);
+    if (draftSub) draftSub.textContent = `${withCardCount} Cari Kartlı / ${draftCount} Kart Yok`;
+    document.getElementById('cariStatBorc').textContent = formatUsdTryPair(tBorcUsd, tBorcTl);
+    document.getElementById('cariStatAlacak').textContent = formatUsdTryPair(tAlacakUsd, tAlacakTl);
+    document.getElementById('cariStatBakiye').textContent = formatUsdTryPair(tBakiyeUsd, tBakiyeTl);
 
     movsTbody.innerHTML = '';
     if (!cariMovs.length) {
@@ -525,7 +524,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.36 • İş Emri Bazlı Genel Cari Durum (Kartlı &amp; Taslak)</span>
+    <span class="badge">v3.37 • Firma Bazlı Genel Cari Durum (Görsel Mantığı)</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -1093,16 +1092,14 @@
         <div class="stat-card"><div class="stat-label">Açık Bakiye (USD / TL)</div><div class="stat-value" style="font-size:1.05rem;" id="cariStatBakiye">0.00 USD / 0.00 TL</div></div>
       </div>
 
-      <div class="card-title"><span>📊 Genel Cari Durum (Firma Bazlı USD &amp; TL — İş Emri Dahil)</span><span style="font-size:0.76rem;color:var(--muted);">Kartı olmayan firmalar iş emirlerinden otomatik listelenir</span></div>
-      <div class="table-responsive" style="margin-bottom:16px;">
-        <table>
+      <div class="card-title"><span>📊 Genel Cari Durum (Firma Bazlı USD / TRY)</span><span style="font-size:0.76rem;color:var(--muted);">Kartı olmayan firmalar iş emirlerinden otomatik listelenir</span></div>
       <div class="filter-bar">
         <input type="text" id="cariFilterSearch" placeholder="FİRMA / VERGİ NO ARA..." />
         <select id="cariFilterCardStatus">
           <option value="ALL">TÜM FİRMALAR</option>
-          <option value="WITH_CARD">CARİ KARTLI</option>
-          <option value="NO_CARD">KART YOK (TASLAK)</option>
-          <option value="OPEN_BALANCE">BAKİYESİ AÇIK OLANLAR</option>
+          <option value="WITH_CARD">Cari Kartlı</option>
+          <option value="NO_CARD">Kart Yok</option>
+          <option value="OPEN_BALANCE">Bakiyesi Açık Olanlar</option>
         </select>
       </div>
       <div class="table-responsive" style="margin-bottom:16px;">
@@ -1111,16 +1108,9 @@
             <tr>
               <th>Firma</th>
               <th>Kart Durumu</th>
-              <th>Vergi / İletişim</th>
-              <th>Free Time</th>
-              <th>İş Emri (Açık)</th>
-              <th>USD Borç</th>
-              <th>USD Tahsilat</th>
-              <th>USD Bakiye</th>
-              <th>TL Borç</th>
-              <th>TL Tahsilat</th>
-              <th>TL Bakiye</th>
-              <th>Tarife Özeti</th>
+              <th>Borç (USD / TRY)</th>
+              <th>Alacak (USD / TRY)</th>
+              <th>Bakiye (USD / TRY)</th>
               <th>İşlem</th>
             </tr>
           </thead>
@@ -2657,8 +2647,7 @@ function renderIsEmirleri() {
             <button class="btn btn-secondary btn-sm" data-det-firma="${escapeHtml(g.firma)}">Detay</button>
             <button class="btn btn-primary btn-sm" data-wf-firma="${escapeHtml(g.firma)}">🧭 Sıradaki İşlem</button>
             <button class="btn btn-success btn-sm" data-exit-firma="${escapeHtml(g.firma)}">⬆️ Yeni Araçla Çıkış</button>
-            <button class="btn btn-success btn-sm" data-cari-firma="1">💳 Cari</button>
-          </td>
+                      </td>
         `;
         const wfTargetId = g.items[0]?.recordId;
         tr.querySelector('[data-wf-firma]')?.addEventListener('click', () => {
@@ -2710,8 +2699,7 @@ function renderIsEmirleri() {
           ${hasDolum ? `<button class="btn btn-success btn-sm" data-dolum="${r.id}">🧪 Dolum</button>` : ''}
           ${hasBosaltma ? `<button class="btn btn-success btn-sm" data-sevk="${r.id}">🚚 Sevk Araç</button>` : ''}
           <button class="btn btn-primary btn-sm" data-wf="${r.id}">🧭 Sıradaki İşlem</button>
-          <button class="btn btn-success btn-sm" data-cari="${r.id}">💳 Cari</button>
-          <button class="btn btn-secondary btn-sm" data-det="${r.id}">Detay</button>
+                    <button class="btn btn-secondary btn-sm" data-det="${r.id}">Detay</button>
           <button class="btn btn-secondary btn-sm" data-e="${r.id}">Düzenle</button>
           ${currentSession?.rol === 'ADMİN' ? `<button class="btn btn-danger btn-sm" data-del="${r.id}">Sil</button>` : ''}
         </td>
@@ -4712,23 +4700,7 @@ function syncStickyNavOffset() {
     renderCariKartlar();
   }, false);
 
-  const _origRenderCariKartlar = renderCariKartlar;
-  renderCariKartlar = function() {
-    _origRenderCariKartlar();
-    const rows = Array.from(document.querySelectorAll('#cariCardsTbody tr'));
-    if (rows.length === cariCards.length && cariCards.length > 0) {
-      rows.forEach((tr, i) => {
-        const c = normalizeCariKart(cariCards[i]);
-        const vergiCell = tr.children[1];
-        if (vergiCell && vergiCell.nextElementSibling && !vergiCell.nextElementSibling.dataset.ftCol) {
-          const td = document.createElement('td');
-          td.dataset.ftCol = '1';
-          td.innerHTML = `<span class="badge-type badge-in">${c.free_time_gun} GÜN</span>`;
-          vergiCell.after(td);
-        }
-      });
-    }
-  };
+
 
   syncVcmExitFields();
 
