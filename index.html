@@ -339,7 +339,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.30 • Sabit Menü & Cari Kartlar (Çift Döviz USD/TL & Birim Fiyat Tarifesi)</span>
+    <span class="badge">v3.32 • Free Time (Muafiyet), Ardiye Formülü, Snapshot Cari & Çıkış Akışı</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -517,6 +517,30 @@
             <div id="kapiFotoPreview" class="thumb-wrap"></div>
           </div>
 
+          <div id="gidenExitFields" style="display:none;grid-column:1/-1;background:#fffbeb;border:1px solid #f59e0b;border-radius:9px;padding:12px;">
+            <div style="font-weight:700;font-size:0.88rem;color:#92400e;margin-bottom:10px;">⬆️ GİDEN / ÇIKIŞ DETAYLARI (Hedef Liman, VCM &amp; Kantar)</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="hedefLiman">Hedef Liman</label>
+                <input type="text" id="hedefLiman" placeholder="ÖRN: GEMLİK / AMBARLI / ALİAĞA" />
+              </div>
+              <div class="form-group">
+                <label for="vcmDurumu">VCM Durumu</label>
+                <select id="vcmDurumu">
+                  <option value="YAPILMAYACAK">VCM YAPILMAYACAK</option>
+                  <option value="YAPILACAK">VCM YAPILACAK</option>
+                </select>
+              </div>
+              <div class="form-group" id="kantarFirmaGroup" style="display:none;">
+                <label for="kantarFirma">Kantar Firması</label>
+                <input type="text" id="kantarFirma" placeholder="KANTAR FİRMA ADI" />
+              </div>
+              <div class="form-group" id="kantarTonajGroup" style="display:none;">
+                <label for="cikisTonaj">Kantar Tonajı (kg)</label>
+                <input type="number" step="0.01" min="0" id="cikisTonaj" placeholder="ÖRN: 24500" />
+              </div>
+            </div>
+          </div>
           <div class="form-group">
             <label for="notlar">Ek Notlar</label>
             <textarea id="notlar" list="dlAciklama" rows="2"></textarea>
@@ -664,6 +688,10 @@
             <label for="cariAcilisTl">Açılış Bakiyesi (TL)</label>
             <input type="number" id="cariAcilisTl" step="0.01" value="0" />
           </div>
+          <div class="form-group">
+            <label for="cariFreeTimeGun">Free Time / Muafiyet (Gün)</label>
+            <input type="number" id="cariFreeTimeGun" min="0" step="1" value="0" />
+          </div>
         </div>
 
         <div style="font-size:0.84rem;font-weight:700;color:var(--primary);margin:10px 0 8px;">📌 Önceden Tanımlı İşlem Fiyat Tarifesi (USD &amp; TL)</div>
@@ -702,6 +730,69 @@
             <div class="curr-pair">
               <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariFiyatPaletParkUsd" step="0.01" min="0" value="0" placeholder="0.00" /></div>
               <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariFiyatPaletParkTl" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>İndirme / Elleçleme Ücreti (Giriş)</label>
+            <div class="curr-pair">
+              <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariFiyatIndirmeUsd" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+              <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariFiyatIndirmeTl" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Bindirme / Yükleme Ücreti (Çıkış)</label>
+            <div class="curr-pair">
+              <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariFiyatBindirmeUsd" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+              <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariFiyatBindirmeTl" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Ardiye Günlük — Mermer</label>
+            <div class="curr-pair">
+              <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariArdiyeMermerUsd" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+              <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariArdiyeMermerTl" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Ardiye Günlük — 20DC</label>
+            <div class="curr-pair">
+              <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariArdiye20DCUsd" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+              <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariArdiye20DCTl" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Ardiye Günlük — 40DC</label>
+            <div class="curr-pair">
+              <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariArdiye40DCUsd" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+              <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariArdiye40DCTl" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Ardiye Günlük — 40HC</label>
+            <div class="curr-pair">
+              <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariArdiye40HCUsd" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+              <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariArdiye40HCTl" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Ardiye Günlük — 45HC</label>
+            <div class="curr-pair">
+              <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariArdiye45HCUsd" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+              <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariArdiye45HCTl" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Ardiye Günlük — Tank (DOLU)</label>
+            <div class="curr-pair">
+              <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariArdiyeTankDoluUsd" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+              <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariArdiyeTankDoluTl" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Ardiye Günlük — Tank (BOŞ)</label>
+            <div class="curr-pair">
+              <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariArdiyeTankBosUsd" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+              <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariArdiyeTankBosTl" step="0.01" min="0" value="0" placeholder="0.00" /></div>
             </div>
           </div>
           <div class="form-group" style="justify-content:flex-end;">
@@ -781,6 +872,7 @@
             <tr>
               <th>Firma</th>
               <th>Vergi / İletişim</th>
+              <th>Free Time</th>
               <th>USD Borç</th>
               <th>USD Tahsilat</th>
               <th>USD Bakiye</th>
@@ -4123,6 +4215,282 @@ function syncStickyNavOffset() {
   }
   window.addEventListener('DOMContentLoaded', bindTankDurumPills);
   setTimeout(bindTankDurumPills, 0);
+
+  // =========================================================================
+  // v3.32: CARİ KART ŞEMASI, FREE TIME & ARDiYE HESAPLAMA, SNAPSHOT & ÇIKIŞ
+  // =========================================================================
+  const CARI_KARTLAR_V332_KEY = 'loca_cari_kartlar_v332';
+
+  function toCalendarDateKey(val) {
+    if (!val) return '';
+    const s = String(val).trim();
+    const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (m) return m[1];
+    const ms = Date.parse(s);
+    if (!Number.isFinite(ms)) return '';
+    const d = new Date(ms);
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 10);
+  }
+
+  function diffCalendarDays(cikisTarih, girisTarih) {
+    const cKey = toCalendarDateKey(cikisTarih);
+    const gKey = toCalendarDateKey(girisTarih);
+    if (!cKey || !gKey) return 0;
+    const cUtc = Date.parse(cKey + 'T00:00:00Z');
+    const gUtc = Date.parse(gKey + 'T00:00:00Z');
+    if (!Number.isFinite(cUtc) || !Number.isFinite(gUtc)) return 0;
+    return Math.round((cUtc - gUtc) / 86400000);
+  }
+
+  function normalizeCariKart(raw) {
+    const baseTariffs = {
+      ...getDefaultTariffObj(),
+      INDIRME: { usd: 0, tl: 0 },
+      BINDIRME: { usd: 0, tl: 0 },
+      ARDIYE_MERMER: { usd: 0, tl: 0 },
+      ARDIYE_20DC: { usd: 0, tl: 0 },
+      ARDIYE_40DC: { usd: 0, tl: 0 },
+      ARDIYE_40HC: { usd: 0, tl: 0 },
+      ARDIYE_45HC: { usd: 0, tl: 0 },
+      ARDIYE_TANK_DOLU: { usd: 0, tl: 0 },
+      ARDIYE_TANK_BOS: { usd: 0, tl: 0 }
+    };
+    const mergedTariffs = { ...baseTariffs };
+    Object.entries(raw?.tariffs || {}).forEach(([k, v]) => {
+      mergedTariffs[k] = {
+        usd: Math.max(0, parseFloat(v?.usd) || 0),
+        tl: Math.max(0, parseFloat(v?.tl) || 0)
+      };
+    });
+    return {
+      id: raw?.id || ('C-' + Date.now()),
+      firma: toTrUpper(raw?.firma || ''),
+      vergiNo: toTrUpper(raw?.vergiNo || ''),
+      free_time_gun: Math.max(0, parseInt(raw?.free_time_gun ?? raw?.freeTimeGun ?? 0, 10) || 0),
+      override_gun: raw?.override_gun ?? null,
+      acilisUsd: parseFloat(raw?.acilisUsd) || 0,
+      acilisTl: parseFloat(raw?.acilisTl) || 0,
+      tariffs: mergedTariffs,
+      updated_at: raw?.updated_at || new Date().toISOString()
+    };
+  }
+
+  function getCariKartByFirma(firmaName) {
+    const fUpper = toTrUpper(firmaName || '');
+    const found = cariCards.find(c => toTrUpper(c.firma || '') === fUpper);
+    return found ? normalizeCariKart(found) : normalizeCariKart({ firma: fUpper, free_time_gun: 0 });
+  }
+
+  function resolveArdiyeTarifeKey(urun) {
+    const nevi = toTrUpper(urun?.nevi || '');
+    if (nevi === 'MERMER') return 'ARDIYE_MERMER';
+    if (nevi === 'TANK') {
+      return toTrUpper(urun?.tankDurum || '') === 'BOŞ' ? 'ARDIYE_TANK_BOS' : 'ARDIYE_TANK_DOLU';
+    }
+    if (nevi === 'KONTEYNER') {
+      const kt = toTrUpper(urun?.konteynerTipi || '');
+      if (kt === '20DC') return 'ARDIYE_20DC';
+      if (kt === '40DC') return 'ARDIYE_40DC';
+      if (kt === '45HC') return 'ARDIYE_45HC';
+      return 'ARDIYE_40HC';
+    }
+    return 'KONT_PARK';
+  }
+
+  /**
+   * v3.32 Kalem Tutar Hesaplama Fonksiyonu (Snapshot üretir)
+   */
+  function hesaplaKalemTutarlari({
+    firma,
+    girisTarihi,
+    cikisTarihi,
+    urunler = [],
+    currency = 'USD',
+    hedefLiman = '',
+    vcmDurumu = 'YAPILMAYACAK',
+    kantarFirma = '',
+    cikisTonaj = 0,
+    includeIndirme = true,
+    includeBindirme = false,
+    overrideFreeTimeGun = null
+  }) {
+    const curr = currency === 'TL' ? 'TL' : 'USD';
+    const currKey = curr === 'TL' ? 'tl' : 'usd';
+    const kart = getCariKartByFirma(firma);
+    const freeTimeGun = Number.isFinite(Number(overrideFreeTimeGun)) && overrideFreeTimeGun !== null
+      ? Math.max(0, parseInt(overrideFreeTimeGun, 10) || 0)
+      : kart.free_time_gun;
+
+    const hamGun = Math.max(0, diffCalendarDays(cikisTarihi, girisTarihi));
+    const faturalanabilirGun = hamGun === 0 ? 0 : Math.max(0, hamGun - freeTimeGun);
+
+    const kalemler = [];
+    const items = Array.isArray(urunler) && urunler.length ? urunler : [{ nevi: 'Diğer', detayNo: 'GENEL' }];
+
+    if (includeIndirme) {
+      const unitInd = kart.tariffs.INDIRME?.[currKey] || kart.tariffs.KONT_INDIRME?.[currKey] || 0;
+      const tutarInd = unitInd * items.length;
+      kalemler.push({
+        tip: 'INDIRME_UCRETI',
+        ad: 'İndirme Ücreti (Giriş / Elleçleme)',
+        miktar: items.length,
+        birimFiyat: unitInd,
+        tutar: Number(tutarInd.toFixed(2)),
+        currency: curr,
+        locked: true
+      });
+    }
+
+    let toplamArdiye = 0;
+    items.forEach((u, idx) => {
+      const tKey = resolveArdiyeTarifeKey(u);
+      const unitArd = kart.tariffs[tKey]?.[currKey] || kart.tariffs.KONT_PARK?.[currKey] || 0;
+      const tutarArd = faturalanabilirGun * unitArd;
+      toplamArdiye += tutarArd;
+      kalemler.push({
+        tip: 'ARDIYE_UCRETI',
+        ad: `Bekleme / Ardiye (${toTrUpper(u.nevi || 'ÜRÜN')} ${u.detayNo || idx + 1})`,
+        tarifeKey: tKey,
+        girisTarihi: toCalendarDateKey(girisTarihi),
+        cikisTarihi: toCalendarDateKey(cikisTarihi),
+        hamGun,
+        freeTimeGun,
+        faturalanabilirGun,
+        birimFiyat: unitArd,
+        tutar: Number(tutarArd.toFixed(2)),
+        currency: curr,
+        locked: true
+      });
+    });
+
+    if (includeBindirme) {
+      const unitBind = kart.tariffs.BINDIRME?.[currKey] || kart.tariffs.KONT_YUKLEME?.[currKey] || 0;
+      const tutarBind = unitBind * items.length;
+      kalemler.push({
+        tip: 'BINDIRME_UCRETI',
+        ad: 'Bindirme Ücreti (Çıkış / Yükleme)',
+        miktar: items.length,
+        birimFiyat: unitBind,
+        tutar: Number(tutarBind.toFixed(2)),
+        currency: curr,
+        hedef_liman: toTrUpper(hedefLiman || ''),
+        vcm: toTrUpper(vcmDurumu || 'YAPILMAYACAK'),
+        kantar_firmasi: toTrUpper(vcmDurumu === 'YAPILACAK' ? (kantarFirma || '') : ''),
+        tonaj: vcmDurumu === 'YAPILACAK' ? (parseFloat(cikisTonaj) || 0) : 0,
+        locked: true
+      });
+    }
+
+    const toplamTutar = kalemler.reduce((s, k) => s + (parseFloat(k.tutar) || 0), 0);
+    return {
+      firma: toTrUpper(firma || ''),
+      currency: curr,
+      hamGun,
+      freeTimeGun,
+      faturalanabilirGun,
+      toplamArdiye: Number(toplamArdiye.toFixed(2)),
+      toplamTutar: Number(toplamTutar.toFixed(2)),
+      snapshotLocked: true,
+      snapshotAt: new Date().toISOString(),
+      kalemler
+    };
+  }
+
+  function syncVcmExitFields() {
+    const yon = document.querySelector('input[name="hareketYonu"]:checked')?.value || 'GELEN';
+    const box = document.getElementById('gidenExitFields');
+    if (box) box.style.display = yon === 'GİDEN' ? 'block' : 'none';
+    const vcm = document.getElementById('vcmDurumu')?.value || 'YAPILMAYACAK';
+    const showKantar = vcm === 'YAPILACAK';
+    const fGrp = document.getElementById('kantarFirmaGroup');
+    const tGrp = document.getElementById('kantarTonajGroup');
+    if (fGrp) fGrp.style.display = showKantar ? 'flex' : 'none';
+    if (tGrp) tGrp.style.display = showKantar ? 'flex' : 'none';
+  }
+  document.querySelectorAll('input[name="hareketYonu"]').forEach(r => r.addEventListener('change', syncVcmExitFields));
+  document.getElementById('vcmDurumu')?.addEventListener('change', syncVcmExitFields);
+
+  // 4. Çıkış Akışı Düzeltmesi: confirm() yerine doğrudan modalı kapatıp Yeni GİDEN Araç / Çıkış formunu aç
+  handleStatusExitTransition = function(rec, yeniDurum) {
+    if (yeniDurum !== 'ÇIKIŞ YAPILDI' || !rec) return;
+    document.getElementById('editRecordModal')?.classList.remove('open');
+    document.getElementById('detailModal')?.classList.remove('open');
+    document.getElementById('nextStepModal')?.classList.remove('open');
+    openExitOutboundForm(rec);
+    syncVcmExitFields();
+  };
+
+  const _origFillCariCardForm = fillCariCardForm;
+  fillCariCardForm = function(firmaName) {
+    _origFillCariCardForm(firmaName);
+    const k = getCariKartByFirma(firmaName);
+    const ftEl = document.getElementById('cariFreeTimeGun');
+    if (ftEl) ftEl.value = String(k.free_time_gun ?? 0);
+    const mapIds = [
+      ['INDIRME', 'cariFiyatIndirmeUsd', 'cariFiyatIndirmeTl'],
+      ['BINDIRME', 'cariFiyatBindirmeUsd', 'cariFiyatBindirmeTl'],
+      ['ARDIYE_MERMER', 'cariArdiyeMermerUsd', 'cariArdiyeMermerTl'],
+      ['ARDIYE_20DC', 'cariArdiye20DCUsd', 'cariArdiye20DCTl'],
+      ['ARDIYE_40DC', 'cariArdiye40DCUsd', 'cariArdiye40DCTl'],
+      ['ARDIYE_40HC', 'cariArdiye40HCUsd', 'cariArdiye40HCTl'],
+      ['ARDIYE_45HC', 'cariArdiye45HCUsd', 'cariArdiye45HCTl'],
+      ['ARDIYE_TANK_DOLU', 'cariArdiyeTankDoluUsd', 'cariArdiyeTankDoluTl'],
+      ['ARDIYE_TANK_BOS', 'cariArdiyeTankBosUsd', 'cariArdiyeTankBosTl']
+    ];
+    mapIds.forEach(([key, uId, tId]) => {
+      const uEl = document.getElementById(uId);
+      const tEl = document.getElementById(tId);
+      if (uEl) uEl.value = String(k.tariffs[key]?.usd ?? 0);
+      if (tEl) tEl.value = String(k.tariffs[key]?.tl ?? 0);
+    });
+  };
+
+  document.getElementById('btnSaveCariCard')?.addEventListener('click', () => {
+    if (!isAdminRole()) return;
+    const firma = toTrUpper(document.getElementById('cariFirmaSelect').value.trim());
+    if (!firma) return;
+    const idx = cariCards.findIndex(c => toTrUpper(c.firma) === firma);
+    if (idx === -1) return;
+    const freeTimeGun = Math.max(0, parseInt(document.getElementById('cariFreeTimeGun')?.value || '0', 10) || 0);
+    const tariffs = {
+      ...(cariCards[idx].tariffs || {}),
+      INDIRME: { usd: parseFloat(document.getElementById('cariFiyatIndirmeUsd')?.value || '0') || 0, tl: parseFloat(document.getElementById('cariFiyatIndirmeTl')?.value || '0') || 0 },
+      BINDIRME: { usd: parseFloat(document.getElementById('cariFiyatBindirmeUsd')?.value || '0') || 0, tl: parseFloat(document.getElementById('cariFiyatBindirmeTl')?.value || '0') || 0 },
+      ARDIYE_MERMER: { usd: parseFloat(document.getElementById('cariArdiyeMermerUsd')?.value || '0') || 0, tl: parseFloat(document.getElementById('cariArdiyeMermerTl')?.value || '0') || 0 },
+      ARDIYE_20DC: { usd: parseFloat(document.getElementById('cariArdiye20DCUsd')?.value || '0') || 0, tl: parseFloat(document.getElementById('cariArdiye20DCTl')?.value || '0') || 0 },
+      ARDIYE_40DC: { usd: parseFloat(document.getElementById('cariArdiye40DCUsd')?.value || '0') || 0, tl: parseFloat(document.getElementById('cariArdiye40DCTl')?.value || '0') || 0 },
+      ARDIYE_40HC: { usd: parseFloat(document.getElementById('cariArdiye40HCUsd')?.value || '0') || 0, tl: parseFloat(document.getElementById('cariArdiye40HCTl')?.value || '0') || 0 },
+      ARDIYE_45HC: { usd: parseFloat(document.getElementById('cariArdiye45HCUsd')?.value || '0') || 0, tl: parseFloat(document.getElementById('cariArdiye45HCTl')?.value || '0') || 0 },
+      ARDIYE_TANK_DOLU: { usd: parseFloat(document.getElementById('cariArdiyeTankDoluUsd')?.value || '0') || 0, tl: parseFloat(document.getElementById('cariArdiyeTankDoluTl')?.value || '0') || 0 },
+      ARDIYE_TANK_BOS: { usd: parseFloat(document.getElementById('cariArdiyeTankBosUsd')?.value || '0') || 0, tl: parseFloat(document.getElementById('cariArdiyeTankBosTl')?.value || '0') || 0 }
+    };
+    cariCards[idx] = normalizeCariKart({ ...cariCards[idx], free_time_gun: freeTimeGun, tariffs, updated_at: new Date().toISOString() });
+    safeSetStorage(CARI_KARTLAR_V332_KEY, JSON.stringify(cariCards));
+    saveCariData();
+    renderCariKartlar();
+  }, false);
+
+  const _origRenderCariKartlar = renderCariKartlar;
+  renderCariKartlar = function() {
+    _origRenderCariKartlar();
+    const rows = Array.from(document.querySelectorAll('#cariCardsTbody tr'));
+    if (rows.length === cariCards.length && cariCards.length > 0) {
+      rows.forEach((tr, i) => {
+        const c = normalizeCariKart(cariCards[i]);
+        const vergiCell = tr.children[1];
+        if (vergiCell && vergiCell.nextElementSibling && !vergiCell.nextElementSibling.dataset.ftCol) {
+          const td = document.createElement('td');
+          td.dataset.ftCol = '1';
+          td.innerHTML = `<span class="badge-type badge-in">${c.free_time_gun} GÜN</span>`;
+          vergiCell.after(td);
+        }
+      });
+    }
+  };
+
+  syncVcmExitFields();
+
 
 </script>
 </body>
