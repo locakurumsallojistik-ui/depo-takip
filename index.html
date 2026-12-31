@@ -324,7 +324,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.7 • Sözdizimi Hatasız &amp; Tam Senkron</span>
+    <span class="badge">v3.8 • Logo Yönetimi &amp; Tam Rapor/Sorgu</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -1537,8 +1537,203 @@
     });
     renderPwdRequests();
   }
-  function renderReports() { document.getElementById('repStatArac').textContent = records.length; }
-  function renderItemSearch() {}
+  function parseRecTime(r) {
+    const t = Date.parse(r?.tarih || '');
+    return Number.isFinite(t) ? t : 0;
+  }
+  function calcDaysBetween(startMs, endMs) {
+    if (!startMs) return 0;
+    const diff = Math.max(0, (endMs || Date.now()) - startMs);
+    return Math.max(1, Math.ceil(diff / 86400000));
+  }
+  function getFilteredReportRecords() {
+    const sVal = document.getElementById('repStartDate')?.value || '';
+    const eVal = document.getElementById('repEndDate')?.value || '';
+    const firmaQ = toTrUpper((document.getElementById('repFirma')?.value || '').trim());
+    const yonQ = document.getElementById('repYon')?.value || '';
+    const neviQ = document.getElementById('repNevi')?.value || '';
+    const startMs = sVal ? Date.parse(sVal + 'T00:00:00') : 0;
+    const endMs = eVal ? Date.parse(eVal + 'T23:59:59') : 0;
+    return records.filter(r => {
+      const t = parseRecTime(r);
+      if (startMs && t && t < startMs) return false;
+      if (endMs && t && t > endMs) return false;
+      if (firmaQ && !toTrUpper(r.firma || '').includes(firmaQ)) return false;
+      if (yonQ && r.yon !== yonQ) return false;
+      if (neviQ) {
+        const hasNevi = (r.urunler || []).some(u => u.nevi === neviQ);
+        if (!hasNevi) return false;
+      }
+      return true;
+    });
+  }
+  let lastReportRows = [];
+  function renderReports() {
+    const list = getFilteredReportRecords();
+    const neviQ = document.getElementById('repNevi')?.value || '';
+    const rate = Math.max(0, parseFloat(document.getElementById('repDailyRate')?.value || '0') || 0);
+    const curr = document.getElementById('repCurrency')?.value || 'USD';
+    const nowMs = Date.now();
+    const gelenCount = list.filter(r => r.yon === 'GELEN').length;
+    const gidenCount = list.filter(r => r.yon === 'GİDEN').length;
+    let urunSay = 0, kontSay = 0, mermerSay = 0, tankSay = 0, doluTank = 0, bosTank = 0, toplamKg = 0, toplamGun = 0, toplamTutar = 0;
+    const firmaMap = new Map();
+    const kontTipleri = {};
+    list.forEach(r => {
+      const firma = r.firma || 'BELİRSİZ';
+      if (!firmaMap.has(firma)) {
+        firmaMap.set(firma, { firma, gelen: 0, giden: 0, urun: 0, kont: 0, mermer: 0, tank: 0, kg: 0, gun: 0, tutar: 0 });
+      }
+      const fm = firmaMap.get(firma);
+      if (r.yon === 'GELEN') fm.gelen += 1; else if (r.yon === 'GİDEN') fm.giden += 1;
+      const recDays = calcDaysBetween(parseRecTime(r), nowMs);
+      const urunler = (r.urunler || []).filter(u => !neviQ || u.nevi === neviQ);
+      urunler.forEach(u => {
+        urunSay += 1; fm.urun += 1;
+        const kg = parseFloat(u.kantarAgirlik || '0') || 0;
+        toplamKg += kg; fm.kg += kg;
+        if (u.nevi === 'Konteyner') {
+          kontSay += 1; fm.kont += 1;
+          const kt = u.konteynerTipi || 'GENEL';
+          kontTipleri[kt] = (kontTipleri[kt] || 0) + 1;
+        } else if (u.nevi === 'Mermer') {
+          mermerSay += 1; fm.mermer += 1;
+        } else if (u.nevi === 'Tank') {
+          tankSay += 1; fm.tank += 1;
+          if (u.tankDurum === 'DOLU') doluTank += 1; else if (u.tankDurum === 'BOŞ') bosTank += 1;
+        }
+        const tutar = recDays * rate;
+        toplamGun += recDays; fm.gun += recDays;
+        toplamTutar += tutar; fm.tutar += tutar;
+      });
+    });
+    document.getElementById('repStatArac').textContent = String(list.length);
+    document.getElementById('repStatAracSub').textContent = `${gelenCount} GELEN / ${gidenCount} GİDEN`;
+    document.getElementById('repStatUrun').textContent = String(urunSay);
+    document.getElementById('repStatKantarSub').textContent = `${toplamKg.toLocaleString('tr-TR')} KG`;
+    document.getElementById('repStatKont').textContent = String(kontSay);
+    document.getElementById('repStatKontSub').textContent = Object.entries(kontTipleri).map(([k,v]) => `${k}:${v}`).join(' ') || `Mermer:${mermerSay}`;
+    document.getElementById('repStatTank').textContent = String(tankSay);
+    document.getElementById('repStatTankSub').textContent = `DOLU:${doluTank} / BOŞ:${bosTank}`;
+    document.getElementById('repStatTotalFee').textContent = `${toplamTutar.toFixed(2)} ${curr}`;
+    document.getElementById('repStatDaysSub').textContent = `${toplamGun} Gün`;
+
+    lastReportRows = Array.from(firmaMap.values()).sort((a, b) => b.tutar - a.tutar || b.urun - a.urun);
+    const tbody = document.getElementById('repFirmaTbody'); tbody.innerHTML = '';
+    if (!lastReportRows.length) {
+      tbody.innerHTML = '<tr><td colspan="10" style="color:var(--muted);">Seçili filtrelerde kayıt bulunamadı.</td></tr>';
+      return;
+    }
+    lastReportRows.forEach(row => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${escapeHtml(row.firma)}</td><td>${row.gelen}</td><td>${row.giden}</td><td>${row.urun}</td><td>${row.kont}</td><td>${row.mermer}</td><td>${row.tank}</td><td>${row.kg.toLocaleString('tr-TR')}</td><td>${row.gun}</td><td>${row.tutar.toFixed(2)} ${curr}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  let lastItemSearchRows = [];
+  function renderItemSearch() {
+    const noQ = toTrUpper((document.getElementById('itemSearchNo')?.value || '').trim());
+    const neviQ = document.getElementById('itemSearchNevi')?.value || '';
+    const statusQ = document.getElementById('itemSearchStatus')?.value || '';
+    const rate = Math.max(0, parseFloat(document.getElementById('repDailyRate')?.value || '0') || 0);
+    const curr = document.getElementById('repCurrency')?.value || 'USD';
+    const nowMs = Date.now();
+
+    const grouped = new Map();
+    records.forEach(r => {
+      const tMs = parseRecTime(r);
+      (r.urunler || []).forEach(u => {
+        const no = toTrUpper(u.detayNo || '');
+        if (!no) return;
+        const key = `${u.nevi || ''}::${no}`;
+        if (!grouped.has(key)) {
+          grouped.set(key, { nevi: u.nevi || '-', no, gelis: null, cikis: null });
+        }
+        const entry = grouped.get(key);
+        if (r.yon === 'GELEN' && (!entry.gelis || tMs >= entry.gelis.tMs)) {
+          entry.gelis = { tMs, tarih: r.tarih || '', firma: r.firma || '', plaka: r.aracPlaka || '' };
+        } else if (r.yon === 'GİDEN' && (!entry.cikis || tMs >= entry.cikis.tMs)) {
+          entry.cikis = { tMs, tarih: r.tarih || '', firma: r.firma || '', plaka: r.aracPlaka || '' };
+        }
+      });
+    });
+
+    const rows = [];
+    grouped.forEach(entry => {
+      const isOut = Boolean(entry.cikis && (!entry.gelis || entry.cikis.tMs >= entry.gelis.tMs));
+      const durum = isOut ? 'ÇIKTI' : 'DEPODA';
+      if (noQ && !entry.no.includes(noQ)) return;
+      if (neviQ && entry.nevi !== neviQ) return;
+      if (statusQ && durum !== statusQ) return;
+      const startMs = entry.gelis?.tMs || 0;
+      const endMs = isOut ? (entry.cikis?.tMs || nowMs) : nowMs;
+      const gun = calcDaysBetween(startMs, endMs);
+      const tutar = gun * rate;
+      rows.push({ ...entry, durum, gun, tutar });
+    });
+
+    lastItemSearchRows = rows.sort((a, b) => (b.gelis?.tMs || 0) - (a.gelis?.tMs || 0));
+    const tbody = document.getElementById('itemSearchTbody'); tbody.innerHTML = '';
+    if (!lastItemSearchRows.length) {
+      tbody.innerHTML = '<tr><td colspan="9" style="color:var(--muted);">Sorgu kriterine uygun malzeme bulunamadı.</td></tr>';
+      return;
+    }
+    lastItemSearchRows.forEach(row => {
+      const tr = document.createElement('tr');
+      const gelisInfo = row.gelis ? `${escapeHtml(row.gelis.firma)} / ${escapeHtml(row.gelis.plaka)}` : '-';
+      const cikisInfo = row.cikis ? `${escapeHtml(row.cikis.firma)} / ${escapeHtml(row.cikis.plaka)}` : '-';
+      const badgeClass = row.durum === 'DEPODA' ? 'badge-in' : 'badge-out';
+      tr.innerHTML = `
+        <td>${escapeHtml(row.nevi)}</td>
+        <td><strong>${escapeHtml(row.no)}</strong></td>
+        <td><span class="badge-type ${badgeClass}">${row.durum}</span></td>
+        <td>${escapeHtml((row.gelis?.tarih || '-').replace('T', ' '))}</td>
+        <td>${gelisInfo}</td>
+        <td>${escapeHtml((row.cikis?.tarih || '-').replace('T', ' '))}</td>
+        <td>${cikisInfo}</td>
+        <td>${row.gun}</td>
+        <td>${row.tutar.toFixed(2)} ${curr}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function downloadCsv(filename, headers, rows) {
+    const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const lines = [headers.map(esc).join(','), ...rows.map(r => r.map(esc).join(','))];
+    const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  ['repStartDate','repEndDate','repFirma','repYon','repNevi','repDailyRate','repCurrency'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.onchange = renderReports; el.oninput = renderReports; }
+  });
+  document.getElementById('btnRepResetWeek').onclick = () => { setDefaultReportWeek(); renderReports(); };
+  document.getElementById('btnRepExportCsv').onclick = () => {
+    const curr = document.getElementById('repCurrency')?.value || 'USD';
+    downloadCsv('loca_firma_raporu.csv', ['Firma','Gelen','Giden','Urun','Konteyner','Mermer','Tank','KG','Gun','Tutar'],
+      lastReportRows.map(r => [r.firma, r.gelen, r.giden, r.urun, r.kont, r.mermer, r.tank, r.kg, r.gun, `${r.tutar.toFixed(2)} ${curr}`]));
+  };
+  document.getElementById('btnItemSearch').onclick = renderItemSearch;
+  document.getElementById('btnItemClear').onclick = () => {
+    document.getElementById('itemSearchNo').value = '';
+    document.getElementById('itemSearchNevi').value = '';
+    document.getElementById('itemSearchStatus').value = '';
+    renderItemSearch();
+  };
+  document.getElementById('btnItemExportCsv').onclick = () => {
+    const curr = document.getElementById('repCurrency')?.value || 'USD';
+    downloadCsv('loca_malzeme_takip.csv', ['Nevi','No','Durum','Gelis','Gelis Firma/Arac','Cikis','Cikis Firma/Arac','Gun','Tutar'],
+      lastItemSearchRows.map(r => [r.nevi, r.no, r.durum, r.gelis?.tarih || '', r.gelis ? `${r.gelis.firma} / ${r.gelis.plaka}` : '', r.cikis?.tarih || '', r.cikis ? `${r.cikis.firma} / ${r.cikis.plaka}` : '', r.gun, `${r.tutar.toFixed(2)} ${curr}`]));
+  };
+  document.getElementById('btnExportCsv').onclick = () => {
+    downloadCsv('loca_hareket_kayitlari.csv', ['Tarih','Yon','Firma','Arac Plaka','Durum','Urun Sayisi'],
+      records.map(r => [r.tarih, r.yon, r.firma, r.aracPlaka, r.durum, (r.urunler || []).length]));
+  };
   function renderAll() { renderStats(); renderRecords(); renderIsEmirleri(); renderPersonel(); renderLogs(); renderReports(); }
 
   document.getElementById('loginForm').onsubmit = e => {
@@ -1597,13 +1792,50 @@
       pullRecordsFromSupabase();
     }
   }
+  document.getElementById('btnClearSb').onclick = () => {
+    localStorage.removeItem(SB_CFG_KEY);
+    document.getElementById('sbUrl').value = '';
+    document.getElementById('sbKey').value = '';
+    supabaseClient = null;
+    document.getElementById('syncDot').classList.remove('online');
+    document.getElementById('syncText').textContent = 'Yerel Mod (localStorage)';
+    showToast('Supabase ayarları temizlendi.');
+  };
   document.getElementById('btnSaveSb').onclick = () => {
     localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url: document.getElementById('sbUrl').value.trim(), key: document.getElementById('sbKey').value.trim() }));
     initSupabase(); showToast('Kaydedildi.');
   };
 
+  const LOGO_KEY = 'depo_custom_logo_v1';
   const DEFAULT_LOGO = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxMjAgMTIwJz48Y2lyY2xlIGN4PSc2MCcgY3k9JzYwJyByPSc1OCcgZmlsbD0nIzBmMTcyYScvPjx0ZXh0IHg9JzYwJyB5PSc2OCcgdGV4dC1hbmNob3I9J21pZGRsZScgZm9udC1mYW1pbHk9J0FyaWFsLHNhbnMtc2VyaWYnIGZvbnQtd2VpZ2h0PSc4MDAnIGZvbnQtc2l6ZT0nMjYnIGZpbGw9JyNmNTllMGInPkxPQ0E8L3RleHQ+PC9zdmc+";
-  document.querySelectorAll('.app-logo-img').forEach(img => img.src = DEFAULT_LOGO);
+  function getActiveLogo() {
+    try { return localStorage.getItem(LOGO_KEY) || DEFAULT_LOGO; } catch (_) { return DEFAULT_LOGO; }
+  }
+  function applyLogoToUI(srcUrl) {
+    const finalSrc = srcUrl || DEFAULT_LOGO;
+    document.querySelectorAll('.app-logo-img').forEach(img => { img.src = finalSrc; });
+  }
+  document.getElementById('customLogoInput').onchange = async e => {
+    const files = await readFilesAsDataUrls(e.target.files);
+    if (!files.length) return;
+    const rawDataUrl = files[0];
+    applyLogoToUI(rawDataUrl);
+    showToast('⏳ Logo kaydediliyor...');
+    const storedUrl = await uploadDataUrlToStorage(rawDataUrl, 'branding/logo');
+    const finalUrl = storedUrl || rawDataUrl;
+    if (!safeSetStorage(LOGO_KEY, finalUrl)) safeSetStorage(LOGO_KEY, rawDataUrl);
+    applyLogoToUI(finalUrl);
+    addLog('LOGO GÜNCELLENDİ', 'KURUMSAL LOGO');
+    showToast('✅ Kurumsal logo güncellendi.');
+  };
+  document.getElementById('btnResetLogo').onclick = () => {
+    localStorage.removeItem(LOGO_KEY);
+    document.getElementById('customLogoInput').value = '';
+    applyLogoToUI(DEFAULT_LOGO);
+    addLog('LOGO SIFIRLANDI', 'VARSAYILAN LOGO');
+    showToast('✅ Varsayılan logoya dönüldü.');
+  };
+  applyLogoToUI(getActiveLogo());
 
   setDefaultDate(); setDefaultReportWeek(); initSupabase(); updateAuthUI(); renderAll();
 </script>
