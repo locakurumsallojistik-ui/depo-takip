@@ -339,7 +339,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.33 • DD-MM-YYYY Tarih Formatı, Free Time, Ardiye & Çıkış Akışı</span>
+    <span class="badge">v3.34 • Tank (DOLU/BOŞ) İndirme & Yükleme Tarifeleri, DD-MM-YYYY</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -793,6 +793,34 @@
             <div class="curr-pair">
               <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariArdiyeTankBosUsd" step="0.01" min="0" value="0" placeholder="0.00" /></div>
               <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariArdiyeTankBosTl" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Tank (DOLU) İndirme Ücreti</label>
+            <div class="curr-pair">
+              <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariTankDoluIndirmeUsd" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+              <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariTankDoluIndirmeTl" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Tank (DOLU) Yükleme Ücreti</label>
+            <div class="curr-pair">
+              <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariTankDoluYuklemeUsd" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+              <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariTankDoluYuklemeTl" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Tank (BOŞ) İndirme Ücreti</label>
+            <div class="curr-pair">
+              <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariTankBosIndirmeUsd" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+              <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariTankBosIndirmeTl" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Tank (BOŞ) Yükleme Ücreti</label>
+            <div class="curr-pair">
+              <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariTankBosYuklemeUsd" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+              <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariTankBosYuklemeTl" step="0.01" min="0" value="0" placeholder="0.00" /></div>
             </div>
           </div>
           <div class="form-group" style="justify-content:flex-end;">
@@ -4582,6 +4610,103 @@ function syncStickyNavOffset() {
   };
 
   applyDDMMYYYYToTables();
+
+
+  // =========================================================================
+  // v3.34: TANK (DOLU/BOŞ) İNDİRME & YÜKLEME TARİFELERİ
+  // =========================================================================
+  const TANK_TARIFF_KEYS = [
+    ['TANK_DOLU_INDIRME', 'cariTankDoluIndirmeUsd', 'cariTankDoluIndirmeTl', 'Tank (DOLU) İndirme'],
+    ['TANK_DOLU_YUKLEME', 'cariTankDoluYuklemeUsd', 'cariTankDoluYuklemeTl', 'Tank (DOLU) Yükleme'],
+    ['TANK_BOS_INDIRME', 'cariTankBosIndirmeUsd', 'cariTankBosIndirmeTl', 'Tank (BOŞ) İndirme'],
+    ['TANK_BOS_YUKLEME', 'cariTankBosYuklemeUsd', 'cariTankBosYuklemeTl', 'Tank (BOŞ) Yükleme']
+  ];
+
+  Object.assign(CARI_TARIFF_LABELS, {
+    TANK_DOLU_INDIRME: 'Tank (DOLU) İndirme',
+    TANK_DOLU_YUKLEME: 'Tank (DOLU) Yükleme',
+    TANK_BOS_INDIRME: 'Tank (BOŞ) İndirme',
+    TANK_BOS_YUKLEME: 'Tank (BOŞ) Yükleme'
+  });
+
+  const _origNormalizeCariKart = normalizeCariKart;
+  normalizeCariKart = function(raw) {
+    const kart = _origNormalizeCariKart(raw);
+    TANK_TARIFF_KEYS.forEach(([key]) => {
+      const v = raw?.tariffs?.[key];
+      kart.tariffs[key] = {
+        usd: Math.max(0, parseFloat(v?.usd) || 0),
+        tl: Math.max(0, parseFloat(v?.tl) || 0)
+      };
+    });
+    return kart;
+  };
+
+  const _origFillCariCardForm334 = fillCariCardForm;
+  fillCariCardForm = function(firmaName) {
+    _origFillCariCardForm334(firmaName);
+    const k = getCariKartByFirma(firmaName);
+    TANK_TARIFF_KEYS.forEach(([key, uId, tId]) => {
+      const uEl = document.getElementById(uId);
+      const tEl = document.getElementById(tId);
+      if (uEl) uEl.value = String(k.tariffs[key]?.usd ?? 0);
+      if (tEl) tEl.value = String(k.tariffs[key]?.tl ?? 0);
+    });
+  };
+
+  document.getElementById('btnSaveCariCard')?.addEventListener('click', () => {
+    if (!isAdminRole()) return;
+    const firma = toTrUpper(document.getElementById('cariFirmaSelect')?.value || '').trim();
+    if (!firma) return;
+    const idx = cariCards.findIndex(c => toTrUpper(c.firma) === firma);
+    if (idx === -1) return;
+    const tariffs = { ...(cariCards[idx].tariffs || {}) };
+    TANK_TARIFF_KEYS.forEach(([key, uId, tId]) => {
+      tariffs[key] = {
+        usd: Math.max(0, parseFloat(document.getElementById(uId)?.value || '0') || 0),
+        tl: Math.max(0, parseFloat(document.getElementById(tId)?.value || '0') || 0)
+      };
+    });
+    cariCards[idx] = normalizeCariKart({ ...cariCards[idx], tariffs, updated_at: new Date().toISOString() });
+    safeSetStorage(CARI_KARTLAR_V332_KEY, JSON.stringify(cariCards));
+    saveCariData();
+    renderCariKartlar();
+  }, false);
+
+  function resolveTankOperationTariffKey(urun, yon) {
+    const durum = toTrUpper(urun?.tankDurum || '');
+    const isBos = durum === 'BOŞ' || durum === 'BOS';
+    const isExit = toTrUpper(yon || '') === 'GİDEN' || toTrUpper(yon || '') === 'YUKLEME' || toTrUpper(yon || '') === 'YÜKLEME';
+    if (isBos) return isExit ? 'TANK_BOS_YUKLEME' : 'TANK_BOS_INDIRME';
+    return isExit ? 'TANK_DOLU_YUKLEME' : 'TANK_DOLU_INDIRME';
+  }
+
+  const _origHesaplaKalemTutarlari = hesaplaKalemTutarlari;
+  hesaplaKalemTutarlari = function(opts = {}) {
+    const res = _origHesaplaKalemTutarlari(opts);
+    const curr = opts.currency === 'TL' ? 'TL' : 'USD';
+    const currKey = curr === 'TL' ? 'tl' : 'usd';
+    const kart = getCariKartByFirma(opts.firma);
+    const tankItems = (opts.urunler || []).filter(u => toTrUpper(u?.nevi || '') === 'TANK');
+    if (tankItems.length) {
+      const yon = opts.yon || (opts.includeBindirme ? 'GİDEN' : 'GELEN');
+      tankItems.forEach((u, i) => {
+        const key = resolveTankOperationTariffKey(u, yon);
+        const unit = kart.tariffs[key]?.[currKey] || 0;
+        res.kalemler.push({
+          tip: key,
+          ad: `${CARI_TARIFF_LABELS[key]} (${u.detayNo || i + 1})`,
+          miktar: 1,
+          birimFiyat: unit,
+          tutar: Number(unit.toFixed(2)),
+          currency: curr,
+          locked: true
+        });
+      });
+      res.toplamTutar = Number(res.kalemler.reduce((s, k) => s + (parseFloat(k.tutar) || 0), 0).toFixed(2));
+    }
+    return res;
+  };
 
 </script>
 </body>
