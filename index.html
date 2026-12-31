@@ -194,6 +194,7 @@
     .badge-giden { background: #fef3c7; color: #92400e; }
     .badge-in { background: #dcfce7; color: #166534; }
     .badge-out { background: #f1f5f9; color: #334155; }
+    .badge-op { background: #ede9fe; color: #5b21b6; }
 
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
     .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
@@ -232,16 +233,24 @@
       font-size: 1.5rem; cursor: pointer;
     }
 
-    #editRecordModal, #adminApprovalModal {
+    .modal-backdrop {
       display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.75);
       z-index: 9850; align-items: center; justify-content: center; padding: 18px; overflow-y: auto;
     }
-    #editRecordModal.open, #adminApprovalModal.open { display: flex; }
+    .modal-backdrop.open { display: flex; }
     .edit-modal-card, .modal-card {
-      background: #fff; width: 100%; max-width: 760px; max-height: 90vh; overflow-y: auto;
+      background: #fff; width: 100%; max-width: 820px; max-height: 90vh; overflow-y: auto;
       border-radius: 12px; padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.4); border: 2px solid var(--accent);
     }
-    .modal-card { max-width: 560px; border-color: var(--warning); }
+    .modal-card { max-width: 580px; border-color: var(--warning); }
+    .op-modal-card {
+      background: #fff; width: 100%; max-width: 860px; max-height: 92vh; overflow-y: auto;
+      border-radius: 12px; padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.45); border: 2px solid var(--success);
+    }
+    .op-list-box {
+      margin-top: 14px; display: flex; flex-direction: column; gap: 8px;
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+    }
     .photo-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
     .approval-item { border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: #f8fafc; margin-bottom: 10px; }
 
@@ -253,7 +262,7 @@
     #toast.show { display: block; }
 
     @media print {
-      header, nav.tabs, #authScreen, #toast, #lightbox, #editRecordModal, #adminApprovalModal, .no-print { display: none !important; }
+      header, nav.tabs, #authScreen, #toast, #lightbox, .modal-backdrop, .no-print { display: none !important; }
       body { background: #fff; }
       main { max-width: 100%; margin: 0; padding: 0; }
       .tab-panel { display: none !important; }
@@ -315,7 +324,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.3 • Storage</span>
+    <span class="badge">v3.5 • Autofill Korumalı &amp; Tam Senkron</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -343,7 +352,7 @@
     <div class="card">
       <div class="card-title">
         <span>Yeni Araç / Çoklu Ürün Kaydı</span>
-        <span style="font-size:0.78rem;color:var(--muted);font-weight:500;">Fotoğraflar kaydedilirken Supabase Storage (depo-fotolar) bucket'ına yüklenir</span>
+        <span style="font-size:0.78rem;color:var(--muted);font-weight:500;">Her ürün için ayrı çoklu fotoğraf • Supabase Storage (depo-fotolar)</span>
       </div>
       <form id="kapiForm" autocomplete="off">
         <div class="form-grid">
@@ -394,6 +403,10 @@
                   <option value="Tank">TANK</option>
                   <option value="Diğer">DİĞER</option>
                 </select>
+              </div>
+              <div class="form-group" id="altTipGroup" style="display:none;">
+                <label for="urunAltTip">İşlem Alt Tipi <span class="req">*</span></label>
+                <select id="urunAltTip"></select>
               </div>
             </div>
 
@@ -462,7 +475,7 @@
             </div>
 
             <div id="productPhotoPanel" class="form-group full" style="display:none;margin-top:10px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:12px;">
-              <label id="productPhotoLabel">Ürün Fotoğrafları</label>
+              <label id="productPhotoLabel">Ürün Fotoğrafları (Birden fazla ekleyebilirsiniz)</label>
               <div class="photo-actions">
                 <button type="button" class="btn btn-secondary" id="btnUrunFile">📁 Dosyadan Seç (Çoklu)</button>
                 <button type="button" class="btn btn-primary" id="btnUrunCam">📷 Fotoğraf Çek</button>
@@ -531,10 +544,13 @@
 
   <section id="tab-isemirleri" class="tab-panel">
     <div class="card">
-      <div class="card-title">İş Emirleri (Gelen / Giden)</div>
+      <div class="card-title">
+        <span>İş Emirleri (Gelen / Giden — Dolum &amp; Sevk Araç)</span>
+        <span style="font-size:0.78rem;color:var(--muted);">Durumu <strong>İŞLEMDE</strong> seçtiğinizde ilgili Dolum / Sevk ekranı açılır</span>
+      </div>
       <div class="table-responsive">
         <table>
-          <thead><tr><th>Tarih</th><th>Yön</th><th>Firma</th><th>Plaka</th><th>Ürün Sayısı</th><th>Durum</th><th>İşlem</th></tr></thead>
+          <thead><tr><th>Tarih</th><th>Yön</th><th>Firma</th><th>Plaka</th><th>Ürün / Operasyon</th><th>Durum</th><th>İşlem</th></tr></thead>
           <tbody id="isEmriTbody"></tbody>
         </table>
       </div>
@@ -604,11 +620,11 @@
     </div>
     <div class="card">
       <div class="card-title">Personel Ekle</div>
-      <form id="personelForm" autocomplete="off">
+      <form id="personelForm" autocomplete="off" data-lpignore="true" data-form-type="other">
         <div class="form-grid">
           <div class="form-group"><label for="perAdSoyad">Ad Soyad *</label><input type="text" id="perAdSoyad" required /></div>
-          <div class="form-group"><label for="perKullaniciAdi">Kullanıcı Kodu *</label><input type="text" id="perKullaniciAdi" required /></div>
-          <div class="form-group"><label for="perSifre">Şifre *</label><input type="password" id="perSifre" class="no-upper" minlength="4" required /></div>
+          <div class="form-group"><label for="perKullaniciAdi">Kullanıcı Kodu *</label><input type="text" id="perKullaniciAdi" name="staff_code_x" autocomplete="new-password" data-lpignore="true" readonly onfocus="this.removeAttribute('readonly')" required /></div>
+          <div class="form-group"><label for="perSifre">Şifre *</label><input type="password" id="perSifre" name="staff_pass_x" autocomplete="new-password" data-lpignore="true" readonly onfocus="this.removeAttribute('readonly')" minlength="4" required /></div>
           <div class="form-group"><label for="perTelefon">Telefon</label><input type="text" id="perTelefon" /></div>
           <div class="form-group"><label for="perGorev">Görevi</label><input type="text" id="perGorev" /></div>
           <div class="form-group"><label for="perRol">Rol *</label><select id="perRol"><option value="GÜVENLİK">GÜVENLİK</option><option value="OPERATÖR">OPERATÖR</option><option value="ADMİN">ADMİN</option></select></div>
@@ -650,8 +666,8 @@
     <div class="card" id="supabaseSettingsCard">
       <div class="card-title">Supabase Ayarları (depo_kayitlari + depo-fotolar)</div>
       <div class="form-grid">
-        <div class="form-group"><label for="sbUrl">Project URL</label><input type="text" id="sbUrl" class="no-upper" /></div>
-        <div class="form-group"><label for="sbKey">Anon Key</label><input type="password" id="sbKey" class="no-upper" /></div>
+        <div class="form-group"><label for="sbUrl">Project URL</label><input type="text" id="sbUrl" name="sb_project_url" class="no-upper" autocomplete="off" data-lpignore="true" /></div>
+        <div class="form-group"><label for="sbKey">Anon Key</label><input type="password" id="sbKey" name="sb_anon_key" class="no-upper" autocomplete="off" data-lpignore="true" /></div>
       </div>
       <div style="margin-top:12px;display:flex;gap:10px;">
         <button class="btn btn-primary" id="btnSaveSb">Kaydet &amp; Bağlan</button>
@@ -664,7 +680,8 @@
 <div id="lightbox"><button id="lightbox-close" type="button">&times;</button><img id="lightbox-img" src="" alt="" /><div id="lightbox-caption"></div></div>
 <datalist id="dlFirmalar"></datalist><datalist id="dlPlakalar"></datalist><datalist id="dlDorseler"></datalist><datalist id="dlSuruculer"></datalist><datalist id="dlUrunDetay"></datalist>
 
-<div id="editRecordModal">
+<!-- Kayıt Düzenleme Modalı -->
+<div id="editRecordModal" class="modal-backdrop">
   <div class="edit-modal-card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
       <h3>✏️ Kayıt Düzenle</h3>
@@ -703,7 +720,122 @@
   </div>
 </div>
 
-<div id="adminApprovalModal">
+<!-- DOLUM Modalı (Çoklu Konteyner Dolum) -->
+<div id="dolumModal" class="modal-backdrop">
+  <div class="op-modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
+      <div>
+        <h3 style="color:var(--primary);">🧪 DOLUM EKRANI (Çoklu Konteyner Dolum)</h3>
+        <div id="dolumRecInfo" style="font-size:0.8rem;color:var(--muted);"></div>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnCloseDolumModal">Kapat</button>
+    </div>
+    <input type="hidden" id="dolumRecId" />
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="dolumKonteynerNo">Konteyner No <span class="req">*</span></label>
+        <input type="text" id="dolumKonteynerNo" list="dlUrunDetay" placeholder="ÖRN: MSCU1234567" />
+      </div>
+      <div class="form-group">
+        <label for="dolumMuhurNo">Mühür No</label>
+        <input type="text" id="dolumMuhurNo" placeholder="ÖRN: MH-445566" />
+      </div>
+      <div class="form-group">
+        <label for="dolumVcmKg">VCM Kantar Ağırlığı (kg) <span class="req">*</span></label>
+        <input type="number" step="0.01" min="0" id="dolumVcmKg" placeholder="ÖRN: 22400" />
+      </div>
+      <div class="form-group">
+        <label for="dolumAciklama">Açıklama</label>
+        <input type="text" id="dolumAciklama" placeholder="DOLUM DETAYI / NOT" />
+      </div>
+      <div class="form-group full">
+        <label>Dolum Fotoğrafları (Çoklu)</label>
+        <div class="photo-actions">
+          <button type="button" class="btn btn-secondary" id="btnDolumFile">📁 Dosyadan Seç (Çoklu)</button>
+          <button type="button" class="btn btn-primary" id="btnDolumCam">📷 Fotoğraf Çek</button>
+        </div>
+        <input type="file" id="dolumFotoInput" accept="image/*" multiple style="display:none;" />
+        <div id="dolumFotoPreview" class="thumb-wrap"></div>
+      </div>
+    </div>
+    <div style="margin-top:12px;">
+      <button type="button" class="btn btn-success btn-sm" id="btnAddDolumRow">➕ Dolum Konteynerini Listeye Ekle</button>
+    </div>
+    <div id="dolumListBox" class="op-list-box"></div>
+    <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">
+      <button type="button" class="btn btn-secondary" id="btnCancelDolumModal">İptal</button>
+      <button type="button" class="btn btn-primary" id="btnSaveDolumModal">💾 Tüm Dolum Kayıtlarını Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- SEVK ARAÇ Modalı (Çoklu Araç Yükleme) -->
+<div id="sevkModal" class="modal-backdrop">
+  <div class="op-modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
+      <div>
+        <h3 style="color:var(--primary);">🚚 SEVK ARAÇ EKRANI (Çoklu Araç Yükleme)</h3>
+        <div id="sevkRecInfo" style="font-size:0.8rem;color:var(--muted);"></div>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnCloseSevkModal">Kapat</button>
+    </div>
+    <input type="hidden" id="sevkRecId" />
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="sevkAracPlaka">Araç Plaka <span class="req">*</span></label>
+        <input type="text" id="sevkAracPlaka" list="dlPlakalar" placeholder="ÖRN: 16ABC123" />
+      </div>
+      <div class="form-group">
+        <label for="sevkDorsePlaka">Dorse Plaka</label>
+        <input type="text" id="sevkDorsePlaka" list="dlDorseler" placeholder="ÖRN: 16XYZ45" />
+      </div>
+      <div class="form-group">
+        <label for="sevkSurucu">Sürücü Adı Soyadı <span class="req">*</span></label>
+        <input type="text" id="sevkSurucu" list="dlSuruculer" />
+      </div>
+      <div class="form-group">
+        <label for="sevkTelefon">Sürücü Telefonu</label>
+        <input type="text" id="sevkTelefon" placeholder="05XX XXX XX XX" />
+      </div>
+      <div class="form-group">
+        <label for="sevkKantarKg">Kantar Ağırlığı (kg) <span class="req">*</span></label>
+        <input type="number" step="0.01" min="0" id="sevkKantarKg" />
+      </div>
+      <div class="form-group">
+        <label for="sevkAciklama">Açıklama</label>
+        <input type="text" id="sevkAciklama" />
+      </div>
+      <div class="form-group">
+        <label>Araç Fotoğrafları (Çoklu)</label>
+        <div class="photo-actions">
+          <button type="button" class="btn btn-secondary" id="btnSevkAracFile">📁 Yükle</button>
+          <button type="button" class="btn btn-primary" id="btnSevkAracCam">📷 Çek</button>
+        </div>
+        <input type="file" id="sevkAracFotoInput" accept="image/*" multiple style="display:none;" />
+        <div id="sevkAracFotoPreview" class="thumb-wrap"></div>
+      </div>
+      <div class="form-group">
+        <label>Yük Fotoğrafları (Çoklu)</label>
+        <div class="photo-actions">
+          <button type="button" class="btn btn-secondary" id="btnSevkYukFile">📁 Yükle</button>
+          <button type="button" class="btn btn-primary" id="btnSevkYukCam">📷 Çek</button>
+        </div>
+        <input type="file" id="sevkYukFotoInput" accept="image/*" multiple style="display:none;" />
+        <div id="sevkYukFotoPreview" class="thumb-wrap"></div>
+      </div>
+    </div>
+    <div style="margin-top:12px;">
+      <button type="button" class="btn btn-success btn-sm" id="btnAddSevkRow">➕ Sevk Aracını Listeye Ekle</button>
+    </div>
+    <div id="sevkListBox" class="op-list-box"></div>
+    <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">
+      <button type="button" class="btn btn-secondary" id="btnCancelSevkModal">İptal</button>
+      <button type="button" class="btn btn-primary" id="btnSaveSevkModal">💾 Tüm Sevk Kayıtlarını Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<div id="adminApprovalModal" class="modal-backdrop">
   <div class="modal-card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
       <h3>🔔 Şifre Sıfırlama Talepleri</h3>
@@ -813,6 +945,13 @@
     return urls.filter(Boolean);
   }
 
+  async function syncSingleRecordToSupabase(rec) {
+    if (!supabaseClient || !rec) return;
+    try {
+      await supabaseClient.from('depo_kayitlari').upsert([{ id: rec.id, payload: rec, updated_at: new Date().toISOString() }], { onConflict: 'id' });
+    } catch (_) {}
+  }
+
   function openLightbox(src, caption = '') {
     if (!src) return;
     document.getElementById('lightbox-img').src = src;
@@ -866,14 +1005,32 @@
   });
 
   const neviSelect = document.getElementById('nevi');
-  neviSelect.onchange = () => {
+  const altTipGroup = document.getElementById('altTipGroup');
+  const altTipSelect = document.getElementById('urunAltTip');
+
+  function updateNeviAndAltTip() {
+    const val = neviSelect.value;
     document.querySelectorAll('.nevi-section').forEach(el => el.classList.remove('visible'));
     const panel = document.getElementById('productPhotoPanel');
-    if (neviSelect.value) {
-      document.getElementById('sec-' + neviSelect.value)?.classList.add('visible');
+    if (val) {
+      document.getElementById('sec-' + val)?.classList.add('visible');
       panel.style.display = 'block';
-    } else panel.style.display = 'none';
-  };
+    } else {
+      panel.style.display = 'none';
+    }
+
+    if (val === 'Diğer') {
+      altTipGroup.style.display = 'flex';
+      altTipSelect.innerHTML = '<option value="DİĞER">DİĞER</option><option value="DOLUM İÇİN GELEN ÜRÜN">DOLUM İÇİN GELEN ÜRÜN</option>';
+    } else if (val === 'Konteyner') {
+      altTipGroup.style.display = 'flex';
+      altTipSelect.innerHTML = '<option value="DİĞER">DİĞER</option><option value="BOŞALTMA İÇİN GELEN ÜRÜN">BOŞALTMA İÇİN GELEN ÜRÜN</option>';
+    } else {
+      altTipGroup.style.display = 'none';
+      altTipSelect.innerHTML = '';
+    }
+  }
+  neviSelect.onchange = updateNeviAndAltTip;
 
   function setDefaultDate() {
     const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
@@ -891,7 +1048,8 @@
     const list = document.getElementById('addedProductsList'); list.innerHTML = '';
     draftProducts.forEach((p, idx) => {
       const div = document.createElement('div'); div.className = 'added-item';
-      div.innerHTML = `<div><strong>${idx + 1}. ${escapeHtml(toTrUpper(p.nevi))}</strong> — ${escapeHtml(p.detayNo)} [${getProductPhotos(p).length} foto]</div>`;
+      const altBadge = p.altTip && p.altTip !== 'DİĞER' ? ` <span class="badge-type badge-op">${escapeHtml(p.altTip)}</span>` : '';
+      div.innerHTML = `<div><strong>${idx + 1}. ${escapeHtml(toTrUpper(p.nevi))}</strong>${altBadge} — ${escapeHtml(p.detayNo)} [${getProductPhotos(p).length} foto]</div>`;
       const right = document.createElement('div'); right.style.display = 'flex'; right.style.gap = '6px';
       renderPhotoGallery(right, getProductPhotos(p), p.detayNo, null, 'thumb-sm');
       const del = document.createElement('button'); del.type = 'button'; del.className = 'btn btn-danger btn-sm'; del.textContent = 'Kaldır';
@@ -903,9 +1061,11 @@
   document.getElementById('btnAddProduct').onclick = () => {
     const nevi = neviSelect.value;
     if (!nevi) return showToast('Nevi seçiniz!');
+    const altTip = (nevi === 'Diğer' || nevi === 'Konteyner') ? (altTipSelect.value || 'DİĞER') : 'DİĞER';
     const photos = [...currentProductPhotos];
     const item = {
       nevi,
+      altTip,
       detayNo: toTrUpper((document.getElementById(nevi === 'Konteyner' ? 'konteynerNo' : nevi === 'Mermer' ? 'mermerNo' : nevi === 'Tank' ? 'tankNo' : 'digerAciklama')?.value || '').trim()),
       konteynerTipi: toTrUpper(document.getElementById('konteynerTipi').value),
       muhurNo: toTrUpper(document.getElementById('muhurNo').value.trim()),
@@ -918,15 +1078,16 @@
     if (!item.detayNo) return showToast('Ürün No / Açıklama zorunludur!');
     draftProducts.push(item);
     currentProductPhotos = []; renderDraftProductPhotos();
-    neviSelect.value = ''; neviSelect.onchange();
+    neviSelect.value = ''; updateNeviAndAltTip();
     renderDraftProducts();
+    showToast(`✅ Ürün (${photos.length} fotoğraf) eklendi.`);
   };
 
   document.getElementById('kapiForm').onsubmit = async e => {
     e.preventDefault();
     if (!draftProducts.length) return showToast('En az 1 ürün ekleyin!');
     if (!currentKapiPhotos.length) return showToast('Kapı fotoğrafı zorunludur!');
-    showToast('⏳ Fotoğraflar Supabase Storage\'a yükleniyor...');
+    showToast('⏳ Fotoğraflar Supabase Storage'a yükleniyor...');
     const yon = document.querySelector('input[name="hareketYonu"]:checked')?.value || 'GELEN';
     const recId = 'H-' + Date.now();
     const uploadedKapiPhotos = await uploadPhotoArray(currentKapiPhotos, `${recId}/kapi`);
@@ -941,27 +1102,165 @@
       dorsePlaka: normalizePlate(document.getElementById('dorsePlaka').value.trim()),
       surucu: toTrUpper(document.getElementById('surucu').value.trim()),
       urunler: uploadedProducts, kapiFotolar: uploadedKapiPhotos, kapiFoto: uploadedKapiPhotos[0] || '',
+      dolumKayitlari: [], sevkKayitlari: [],
       notlar: toTrUpper(document.getElementById('notlar').value.trim()),
       durum: yon === 'GELEN' ? 'GİRİŞ YAPILDI' : 'ÇIKIŞ YAPILDI'
     };
     records.unshift(record);
     safeSetStorage(STORAGE_KEY, JSON.stringify(records));
-    if (supabaseClient) {
-      await supabaseClient.from('depo_kayitlari').upsert([{ id: record.id, payload: record, updated_at: new Date().toISOString() }], { onConflict: 'id' });
-    }
+    await syncSingleRecordToSupabase(record);
     addLog(`${yon} KAYIT`, `${record.aracPlaka} (${record.urunler.length} ürün)`);
     draftProducts = []; currentKapiPhotos = []; renderDraftProducts(); renderDraftKapiPhotos();
     document.getElementById('kapiForm').reset(); setDefaultDate();
-    renderAll(); showToast('✅ Kayıt ve fotoğraflar Storage\'a kaydedildi!');
+    renderAll(); showToast('✅ Kayıt ve fotoğraflar Storage'a kaydedildi!');
   };
 
+  // DOLUM Modal Yönetimi (Çoklu)
+  let dolumDraftList = [];
+  let dolumCurrentPhotos = [];
+  function renderDolumPhotos() { renderPhotoGallery(document.getElementById('dolumFotoPreview'), dolumCurrentPhotos, 'Dolum', i => { dolumCurrentPhotos.splice(i, 1); renderDolumPhotos(); }); }
+  function renderDolumList() {
+    const box = document.getElementById('dolumListBox'); box.innerHTML = '';
+    if (!dolumDraftList.length) { box.innerHTML = '<div style="color:var(--muted);font-size:0.84rem;">Henüz dolum konteyneri eklenmedi.</div>'; return; }
+    dolumDraftList.forEach((d, idx) => {
+      const div = document.createElement('div'); div.className = 'added-item';
+      div.innerHTML = `<div><strong>${idx + 1}. ${escapeHtml(d.konteynerNo)}</strong> • Mühür: ${escapeHtml(d.muhurNo || '-')} • VCM: <strong>${escapeHtml(d.vcmKg)} KG</strong> ${d.aciklama ? '• ' + escapeHtml(d.aciklama) : ''} [${(d.dolumFotolar || []).length} foto]</div>`;
+      const del = document.createElement('button'); del.type = 'button'; del.className = 'btn btn-danger btn-sm'; del.textContent = 'Kaldır';
+      del.onclick = () => { dolumDraftList.splice(idx, 1); renderDolumList(); };
+      div.appendChild(del); box.appendChild(div);
+    });
+  }
+  function openDolumModal(recId) {
+    const rec = records.find(r => String(r.id) === String(recId)); if (!rec) return;
+    document.getElementById('dolumRecId').value = rec.id;
+    document.getElementById('dolumRecInfo').textContent = `Kayıt: ${rec.firma} — ${rec.aracPlaka}`;
+    dolumDraftList = JSON.parse(JSON.stringify(rec.dolumKayitlari || []));
+    dolumCurrentPhotos = [];
+    renderDolumPhotos(); renderDolumList();
+    document.getElementById('dolumModal').classList.add('open');
+  }
+  document.getElementById('btnCloseDolumModal').onclick = () => document.getElementById('dolumModal').classList.remove('open');
+  document.getElementById('btnCancelDolumModal').onclick = () => document.getElementById('dolumModal').classList.remove('open');
+  document.getElementById('btnDolumFile').onclick = () => triggerPhotoPicker(document.getElementById('dolumFotoInput'), false);
+  document.getElementById('btnDolumCam').onclick = () => triggerPhotoPicker(document.getElementById('dolumFotoInput'), true);
+  document.getElementById('dolumFotoInput').onchange = async e => { dolumCurrentPhotos.push(...await readFilesAsDataUrls(e.target.files)); renderDolumPhotos(); };
+  document.getElementById('btnAddDolumRow').onclick = () => {
+    const konteynerNo = normalizePlate(document.getElementById('dolumKonteynerNo').value.trim());
+    const vcmKg = document.getElementById('dolumVcmKg').value.trim();
+    if (!konteynerNo || !vcmKg) return showToast('Konteyner No ve VCM Kantar Ağırlığı zorunludur!');
+    dolumDraftList.push({
+      konteynerNo,
+      muhurNo: toTrUpper(document.getElementById('dolumMuhurNo').value.trim()),
+      vcmKg,
+      aciklama: toTrUpper(document.getElementById('dolumAciklama').value.trim()),
+      dolumFotolar: [...dolumCurrentPhotos],
+      tarih: new Date().toISOString()
+    });
+    ['dolumKonteynerNo','dolumMuhurNo','dolumVcmKg','dolumAciklama'].forEach(id => document.getElementById(id).value = '');
+    dolumCurrentPhotos = []; renderDolumPhotos(); renderDolumList();
+    showToast('✅ Dolum konteyneri listeye eklendi.');
+  };
+  document.getElementById('btnSaveDolumModal').onclick = async () => {
+    const recId = document.getElementById('dolumRecId').value;
+    const idx = records.findIndex(r => String(r.id) === String(recId)); if (idx === -1) return;
+    showToast('⏳ Dolum fotoğrafları Storage'a yükleniyor...');
+    const uploaded = await Promise.all(dolumDraftList.map(async (d, i) => {
+      const urls = await uploadPhotoArray(d.dolumFotolar || [], `${recId}/dolum_${i + 1}`);
+      return { ...d, dolumFotolar: urls };
+    }));
+    records[idx].dolumKayitlari = uploaded;
+    records[idx].durum = 'İŞLEMDE';
+    records[idx].updated_at = new Date().toISOString();
+    safeSetStorage(STORAGE_KEY, JSON.stringify(records));
+    await syncSingleRecordToSupabase(records[idx]);
+    addLog('DOLUM KAYDEDİLDİ', `${records[idx].aracPlaka} — ${uploaded.length} konteyner`);
+    document.getElementById('dolumModal').classList.remove('open');
+    renderAll(); showToast('✅ Tüm dolum kayıtları kaydedildi.');
+  };
+
+  // SEVK ARAÇ Modalı (Çoklu)
+  let sevkDraftList = [];
+  let sevkAracPhotos = [];
+  let sevkYukPhotos = [];
+  function renderSevkPhotos() {
+    renderPhotoGallery(document.getElementById('sevkAracFotoPreview'), sevkAracPhotos, 'Sevk Araç', i => { sevkAracPhotos.splice(i, 1); renderSevkPhotos(); });
+    renderPhotoGallery(document.getElementById('sevkYukFotoPreview'), sevkYukPhotos, 'Sevk Yük', i => { sevkYukPhotos.splice(i, 1); renderSevkPhotos(); });
+  }
+  function renderSevkList() {
+    const box = document.getElementById('sevkListBox'); box.innerHTML = '';
+    if (!sevkDraftList.length) { box.innerHTML = '<div style="color:var(--muted);font-size:0.84rem;">Henüz sevk aracı eklenmedi.</div>'; return; }
+    sevkDraftList.forEach((s, idx) => {
+      const div = document.createElement('div'); div.className = 'added-item';
+      div.innerHTML = `<div><strong>${idx + 1}. ${escapeHtml(s.aracPlaka)}</strong> ${s.dorsePlaka ? '/ ' + escapeHtml(s.dorsePlaka) : ''} • Sürücü: ${escapeHtml(s.surucu)} (${escapeHtml(s.telefon || '-')}) • Kantar: <strong>${escapeHtml(s.kantarKg)} KG</strong> [${(s.aracFotolar||[]).length} araç, ${(s.yukFotolar||[]).length} yük]</div>`;
+      const del = document.createElement('button'); del.type = 'button'; del.className = 'btn btn-danger btn-sm'; del.textContent = 'Kaldır';
+      del.onclick = () => { sevkDraftList.splice(idx, 1); renderSevkList(); };
+      div.appendChild(del); box.appendChild(div);
+    });
+  }
+  function openSevkAracModal(recId) {
+    const rec = records.find(r => String(r.id) === String(recId)); if (!rec) return;
+    document.getElementById('sevkRecId').value = rec.id;
+    document.getElementById('sevkRecInfo').textContent = `Kayıt: ${rec.firma} — ${rec.aracPlaka}`;
+    sevkDraftList = JSON.parse(JSON.stringify(rec.sevkKayitlari || []));
+    sevkAracPhotos = []; sevkYukPhotos = [];
+    renderSevkPhotos(); renderSevkList();
+    document.getElementById('sevkModal').classList.add('open');
+  }
+  document.getElementById('btnCloseSevkModal').onclick = () => document.getElementById('sevkModal').classList.remove('open');
+  document.getElementById('btnCancelSevkModal').onclick = () => document.getElementById('sevkModal').classList.remove('open');
+  document.getElementById('btnSevkAracFile').onclick = () => triggerPhotoPicker(document.getElementById('sevkAracFotoInput'), false);
+  document.getElementById('btnSevkAracCam').onclick = () => triggerPhotoPicker(document.getElementById('sevkAracFotoInput'), true);
+  document.getElementById('btnSevkYukFile').onclick = () => triggerPhotoPicker(document.getElementById('sevkYukFotoInput'), false);
+  document.getElementById('btnSevkYukCam').onclick = () => triggerPhotoPicker(document.getElementById('sevkYukFotoInput'), true);
+  document.getElementById('sevkAracFotoInput').onchange = async e => { sevkAracPhotos.push(...await readFilesAsDataUrls(e.target.files)); renderSevkPhotos(); };
+  document.getElementById('sevkYukFotoInput').onchange = async e => { sevkYukPhotos.push(...await readFilesAsDataUrls(e.target.files)); renderSevkPhotos(); };
+  document.getElementById('btnAddSevkRow').onclick = () => {
+    const aracPlaka = normalizePlate(document.getElementById('sevkAracPlaka').value.trim());
+    const surucu = toTrUpper(document.getElementById('sevkSurucu').value.trim());
+    const kantarKg = document.getElementById('sevkKantarKg').value.trim();
+    if (!aracPlaka || !surucu || !kantarKg) return showToast('Araç Plaka, Sürücü ve Kantar Ağırlığı zorunludur!');
+    sevkDraftList.push({
+      aracPlaka,
+      dorsePlaka: normalizePlate(document.getElementById('sevkDorsePlaka').value.trim()),
+      surucu,
+      telefon: toTrUpper(document.getElementById('sevkTelefon').value.trim()),
+      kantarKg,
+      aciklama: toTrUpper(document.getElementById('sevkAciklama').value.trim()),
+      aracFotolar: [...sevkAracPhotos],
+      yukFotolar: [...sevkYukPhotos],
+      tarih: new Date().toISOString()
+    });
+    ['sevkAracPlaka','sevkDorsePlaka','sevkSurucu','sevkTelefon','sevkKantarKg','sevkAciklama'].forEach(id => document.getElementById(id).value = '');
+    sevkAracPhotos = []; sevkYukPhotos = []; renderSevkPhotos(); renderSevkList();
+    showToast('✅ Sevk aracı listeye eklendi.');
+  };
+  document.getElementById('btnSaveSevkModal').onclick = async () => {
+    const recId = document.getElementById('sevkRecId').value;
+    const idx = records.findIndex(r => String(r.id) === String(recId)); if (idx === -1) return;
+    showToast('⏳ Sevk fotoğrafları Storage'a yükleniyor...');
+    const uploaded = await Promise.all(sevkDraftList.map(async (s, i) => {
+      const aracUrls = await uploadPhotoArray(s.aracFotolar || [], `${recId}/sevk_${i + 1}_arac`);
+      const yukUrls = await uploadPhotoArray(s.yukFotolar || [], `${recId}/sevk_${i + 1}_yuk`);
+      return { ...s, aracFotolar: aracUrls, yukFotolar: yukUrls };
+    }));
+    records[idx].sevkKayitlari = uploaded;
+    records[idx].durum = 'İŞLEMDE';
+    records[idx].updated_at = new Date().toISOString();
+    safeSetStorage(STORAGE_KEY, JSON.stringify(records));
+    await syncSingleRecordToSupabase(records[idx]);
+    addLog('SEVK KAYDEDİLDİ', `${records[idx].aracPlaka} — ${uploaded.length} araç`);
+    document.getElementById('sevkModal').classList.remove('open');
+    renderAll(); showToast('✅ Tüm sevk araç kayıtları kaydedildi.');
+  };
+
+  // Kayıt Düzenleme
   let editDraftProducts = [], editKapiPhotos = [];
   function renderEditKapiPreview() { renderPhotoGallery(document.getElementById('editKapiFotoPreview'), editKapiPhotos, 'Kapı', i => { editKapiPhotos.splice(i, 1); renderEditKapiPreview(); }); }
   function renderEditProductsList() {
     const list = document.getElementById('editProductsList'); list.innerHTML = '';
     editDraftProducts.forEach((u, idx) => {
       const div = document.createElement('div'); div.className = 'added-item';
-      div.innerHTML = `<strong>${idx + 1}. ${escapeHtml(u.nevi)}</strong> — ${escapeHtml(u.detayNo)} [${getProductPhotos(u).length} foto]`;
+      div.innerHTML = `<strong>${idx + 1}. ${escapeHtml(u.nevi)}</strong> (${escapeHtml(u.altTip || 'DİĞER')}) — ${escapeHtml(u.detayNo)} [${getProductPhotos(u).length} foto]`;
       const del = document.createElement('button'); del.type = 'button'; del.className = 'btn btn-danger btn-sm'; del.textContent = 'Sil';
       del.onclick = () => { editDraftProducts.splice(idx, 1); renderEditProductsList(); };
       div.appendChild(del); list.appendChild(div);
@@ -1013,7 +1312,7 @@
     };
     records[idx] = updated;
     safeSetStorage(STORAGE_KEY, JSON.stringify(records));
-    if (supabaseClient) await supabaseClient.from('depo_kayitlari').upsert([{ id: updated.id, payload: updated, updated_at: updated.updated_at }], { onConflict: 'id' });
+    await syncSingleRecordToSupabase(updated);
     document.getElementById('editRecordModal').classList.remove('open');
     renderAll(); showToast('✅ Güncellendi.');
   };
@@ -1022,7 +1321,8 @@
     const tbody = document.getElementById('kayitlarTbody'); tbody.innerHTML = '';
     records.forEach(r => {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td>${escapeHtml((r.tarih || '').replace('T', ' '))}</td><td>${escapeHtml(r.yon)}</td><td>${escapeHtml(r.firma)}</td><td>${escapeHtml(r.aracPlaka)}</td><td>${(r.urunler || []).map(u => `${escapeHtml(u.nevi)}: ${escapeHtml(u.detayNo)}`).join('<br>')}</td><td class="foto-cell"></td><td><button class="btn btn-secondary btn-sm" data-edit="${r.id}">Düzenle</button></td>`;
+      const urunHtml = (r.urunler || []).map(u => `${escapeHtml(u.nevi)}${u.altTip && u.altTip !== 'DİĞER' ? ' [' + escapeHtml(u.altTip) + ']' : ''}: ${escapeHtml(u.detayNo)}`).join('<br>');
+      tr.innerHTML = `<td>${escapeHtml((r.tarih || '').replace('T', ' '))}</td><td>${escapeHtml(r.yon)}</td><td>${escapeHtml(r.firma)}</td><td>${escapeHtml(r.aracPlaka)}</td><td>${urunHtml}</td><td class="foto-cell"></td><td><button class="btn btn-secondary btn-sm" data-edit="${r.id}">Düzenle</button></td>`;
       const wrap = document.createElement('div'); wrap.style.display = 'flex'; wrap.style.gap = '4px'; wrap.style.flexWrap = 'wrap';
       getRecordPhotos(r).forEach(src => { const img = document.createElement('img'); img.src = src; img.className = 'thumb-sm'; img.onclick = () => openLightbox(src, r.aracPlaka); wrap.appendChild(img); });
       tr.querySelector('.foto-cell').appendChild(wrap);
@@ -1037,27 +1337,201 @@
     document.getElementById('statGiden').textContent = records.filter(r => r.yon === 'GİDEN').length;
     document.getElementById('statUrunToplam').textContent = records.reduce((s, r) => s + (r.urunler?.length || 0), 0);
   }
+
   function renderIsEmirleri() {
     const tbody = document.getElementById('isEmriTbody'); tbody.innerHTML = '';
     records.forEach(r => {
+      const urunler = r.urunler || [];
+      const hasDolum = urunler.some(u => u.nevi === 'Diğer' && u.altTip === 'DOLUM İÇİN GELEN ÜRÜN');
+      const hasBosaltma = urunler.some(u => u.nevi === 'Konteyner' && u.altTip === 'BOŞALTMA İÇİN GELEN ÜRÜN');
+      const dolumCnt = (r.dolumKayitlari || []).length;
+      const sevkCnt = (r.sevkKayitlari || []).length;
+      const opBadge = hasDolum ? ` <span class="badge-type badge-op">DOLUM (${dolumCnt})</span>` : (hasBosaltma ? ` <span class="badge-type badge-op">SEVK (${sevkCnt})</span>` : '');
+
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td>${escapeHtml(r.tarih)}</td><td>${escapeHtml(r.yon)}</td><td>${escapeHtml(r.firma)}</td><td>${escapeHtml(r.aracPlaka)}</td><td>${r.urunler?.length || 0}</td><td>${escapeHtml(r.durum || '')}</td><td><button class="btn btn-secondary btn-sm" data-e="${r.id}">Düzenle</button></td>`;
+      tr.innerHTML = `
+        <td>${escapeHtml((r.tarih || '').replace('T', ' '))}</td>
+        <td>${escapeHtml(r.yon)}</td>
+        <td>${escapeHtml(r.firma)}</td>
+        <td>${escapeHtml(r.aracPlaka)}</td>
+        <td>${urunler.length} ÜRÜN${opBadge}</td>
+        <td>
+          <select class="status-select">
+            <option ${r.durum === 'GİRİŞ YAPILDI' ? 'selected' : ''}>GİRİŞ YAPILDI</option>
+            <option ${r.durum === 'İŞLEMDE' ? 'selected' : ''}>İŞLEMDE</option>
+            <option ${r.durum === 'TAMAMLANDI' ? 'selected' : ''}>TAMAMLANDI</option>
+            <option ${r.durum === 'ÇIKIŞ YAPILDI' ? 'selected' : ''}>ÇIKIŞ YAPILDI</option>
+          </select>
+        </td>
+        <td style="white-space:nowrap;">
+          ${hasDolum ? `<button class="btn btn-success btn-sm" data-dolum="${r.id}" style="margin-right:4px;">🧪 Dolum</button>` : ''}
+          ${hasBosaltma ? `<button class="btn btn-success btn-sm" data-sevk="${r.id}" style="margin-right:4px;">🚚 Sevk Araç</button>` : ''}
+          <button class="btn btn-secondary btn-sm" data-e="${r.id}">Düzenle</button>
+        </td>
+      `;
+      tr.querySelector('.status-select').onchange = async e => {
+        const yeniDurum = e.target.value;
+        r.durum = yeniDurum;
+        safeSetStorage(STORAGE_KEY, JSON.stringify(records));
+        await syncSingleRecordToSupabase(r);
+        addLog('DURUM GÜNCELLENDİ', `${r.aracPlaka} -> ${yeniDurum}`);
+        if (yeniDurum === 'İŞLEMDE' && hasDolum) openDolumModal(r.id);
+        else if (yeniDurum === 'İŞLEMDE' && hasBosaltma) openSevkAracModal(r.id);
+      };
+      tr.querySelector('[data-dolum]')?.addEventListener('click', () => openDolumModal(r.id));
+      tr.querySelector('[data-sevk]')?.addEventListener('click', () => openSevkAracModal(r.id));
       tr.querySelector('[data-e]').onclick = () => openEditRecordModal(r.id);
       tbody.appendChild(tr);
     });
   }
+
   function renderLogs() {
     const tbody = document.getElementById('logsTbody'); tbody.innerHTML = '';
     logs.forEach(l => { const tr = document.createElement('tr'); tr.innerHTML = `<td>${escapeHtml(l.time)}</td><td>${escapeHtml(l.user)}</td><td>${escapeHtml(l.role)}</td><td>${escapeHtml(l.action)}</td><td>${escapeHtml(l.detail)}</td>`; tbody.appendChild(tr); });
   }
+  function saveStaff() { safeSetStorage(STAFF_KEY, JSON.stringify(staffList)); }
+  function savePwdRequests() { safeSetStorage(PWD_REQ_KEY, JSON.stringify(pwdRequests)); }
+
+  function renderPwdRequests() {
+    const isAdmin = currentSession?.rol === 'ADMİN';
+    const pending = pwdRequests.filter(r => r.status === 'PENDING');
+    const badgeBtn = document.getElementById('btnAdminApprovals');
+    const badgeCnt = document.getElementById('pendingReqCountBadge');
+    if (badgeBtn && badgeCnt) {
+      badgeBtn.style.display = isAdmin ? 'inline-flex' : 'none';
+      badgeCnt.textContent = String(pending.length);
+    }
+    const inlineCnt = document.getElementById('pwdReqInlineCount');
+    const inlineList = document.getElementById('pwdReqInlineList');
+    if (inlineCnt) inlineCnt.textContent = `${pending.length} TALEP`;
+    if (!inlineList) return;
+    if (!pending.length) { inlineList.innerHTML = 'Onay bekleyen talep yok.'; return; }
+    inlineList.innerHTML = '';
+    pending.forEach(req => {
+      const div = document.createElement('div');
+      div.className = 'approval-item';
+      div.innerHTML = `<div><strong>${escapeHtml(req.kullaniciAdi)}</strong> • Tel: ${escapeHtml(req.telefon || '-')} • Tarih: ${escapeHtml(req.time)}</div>`;
+      if (isAdmin) {
+        const actions = document.createElement('div');
+        actions.style.display = 'flex'; actions.style.gap = '8px'; actions.style.marginTop = '8px';
+        const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'btn btn-success btn-sm'; ok.textContent = 'Onayla';
+        ok.onclick = () => resolvePwdRequest(req.id, true);
+        const no = document.createElement('button'); no.type = 'button'; no.className = 'btn btn-danger btn-sm'; no.textContent = 'Reddet';
+        no.onclick = () => resolvePwdRequest(req.id, false);
+        actions.appendChild(ok); actions.appendChild(no); div.appendChild(actions);
+      }
+      inlineList.appendChild(div);
+    });
+  }
+
+  function resolvePwdRequest(reqId, approve) {
+    const req = pwdRequests.find(r => r.id === reqId); if (!req) return;
+    if (approve) {
+      const st = staffList.find(s => toTrUpper(s.kullaniciAdi) === toTrUpper(req.kullaniciAdi));
+      if (st) { st.sifre = req.newPass; saveStaff(); }
+      req.status = 'APPROVED';
+      addLog('ŞİFRE ONAYLANDI', req.kullaniciAdi);
+      showToast('✅ Yeni şifre onaylandı.');
+    } else {
+      req.status = 'REJECTED';
+      addLog('ŞİFRE REDDEDİLDİ', req.kullaniciAdi);
+      showToast('Talep reddedildi.');
+    }
+    savePwdRequests(); renderPwdRequests(); renderPersonel();
+  }
+
+  document.getElementById('btnShowForgot').onclick = () => {
+    document.getElementById('loginBox').style.display = 'none';
+    document.getElementById('forgotBox').style.display = 'block';
+  };
+  document.getElementById('btnBackLogin').onclick = () => {
+    document.getElementById('forgotBox').style.display = 'none';
+    document.getElementById('loginBox').style.display = 'block';
+  };
+  document.getElementById('forgotForm').onsubmit = e => {
+    e.preventDefault();
+    const u = toTrUpper(document.getElementById('fpUser').value.trim());
+    const phone = document.getElementById('fpPhone').value.trim();
+    const newPass = document.getElementById('fpNewPass').value;
+    const exists = staffList.find(s => toTrUpper(s.kullaniciAdi) === u);
+    if (!exists) return showToast('❌ Kullanıcı kodu bulunamadı!');
+    pwdRequests.unshift({ id: 'PR-' + Date.now(), kullaniciAdi: u, telefon: phone, newPass, status: 'PENDING', time: new Date().toLocaleString('tr-TR') });
+    savePwdRequests(); renderPwdRequests();
+    document.getElementById('forgotForm').reset();
+    showToast('✅ Talebiniz ADMİN onayına gönderildi.');
+  };
+
+  document.getElementById('btnAdminApprovals').onclick = () => {
+    const box = document.getElementById('approvalListContainer');
+    const pending = pwdRequests.filter(r => r.status === 'PENDING');
+    box.innerHTML = pending.length ? '' : 'Onay bekleyen talep yok.';
+    pending.forEach(req => {
+      const div = document.createElement('div');
+      div.className = 'approval-item';
+      div.innerHTML = `<div><strong>${escapeHtml(req.kullaniciAdi)}</strong> (${escapeHtml(req.telefon || '-')})</div>`;
+      const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'btn btn-success btn-sm'; ok.textContent = 'Onayla'; ok.style.marginTop = '8px'; ok.style.marginRight = '6px';
+      ok.onclick = () => { resolvePwdRequest(req.id, true); document.getElementById('btnAdminApprovals').click(); };
+      const no = document.createElement('button'); no.type = 'button'; no.className = 'btn btn-danger btn-sm'; no.textContent = 'Reddet'; no.style.marginTop = '8px';
+      no.onclick = () => { resolvePwdRequest(req.id, false); document.getElementById('btnAdminApprovals').click(); };
+      div.appendChild(ok); div.appendChild(no); box.appendChild(div);
+    });
+    document.getElementById('adminApprovalModal').classList.add('open');
+  };
+  document.getElementById('btnCloseApprovalModal').onclick = () => document.getElementById('adminApprovalModal').classList.remove('open');
+
+  document.getElementById('personelForm').onsubmit = e => {
+    e.preventDefault();
+    if (currentSession?.rol !== 'ADMİN') return showToast('❌ Sadece ADMİN personel ekleyebilir!');
+    const adSoyad = toTrUpper(document.getElementById('perAdSoyad').value.trim());
+    const kullaniciAdi = toTrUpper(document.getElementById('perKullaniciAdi').value.trim());
+    const sifre = document.getElementById('perSifre').value;
+    const telefon = document.getElementById('perTelefon').value.trim();
+    const gorev = toTrUpper(document.getElementById('perGorev').value.trim());
+    const rol = document.getElementById('perRol').value;
+    if (!kullaniciAdi || /^HTTPS?:\/\//i.test(kullaniciAdi) || kullaniciAdi.includes('.')) {
+      return showToast('❌ Kullanıcı koduna URL/anahtar girilemez!');
+    }
+    if (staffList.some(s => toTrUpper(s.kullaniciAdi) === kullaniciAdi)) {
+      return showToast('❌ Bu kullanıcı kodu zaten kayıtlı!');
+    }
+    staffList.push({ id: 'P-' + Date.now(), adSoyad, kullaniciAdi, sifre, telefon, gorev, rol, durum: 'AKTİF' });
+    saveStaff();
+    addLog('PERSONEL EKLENDİ', `${kullaniciAdi} (${rol})`);
+    document.getElementById('personelForm').reset();
+    renderPersonel();
+    showToast('✅ Personel kaydedildi.');
+  };
+
   function renderPersonel() {
     document.getElementById('perCountText').textContent = `${staffList.length} PERSONEL`;
+    const isAdmin = currentSession?.rol === 'ADMİN';
     const tbody = document.getElementById('personelTbody'); tbody.innerHTML = '';
     staffList.forEach(p => {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td>${escapeHtml(p.adSoyad)}</td><td>${escapeHtml(p.kullaniciAdi)}</td><td>${escapeHtml(p.telefon || '-')}</td><td>${escapeHtml(p.gorev || '-')}</td><td>${escapeHtml(p.rol)}</td><td>-</td><td>-</td>`;
+      tr.innerHTML = `<td>${escapeHtml(p.adSoyad)}</td><td>${escapeHtml(p.kullaniciAdi)}</td><td>${escapeHtml(p.telefon || '-')}</td><td>${escapeHtml(p.gorev || '-')}</td><td>${escapeHtml(p.rol)}</td><td class="pwd-cell"></td><td class="del-cell"></td>`;
+      const pwdCell = tr.querySelector('.pwd-cell');
+      if (isAdmin) {
+        const btnPwd = document.createElement('button'); btnPwd.type = 'button'; btnPwd.className = 'btn btn-secondary btn-sm'; btnPwd.textContent = 'Şifre Değiştir';
+        btnPwd.onclick = () => {
+          const np = prompt(`${p.kullaniciAdi} için yeni şifre (min 4 karakter):`);
+          if (!np || np.length < 4) return;
+          p.sifre = np; saveStaff(); addLog('ŞİFRE GÜNCELLENDİ', p.kullaniciAdi); showToast('✅ Şifre güncellendi.');
+        };
+        pwdCell.appendChild(btnPwd);
+      } else pwdCell.textContent = '-';
+      const delCell = tr.querySelector('.del-cell');
+      if (isAdmin && toTrUpper(p.kullaniciAdi) !== 'ADMIN') {
+        const btnDel = document.createElement('button'); btnDel.type = 'button'; btnDel.className = 'btn btn-danger btn-sm'; btnDel.textContent = 'Sil';
+        btnDel.onclick = () => {
+          if (!confirm(`${p.kullaniciAdi} silinsin mi?`)) return;
+          staffList = staffList.filter(x => x.id !== p.id);
+          saveStaff(); addLog('PERSONEL SİLİNDİ', p.kullaniciAdi); renderPersonel(); showToast('Silindi.');
+        };
+        delCell.appendChild(btnDel);
+      } else delCell.textContent = '-';
       tbody.appendChild(tr);
     });
+    renderPwdRequests();
   }
   function renderReports() { document.getElementById('repStatArac').textContent = records.length; }
   function renderItemSearch() {}
@@ -1076,8 +1550,30 @@
   document.getElementById('btnLogout').onclick = () => { currentSession = null; localStorage.removeItem(SESSION_KEY); updateAuthUI(); };
   function updateAuthUI() {
     const scr = document.getElementById('authScreen');
-    if (currentSession) { scr.classList.add('hidden'); document.getElementById('activeUserBadge').textContent = `${currentSession.adSoyad} (${currentSession.rol})`; }
+    if (currentSession) { scr.classList.add('hidden'); document.getElementById('activeUserBadge').textContent = `${currentSession.adSoyad} (${currentSession.rol})`; document.getElementById('personelForm')?.reset(); renderPersonel(); }
     else scr.classList.remove('hidden');
+  }
+
+  async function pullRecordsFromSupabase() {
+    if (!supabaseClient) return;
+    try {
+      const { data, error } = await supabaseClient.from('depo_kayitlari').select('id, payload, updated_at').order('updated_at', { ascending: false }).limit(500);
+      if (error || !Array.isArray(data)) return;
+      const byId = new Map(records.map(r => [String(r.id), r]));
+      data.forEach(row => {
+        const remote = row?.payload;
+        if (!remote?.id) return;
+        const local = byId.get(String(remote.id));
+        const rTime = Date.parse(row.updated_at || remote.updated_at || 0) || 0;
+        const lTime = Date.parse(local?.updated_at || 0) || 0;
+        if (!local || rTime >= lTime) {
+          byId.set(String(remote.id), { ...remote, updated_at: row.updated_at || remote.updated_at });
+        }
+      });
+      records = Array.from(byId.values()).sort((a, b) => String(b.tarih || '').localeCompare(String(a.tarih || '')));
+      safeSetStorage(STORAGE_KEY, JSON.stringify(records));
+      renderAll();
+    } catch (_) {}
   }
 
   function initSupabase() {
@@ -1088,6 +1584,7 @@
       supabaseClient = window.supabase.createClient(saved.url, saved.key);
       document.getElementById('syncDot').classList.add('online');
       document.getElementById('syncText').textContent = 'Supabase Bağlı';
+      pullRecordsFromSupabase();
     }
   }
   document.getElementById('btnSaveSb').onclick = () => {
