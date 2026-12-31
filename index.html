@@ -324,7 +324,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.8 • Logo Yönetimi &amp; Tam Rapor/Sorgu</span>
+    <span class="badge">v3.9 • Takip Fotoğrafları &amp; ADMIN Silme</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -606,7 +606,7 @@
       </div>
       <div class="table-responsive">
         <table>
-          <thead><tr><th>Nevi</th><th>No</th><th>Durum</th><th>Geliş</th><th>Geliş Firma/Araç</th><th>Çıkış</th><th>Çıkış Firma/Araç</th><th>Gün</th><th>Tutar</th></tr></thead>
+          <thead><tr><th>Nevi</th><th>No</th><th>Durum</th><th>Geliş</th><th>Geliş Firma/Araç</th><th>Çıkış</th><th>Çıkış Firma/Araç</th><th>Fotoğraflar</th><th>Gün</th><th>Tutar</th></tr></thead>
           <tbody id="itemSearchTbody"></tbody>
         </table>
       </div>
@@ -1321,16 +1321,37 @@
     renderAll(); showToast('✅ Güncellendi.');
   };
 
+
+  async function deleteRecordById(recId) {
+    if (currentSession?.rol !== 'ADMİN') return showToast('❌ Sadece ADMİN kayıt silebilir!');
+    const rec = records.find(r => String(r.id) === String(recId));
+    if (!rec) return;
+    const label = `${rec.firma || ''} — ${rec.aracPlaka || rec.id}`;
+    if (!confirm(`"${label}" kaydını kalıcı olarak silmek istediğinize emin misiniz?`)) return;
+    records = records.filter(r => String(r.id) !== String(recId));
+    safeSetStorage(STORAGE_KEY, JSON.stringify(records));
+    if (supabaseClient) {
+      try {
+        await supabaseClient.from('depo_kayitlari').delete().eq('id', rec.id);
+      } catch (_) {}
+    }
+    addLog('KAYIT SİLİNDİ', `${rec.yon || ''} ${rec.aracPlaka || ''} (${rec.id})`);
+    renderAll();
+    showToast('🗑️ Kayıt silindi.');
+  }
+
   function renderRecords() {
     const tbody = document.getElementById('kayitlarTbody'); tbody.innerHTML = '';
     records.forEach(r => {
       const tr = document.createElement('tr');
       const urunHtml = (r.urunler || []).map(u => `${escapeHtml(u.nevi)}${u.altTip && u.altTip !== 'DİĞER' ? ' [' + escapeHtml(u.altTip) + ']' : ''}: ${escapeHtml(u.detayNo)}`).join('<br>');
-      tr.innerHTML = `<td>${escapeHtml((r.tarih || '').replace('T', ' '))}</td><td>${escapeHtml(r.yon)}</td><td>${escapeHtml(r.firma)}</td><td>${escapeHtml(r.aracPlaka)}</td><td>${urunHtml}</td><td class="foto-cell"></td><td><button class="btn btn-secondary btn-sm" data-edit="${r.id}">Düzenle</button></td>`;
+      const isAdmin = currentSession?.rol === 'ADMİN';
+      tr.innerHTML = `<td>${escapeHtml((r.tarih || '').replace('T', ' '))}</td><td>${escapeHtml(r.yon)}</td><td>${escapeHtml(r.firma)}</td><td>${escapeHtml(r.aracPlaka)}</td><td>${urunHtml}</td><td class="foto-cell"></td><td class="act-cell" style="white-space:nowrap;"><button class="btn btn-secondary btn-sm" data-edit="${r.id}">Düzenle</button>${isAdmin ? ` <button class="btn btn-danger btn-sm" data-del="${r.id}">Sil</button>` : ''}</td>`;
       const wrap = document.createElement('div'); wrap.style.display = 'flex'; wrap.style.gap = '4px'; wrap.style.flexWrap = 'wrap';
       getRecordPhotos(r).forEach(src => { const img = document.createElement('img'); img.src = src; img.className = 'thumb-sm'; img.onclick = () => openLightbox(src, r.aracPlaka); wrap.appendChild(img); });
       tr.querySelector('.foto-cell').appendChild(wrap);
       tr.querySelector('[data-edit]').onclick = () => openEditRecordModal(r.id);
+      tr.querySelector('[data-del]')?.addEventListener('click', () => deleteRecordById(r.id));
       tbody.appendChild(tr);
     });
   }
@@ -1370,7 +1391,7 @@
         <td style="white-space:nowrap;">
           ${hasDolum ? `<button class="btn btn-success btn-sm" data-dolum="${r.id}" style="margin-right:4px;">🧪 Dolum</button>` : ''}
           ${hasBosaltma ? `<button class="btn btn-success btn-sm" data-sevk="${r.id}" style="margin-right:4px;">🚚 Sevk Araç</button>` : ''}
-          <button class="btn btn-secondary btn-sm" data-e="${r.id}">Düzenle</button>
+          <button class="btn btn-secondary btn-sm" data-e="${r.id}">Düzenle</button>${currentSession?.rol === 'ADMİN' ? ` <button class="btn btn-danger btn-sm" data-del="${r.id}">Sil</button>` : ''}
         </td>
       `;
       tr.querySelector('.status-select').onchange = async e => {
@@ -1385,6 +1406,7 @@
       tr.querySelector('[data-dolum]')?.addEventListener('click', () => openDolumModal(r.id));
       tr.querySelector('[data-sevk]')?.addEventListener('click', () => openSevkAracModal(r.id));
       tr.querySelector('[data-e]').onclick = () => openEditRecordModal(r.id);
+      tr.querySelector('[data-del]')?.addEventListener('click', () => deleteRecordById(r.id));
       tbody.appendChild(tr);
     });
   }
@@ -1643,14 +1665,19 @@
     const grouped = new Map();
     records.forEach(r => {
       const tMs = parseRecTime(r);
+      const recPhotos = getRecordPhotos(r);
+      const dolumPhotos = (r.dolumKayitlari || []).flatMap(d => d.dolumFotolar || []);
+      const sevkPhotos = (r.sevkKayitlari || []).flatMap(s => [...(s.aracFotolar || []), ...(s.yukFotolar || [])]);
       (r.urunler || []).forEach(u => {
         const no = toTrUpper(u.detayNo || '');
         if (!no) return;
         const key = `${u.nevi || ''}::${no}`;
         if (!grouped.has(key)) {
-          grouped.set(key, { nevi: u.nevi || '-', no, gelis: null, cikis: null });
+          grouped.set(key, { nevi: u.nevi || '-', no, gelis: null, cikis: null, photos: [] });
         }
         const entry = grouped.get(key);
+        const uPhotos = [...getProductPhotos(u), ...recPhotos, ...dolumPhotos, ...sevkPhotos].filter(Boolean);
+        uPhotos.forEach(p => { if (!entry.photos.includes(p)) entry.photos.push(p); });
         if (r.yon === 'GELEN' && (!entry.gelis || tMs >= entry.gelis.tMs)) {
           entry.gelis = { tMs, tarih: r.tarih || '', firma: r.firma || '', plaka: r.aracPlaka || '' };
         } else if (r.yon === 'GİDEN' && (!entry.cikis || tMs >= entry.cikis.tMs)) {
@@ -1676,7 +1703,7 @@
     lastItemSearchRows = rows.sort((a, b) => (b.gelis?.tMs || 0) - (a.gelis?.tMs || 0));
     const tbody = document.getElementById('itemSearchTbody'); tbody.innerHTML = '';
     if (!lastItemSearchRows.length) {
-      tbody.innerHTML = '<tr><td colspan="9" style="color:var(--muted);">Sorgu kriterine uygun malzeme bulunamadı.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="10" style="color:var(--muted);">Sorgu kriterine uygun malzeme bulunamadı.</td></tr>';
       return;
     }
     lastItemSearchRows.forEach(row => {
@@ -1692,9 +1719,19 @@
         <td>${gelisInfo}</td>
         <td>${escapeHtml((row.cikis?.tarih || '-').replace('T', ' '))}</td>
         <td>${cikisInfo}</td>
+        <td class="item-foto-cell"></td>
         <td>${row.gun}</td>
         <td>${row.tutar.toFixed(2)} ${curr}</td>
       `;
+      const pWrap = document.createElement('div');
+      pWrap.style.display = 'flex'; pWrap.style.gap = '4px'; pWrap.style.flexWrap = 'wrap';
+      (row.photos || []).forEach((pSrc, i) => {
+        const img = document.createElement('img'); img.src = pSrc; img.className = 'thumb-sm';
+        img.onclick = () => openLightbox(pSrc, `${row.nevi} — ${row.no} (${i + 1}/${row.photos.length})`);
+        pWrap.appendChild(img);
+      });
+      if (!row.photos?.length) pWrap.innerHTML = '<span style="color:var(--muted);font-size:0.78rem;">-</span>';
+      tr.querySelector('.item-foto-cell').appendChild(pWrap);
       tbody.appendChild(tr);
     });
   }
@@ -1755,7 +1792,7 @@
   document.getElementById('btnLogout').onclick = () => { currentSession = null; localStorage.removeItem(SESSION_KEY); document.getElementById('loginForm')?.reset(); updateAuthUI(); };
   function updateAuthUI() {
     const scr = document.getElementById('authScreen');
-    if (currentSession) { scr.classList.add('hidden'); document.getElementById('activeUserBadge').textContent = `${currentSession.adSoyad} (${currentSession.rol})`; document.getElementById('personelForm')?.reset(); renderPersonel(); }
+    if (currentSession) { scr.classList.add('hidden'); document.getElementById('activeUserBadge').textContent = `${currentSession.adSoyad} (${currentSession.rol})`; document.getElementById('personelForm')?.reset(); renderAll(); }
     else scr.classList.remove('hidden');
   }
 
