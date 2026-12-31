@@ -327,7 +327,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.23 • Duyarlı İşlem Sütunu & Detay Modalında Düzenle</span>
+    <span class="badge">v3.24 • Takip Firma Sıralaması & Firma Detayında Kayıt Bazlı Düzenle</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -2515,7 +2515,7 @@
       });
     });
 
-    lastItemSearchRows = events.sort((a, b) => a.tMs - b.tMs);
+    lastItemSearchRows = events.sort((a, b) => firmaQ ? (b.tMs - a.tMs) : (a.tMs - b.tMs));
     tbody.innerHTML = '';
     if (!lastItemSearchRows.length) {
       tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">Sorgu kriterine uygun işlem kaydı bulunamadı.</td></tr>';
@@ -3118,7 +3118,23 @@
       box.style.flexDirection = 'column';
       box.style.alignItems = 'flex-start';
       const head = document.createElement('div');
+      head.style.display = 'flex';
+      head.style.justifyContent = 'space-between';
+      head.style.alignItems = 'center';
+      head.style.width = '100%';
+      head.style.gap = '8px';
       head.innerHTML = `<strong>${escapeHtml(sec.label || '')}</strong>`;
+      if (sec.editRecId) {
+        const sEditBtn = document.createElement('button');
+        sEditBtn.type = 'button';
+        sEditBtn.className = 'btn btn-primary btn-sm';
+        sEditBtn.textContent = '✏️ Düzenle';
+        sEditBtn.onclick = () => {
+          document.getElementById('detailModal').classList.remove('open');
+          openEditRecordModal(sec.editRecId);
+        };
+        head.appendChild(sEditBtn);
+      }
       box.appendChild(head);
       if (sec.text) {
         const p = document.createElement('div');
@@ -3189,7 +3205,8 @@
       return {
         label: `${r.yon || ''} • ${formatDateTimeTr(r.tarih)} • ${r.aracPlaka || '-'}`,
         text: `Durum: ${getLastOperationStatus(r)} | Ürünler: ${urunText || '-'} | Yapan: ${getActorName(r, null)}`,
-        photos
+        photos,
+        editRecId: r.id
       };
     });
     showDetailModal(`🏢 Firma Detayı — ${fUpper}`, kontFilter ? `Konteyner Filtresi: ${kontFilter} • Toplam ${matching.length} kayıt` : `Toplam ${matching.length} kayıt`, sections, matching[0]?.id || null);
