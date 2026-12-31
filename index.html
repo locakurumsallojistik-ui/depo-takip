@@ -3,88 +3,516 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LOCA KURUMSAL — Depo & Kapı Hareketleri</title>
+  <title>LOCA KURUMSAL — Depo &amp; Kapı Hareketleri</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --primary: #0f172a; --accent: #2563eb; --accent-hover: #1d4ed8;
-      --success: #16a34a; --warning: #d97706; --danger: #dc2626;
-      --bg: #f1f5f9; --surface: #ffffff; --border: #cbd5e1;
-      --text: #0f172a; --muted: #64748b; --radius: 10px;
+      --primary: #0f172a;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --radius: 10px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; }
-    header { background: var(--primary); color: #fff; padding: 12px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; position: sticky; top: 0; z-index: 120; }
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 120;
+    }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.05rem; }
-    .brand-logo { width: 36px; height: 36px; border-radius: 50%; cursor: zoom-in; object-fit: cover; }
+    .brand-logo { width: 36px; height: 36px; border-radius: 50%; cursor: zoom-in; object-fit: cover; overflow: hidden; flex-shrink: 0; font-size: 0; }
     .badge { background: rgba(255,255,255,0.16); padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; }
     .header-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
     .status-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; background: rgba(255,255,255,0.1); padding: 5px 10px; border-radius: 999px; }
     .dot { width: 9px; height: 9px; border-radius: 50%; background: #94a3b8; }
     .dot.online { background: #22c55e; }
     .user-chip { font-size: 0.82rem; font-weight: 600; background: rgba(255,255,255,0.14); padding: 5px 10px; border-radius: 7px; }
-    nav.tabs { display: flex; flex-wrap: wrap; gap: 6px; background: #fff; border-bottom: 1px solid var(--border); padding: 10px 20px; position: sticky; top: 62px; z-index: 110; }
-    nav.tabs button { border: 1px solid var(--border); background: #f8fafc; color: var(--primary); padding: 8px 13px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+
+    nav.tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      position: sticky;
+      top: 62px;
+      z-index: 110;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+    nav.tabs button {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--primary);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
     nav.tabs button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
     main { max-width: 1280px; margin: 18px auto; padding: 0 16px 40px; }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; }
-    .card-title { font-size: 1.02rem; font-weight: 700; color: var(--primary); margin-bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+    }
+    .card-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
     .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
     label { font-size: 0.82rem; font-weight: 600; color: var(--primary); }
-    input, select { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 7px; font-size: 0.9rem; background: #fff; color: var(--text); }
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 16px; border: none; border-radius: 7px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+    .req { color: var(--danger); }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.9rem;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid rgba(37,99,235,0.25); border-color: var(--accent); }
+
+    .product-builder {
+      grid-column: 1 / -1;
+      background: #f8fafc;
+      border: 1px dashed #94a3b8;
+      border-radius: 9px;
+      padding: 14px;
+      margin-top: 6px;
+    }
+    .product-builder-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+      color: var(--primary);
+    }
+    .nevi-section { display: none; margin-top: 8px; }
+    .nevi-section.visible { display: block; }
+    .added-products-list { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .added-item {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.86rem;
+    }
+
+    .radio-pills { display: flex; gap: 10px; }
+    .radio-pill {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+    .radio-pill input { display: none; }
+    .radio-pill.selected-dolu { border-color: var(--danger); background: #fef2f2; color: var(--danger); }
+    .radio-pill.selected-bos { border-color: var(--success); background: #f0fdf4; color: var(--success); }
+    .radio-pill.selected-gelen { border-color: var(--accent); background: #eff6ff; color: var(--accent); }
+    .radio-pill.selected-giden { border-color: var(--warning); background: #fffbeb; color: var(--warning); }
+
+    .thumb-wrap { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .thumb-box { position: relative; display: inline-flex; }
+    .thumb-img { width: 68px; height: 68px; object-fit: cover; border-radius: 6px; border: 1.5px solid var(--border); cursor: zoom-in; }
+    .thumb-sm { width: 42px; height: 42px; object-fit: cover; border-radius: 5px; border: 1px solid var(--border); cursor: zoom-in; }
+    .thumb-del {
+      position: absolute; top: -6px; right: -6px; width: 20px; height: 20px;
+      border-radius: 50%; border: none; background: var(--danger); color: #fff;
+      font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .thumb-hint { font-size: 0.72rem; color: var(--muted); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 16px; border: none; border-radius: 7px; font-size: 0.9rem;
+      font-weight: 600; cursor: pointer;
+    }
     .btn-primary { background: var(--accent); color: #fff; }
-    .btn-secondary { background: #e2e8f0; color: var(--primary); }
+    .btn-primary:hover { background: var(--accent-hover); }
     .btn-success { background: var(--success); color: #fff; }
+    .btn-secondary { background: #e2e8f0; color: var(--primary); }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+
     .table-responsive { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
     th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+    .action-cell { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 150px; }
+    .action-cell .btn { white-space: normal; text-align: center; }
     th { background: #f8fafc; font-weight: 700; color: var(--primary); white-space: nowrap; }
-    .action-cell { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px; }
+
+    .badge-type { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .badge-gelen { background: #dbeafe; color: #1e40af; }
+    .badge-giden { background: #fef3c7; color: #92400e; }
+    .badge-in { background: #dcfce7; color: #166534; }
+    .badge-out { background: #f1f5f9; color: #334155; }
+    .badge-op { background: #ede9fe; color: #5b21b6; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
     .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
     .stat-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
-    .stat-value { font-size: 1.25rem; font-weight: 800; color: var(--primary); margin-top: 4px; }
+    .stat-value { font-size: 1.45rem; font-weight: 800; color: var(--primary); margin-top: 4px; }
     .stat-sub { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+
     .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; align-items: center; }
-    .filter-bar input, .filter-bar select { flex: 1 1 180px; width: auto; }
-    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.75); z-index: 9850; align-items: center; justify-content: center; padding: 18px; }
+    .filter-bar input, .filter-bar select { flex: 1 1 155px; min-width: 140px; width: auto; }
+
+    #authScreen {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.88);
+      z-index: 9900; display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    #authScreen.hidden { display: none; }
+    .auth-card {
+      background: #fff; width: 100%; max-width: 400px; border-radius: 14px;
+      padding: 26px; box-shadow: 0 24px 60px rgba(0,0,0,0.4);
+    }
+    .auth-logo { width: 72px; height: 72px; display: block; margin: 0 auto 10px; border-radius: 50%; object-fit: cover; overflow: hidden; flex-shrink: 0; font-size: 0; }
+    .auth-title { text-align: center; font-size: 1.25rem; font-weight: 800; color: var(--primary); }
+    .auth-sub { text-align: center; font-size: 0.84rem; color: var(--muted); margin: 4px 0 16px; }
+    .auth-link { background: none; border: none; color: var(--accent); font-weight: 600; cursor: pointer; text-decoration: underline; }
+    .auth-note { margin-top: 14px; font-size: 0.76rem; color: var(--muted); text-align: center; }
+
+    #lightbox {
+      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.92);
+      z-index: 9999; align-items: center; justify-content: center; flex-direction: column; padding: 20px;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img { max-width: 92vw; max-height: 82vh; object-fit: contain; border-radius: 8px; }
+    #lightbox-caption { color: #e2e8f0; margin-top: 12px; font-size: 0.92rem; }
+    #lightbox-close {
+      position: fixed; top: 18px; right: 22px; background: rgba(255,255,255,0.16); color: #fff;
+      border: 1px solid rgba(255,255,255,0.3); width: 42px; height: 42px; border-radius: 50%;
+      font-size: 1.5rem; cursor: pointer;
+    }
+
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.75);
+      z-index: 9850; align-items: center; justify-content: center; padding: 18px; overflow-y: auto;
+    }
     .modal-backdrop.open { display: flex; }
-    .op-modal-card { background: #fff; width: 100%; max-width: 820px; max-height: 90vh; overflow-y: auto; border-radius: 12px; padding: 22px; border: 2px solid var(--success); }
-    .added-item { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
-    #toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); background: var(--primary); color: #fff; padding: 12px 20px; border-radius: 9px; font-weight: 700; display: none; z-index: 10050; }
+    .edit-modal-card, .modal-card {
+      background: #fff; width: 100%; max-width: 820px; max-height: 90vh; overflow-y: auto;
+      border-radius: 12px; padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.4); border: 2px solid var(--accent);
+    }
+    .modal-card { max-width: 580px; border-color: var(--warning); }
+    .op-modal-card {
+      background: #fff; width: 100%; max-width: 860px; max-height: 92vh; overflow-y: auto;
+      border-radius: 12px; padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.45); border: 2px solid var(--success);
+    }
+    .approval-item { border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: #f8fafc; margin-bottom: 10px; }
+
+    #toast {
+      position: fixed; top: 18px; left: 50%; transform: translateX(-50%); background: var(--primary); color: #fff;
+      padding: 12px 20px; border-radius: 9px; font-size: 0.9rem; font-weight: 700;
+      display: none; z-index: 10050; box-shadow: 0 12px 30px rgba(15,23,42,0.35);
+      border: 1px solid rgba(255,255,255,0.22); max-width: min(92vw, 640px); text-align: center;
+    }
     #toast.show { display: block; }
+
+    @media print {
+      header, nav.tabs, #authScreen, #toast, #lightbox, .modal-backdrop, .no-print { display: none !important; }
+      body { background: #fff; }
+      main { max-width: 100%; margin: 0; padding: 0; }
+      .tab-panel { display: none !important; }
+      .tab-panel.active { display: block !important; }
+    }
+
+    .curr-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .curr-field { position: relative; display: flex; align-items: center; }
+    .curr-tag { position: absolute; left: 8px; font-size: 0.72rem; font-weight: 800; padding: 1px 6px; border-radius: 5px; pointer-events: none; line-height: 1.2; }
+    .curr-tag.usd { background: #dbeafe; color: #1d4ed8; }
+    .curr-tag.tl { background: #fef3c7; color: #92400e; }
+    .curr-field input { padding-left: 52px; }
   </style>
 </head>
 <body>
+
+<div id="authScreen">
+  <div class="auth-card">
+    <div id="loginBox">
+      <img class="auth-logo app-logo-img" alt="LOCA KURUMSAL Logo" />
+      <div class="auth-title">LOCA KURUMSAL</div>
+      <div class="auth-sub">Devam etmek için kullanıcı kodunuz ve şifrenizle giriş yapın</div>
+      <form id="loginForm" action="javascript:void(0)" method="post" autocomplete="off">
+        <div class="form-group" style="margin-bottom:12px;">
+          <label for="loginUser">Kullanıcı Kodu</label>
+          <input type="text" id="loginUser" placeholder="ÖRN: ADMIN" required />
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label for="loginPass">Şifre</label>
+          <input type="password" id="loginPass" class="no-upper" placeholder="Şifreniz" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Giriş Yap</button>
+      </form>
+      <div style="text-align:center; margin-top:12px;">
+        <button type="button" class="auth-link" id="btnShowForgot">Şifremi Unuttum</button>
+      </div>
+      <div class="auth-note">Varsayılan ilk giriş: <strong>ADMIN</strong> / <strong>1234</strong></div>
+    </div>
+
+    <div id="forgotBox" style="display:none;">
+      <div class="auth-title">🔑 Şifre Sıfırlama</div>
+      <div class="auth-sub">Talebiniz <strong>ADMİN</strong> onayına düşer</div>
+      <form id="forgotForm" autocomplete="off">
+        <div class="form-group" style="margin-bottom:10px;">
+          <label for="fpUser">Kullanıcı Kodu <span class="req">*</span></label>
+          <input type="text" id="fpUser" list="dlPersonelKod" required />
+        </div>
+        <div class="form-group" style="margin-bottom:10px;">
+          <label for="fpPhone">Kayıtlı Telefon <span class="req">*</span></label>
+          <input type="text" id="fpPhone" list="dlTelefon" required />
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label for="fpNewPass">Yeni Şifre <span class="req">*</span></label>
+          <input type="password" id="fpNewPass" class="no-upper" minlength="4" required />
+        </div>
+        <button type="submit" class="btn btn-success" style="width:100%;">ADMİN Onayına Gönder</button>
+      </form>
+      <div style="text-align:center; margin-top:12px;">
+        <button type="button" class="auth-link" id="btnBackLogin">Giriş Ekranına Dön</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <header>
   <div class="brand">
+    <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.37 • Genel Cari Durum</span>
+    <span class="badge">v3.37 • Birleşik Cari Durum</span>
   </div>
   <div class="header-controls">
-    <div class="status-dot"><span class="dot" id="syncDot"></span><span id="syncText">Yerel Mod</span></div>
-    <div class="user-chip" id="activeUserBadge">ADMİN</div>
+    <div class="status-dot">
+      <span class="dot" id="syncDot"></span>
+      <span id="syncText">Yerel Mod (localStorage)</span>
+    </div>
+    <button type="button" class="btn btn-secondary btn-sm" id="btnAdminApprovals" style="display:none;background:#f59e0b;color:#0f172a;">🔔 Şifre Talepleri (<span id="pendingReqCountBadge">0</span>)</button>
+    <div class="user-chip" id="activeUserBadge">Kullanıcı: -</div>
+    <button type="button" class="btn btn-danger btn-sm" id="btnLogout">Çıkış</button>
   </div>
 </header>
 
 <nav class="tabs">
-  <button class="active" data-tab="cari">💼 Cari Kartlar</button>
+  <button class="active" data-tab="kapi">🚪 Kapı Hareketleri (Gelen/Giden)</button>
+  <button data-tab="kayitlar">📋 Hareket Kayıtları</button>
+  <button data-tab="isemirleri">🗂️ İş Emirleri</button>
+  <button data-tab="raporlar">📊 Raporlar</button>
+  <button data-tab="cari">💼 Cari Kartlar</button>
+  <button data-tab="malzeme">🔍 Takip</button>
+  <button data-tab="personel">👥 Personel &amp; Şifre/Rol</button>
+  <button data-tab="loglar">📜 Loglar</button>
+  <button data-tab="ayarlar">⚙️ Supabase Ayarları</button>
 </nav>
 
 <main>
-  <section id="tab-cari" class="tab-panel active">
+  <section id="tab-kapi" class="tab-panel active">
+    <div class="card">
+      <div class="card-title"><span>🚪 Kapı Hareket Kaydı</span><span style="font-size:0.78rem;color:var(--muted);">Çoklu ürün &amp; çoklu fotoğraf</span></div>
+      <form id="kapiForm" autocomplete="off">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Hareket Yönü <span class="req">*</span></label>
+            <div class="radio-pills">
+              <label class="radio-pill selected-gelen" id="pillGelen"><input type="radio" name="hareketYonu" value="GELEN" checked /> ⬇️ GELEN</label>
+              <label class="radio-pill" id="pillGiden"><input type="radio" name="hareketYonu" value="GİDEN" /> ⬆️ GİDEN</label>
+            </div>
+          </div>
+          <div class="form-group"><label for="tarih">Tarih / Saat <span class="req">*</span></label><input type="datetime-local" id="tarih" required /></div>
+          <div class="form-group"><label for="firma">Firma <span class="req">*</span></label><input type="text" id="firma" list="dlFirmalar" required /></div>
+          <div class="form-group"><label for="aracPlaka">Araç Plakası <span class="req">*</span></label><input type="text" id="aracPlaka" list="dlPlakalar" required /></div>
+          <div class="form-group"><label for="dorsePlaka">Dorse Plakası</label><input type="text" id="dorsePlaka" list="dlDorseler" /></div>
+          <div class="form-group"><label for="surucu">Sürücü Adı Soyadı</label><input type="text" id="surucu" list="dlSuruculer" /></div>
+          <div class="form-group">
+            <label>Kapı Fotoğrafları <span class="req">*</span></label>
+            <div class="photo-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="btnKapiFile">📁 Yükle</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btnKapiCam">📷 Çek</button>
+            </div>
+            <input type="file" id="kapiFoto" accept="image/*" multiple style="display:none;" />
+            <div id="kapiFotoPreview" class="thumb-wrap"></div>
+          </div>
+          <div class="form-group full"><label for="notlar">Açıklama / Notlar</label><textarea id="notlar" list="dlAciklama" rows="2"></textarea></div>
+
+          <div class="product-builder">
+            <div class="product-builder-title"><span>📦 Ürün Ekleme Alanı</span><span id="addedCountBadge">0 ÜRÜN EKLENDİ</span></div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="nevi">Nevi</label>
+                <select id="nevi">
+                  <option value="">-- SEÇİNİZ --</option>
+                  <option value="Konteyner">KONTEYNER</option>
+                  <option value="Mermer">MERMER</option>
+                  <option value="Tank">TANK</option>
+                  <option value="Diğer">DİĞER</option>
+                </select>
+              </div>
+              <div class="form-group" id="altTipGroup" style="display:none;">
+                <label for="urunAltTip">İşlem Alt Tipi</label>
+                <select id="urunAltTip"></select>
+              </div>
+              <div class="form-group"><label for="kantarAgirlik">Kantar Ağırlığı (kg)</label><input type="number" step="0.01" min="0" id="kantarAgirlik" /></div>
+            </div>
+
+            <div id="sec-Konteyner" class="nevi-section">
+              <div class="form-grid">
+                <div class="form-group"><label for="konteynerNo">Konteyner No *</label><input type="text" id="konteynerNo" list="dlUrunDetay" /></div>
+                <div class="form-group"><label for="konteynerTipi">Konteyner Tipi</label><select id="konteynerTipi"><option value="40HC">40HC</option><option value="40DC">40DC</option><option value="20DC">20DC</option><option value="45HC">45HC</option></select></div>
+                <div class="form-group"><label for="muhurNo">Mühür No</label><input type="text" id="muhurNo" list="dlMuhur" /></div>
+              </div>
+            </div>
+            <div id="sec-Mermer" class="nevi-section">
+              <div class="form-grid">
+                <div class="form-group"><label for="mermerNo">Mermer Blok / Kasa No *</label><input type="text" id="mermerNo" list="dlUrunDetay" /></div>
+                <div class="form-group"><label for="mermerAciklama">Açıklama</label><input type="text" id="mermerAciklama" list="dlAciklama" /></div>
+              </div>
+            </div>
+            <div id="sec-Tank" class="nevi-section">
+              <div class="form-grid">
+                <div class="form-group"><label for="tankNo">Tank No *</label><input type="text" id="tankNo" list="dlUrunDetay" /></div>
+                <div class="form-group">
+                  <label>Tank Durumu</label>
+                  <div class="radio-pills">
+                    <label class="radio-pill selected-dolu" id="pillDolu"><input type="radio" name="tankDurum" value="DOLU" checked /> 🔴 DOLU</label>
+                    <label class="radio-pill" id="pillBos"><input type="radio" name="tankDurum" value="BOŞ" /> 🟢 BOŞ</label>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div id="sec-Diğer" class="nevi-section">
+              <div class="form-grid">
+                <div class="form-group"><label for="digerAciklama">Ürün / Açıklama *</label><input type="text" id="digerAciklama" list="dlUrunDetay" /></div>
+              </div>
+            </div>
+
+            <div id="productPhotoPanel" style="display:none;margin-top:10px;">
+              <label>Ürün Fotoğrafları (Çoklu)</label>
+              <div class="photo-actions">
+                <button type="button" class="btn btn-secondary btn-sm" id="btnUrunFile">📁 Yükle</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnUrunCam">📷 Çek</button>
+              </div>
+              <input type="file" id="urunFotoInput" accept="image/*" multiple style="display:none;" />
+              <div id="urunFotoPreview" class="thumb-wrap"></div>
+            </div>
+
+            <div style="margin-top:12px;"><button type="button" class="btn btn-success btn-sm" id="btnAddProduct">➕ Ürünü Listeye Ekle</button></div>
+            <div id="addedProductsList" class="added-products-list"></div>
+          </div>
+        </div>
+        <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="submit" class="btn btn-primary">💾 Hareketi Kaydet</button>
+          <button type="button" class="btn btn-secondary" id="btnClearForm">Formu Temizle</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section id="tab-kayitlar" class="tab-panel">
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Toplam Hareket</div><div class="stat-value" id="statTotal">0</div></div>
+      <div class="stat-card"><div class="stat-label">Gelen Araç</div><div class="stat-value" id="statGelen">0</div></div>
+      <div class="stat-card"><div class="stat-label">Giden Araç</div><div class="stat-value" id="statGiden">0</div></div>
+      <div class="stat-card"><div class="stat-label">Toplam Ürün</div><div class="stat-value" id="statUrunToplam">0</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>📋 Hareket Kayıtları</span></div>
+      <div class="filter-bar">
+        <input type="text" id="filterText" placeholder="FİRMA / PLAKA / NO ARA..." />
+        <select id="filterYon"><option value="">TÜM YÖNLER</option><option value="GELEN">GELEN</option><option value="GİDEN">GİDEN</option></select>
+        <select id="filterNevi"><option value="">TÜM NEVİLER</option><option value="Konteyner">KONTEYNER</option><option value="Mermer">MERMER</option><option value="Tank">TANK</option><option value="Diğer">DİĞER</option></select>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead><tr><th>Tarih</th><th>Yön</th><th>Firma</th><th>Araç</th><th>Ürünler</th><th>Foto</th><th>İşlem</th></tr></thead>
+          <tbody id="kayitlarTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-isemirleri" class="tab-panel">
+    <div class="card">
+      <div class="card-title"><span>🗂️ İş Emirleri</span></div>
+      <div class="table-responsive">
+        <table>
+          <thead><tr><th>Tarih</th><th>Yön</th><th>Firma</th><th>Araç</th><th>Ürün</th><th>Son İşlem</th><th>İşlem</th></tr></thead>
+          <tbody id="isEmriTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-raporlar" class="tab-panel">
+    <div class="card">
+      <div class="card-title"><span>📊 Raporlar</span><button type="button" class="btn btn-secondary btn-sm no-print" onclick="window.print()">🖨️ Yazdır</button></div>
+      <div class="filter-bar no-print">
+        <input type="date" id="repStartDate" />
+        <input type="date" id="repEndDate" />
+        <button type="button" class="btn btn-primary btn-sm" id="btnRunReport">Raporla</button>
+      </div>
+      <div id="reportSummaryBox" class="stats-grid"></div>
+    </div>
+  </section>
+
+  <section id="tab-cari" class="tab-panel">
     <div class="card">
       <div class="card-title">
         <span>💼 Cari Kartlar &amp; Finansal Yönetim</span>
-        <span style="font-size:0.78rem;color:var(--muted);">Firma Bazlı USD / TRY Genel Cari Durum</span>
+        <span style="font-size:0.78rem;color:var(--muted);">Firma Bazlı USD / TRY Genel Cari Durum • Kartlı &amp; Taslak Firmalar</span>
       </div>
-
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
         <button type="button" class="btn btn-primary" id="btnCariSubOverview">📊 Genel Cari Durum</button>
         <button type="button" class="btn btn-secondary" id="btnCariSubCards">🏢 Firma Cari Kartlar</button>
@@ -92,39 +520,74 @@
       </div>
 
       <div id="cariPanelCards" style="display:none;background:#f8fafc;border:1px solid var(--border);border-radius:9px;padding:14px;margin-bottom:16px;">
+        <div class="card-title"><span>🏢 Firma Cari Kartı Oluştur / Güncelle</span></div>
         <div class="form-grid" style="margin-bottom:12px;">
-          <div class="form-group"><label for="cariFirmaSelect">Firma Adı</label><input type="text" id="cariFirmaSelect" list="dlCariFirmalar" /></div>
-          <div class="form-group"><label for="cariVergiNo">Vergi No / İletişim</label><input type="text" id="cariVergiNo" /></div>
-          <div class="form-group"><label for="cariAcilisUsd">Açılış (USD)</label><input type="number" id="cariAcilisUsd" step="0.01" value="0" /></div>
-          <div class="form-group"><label for="cariAcilisTl">Açılış (TL)</label><input type="number" id="cariAcilisTl" step="0.01" value="0" /></div>
-          <div class="form-group"><label for="cariFreeTimeGun">Free Time (Gün)</label><input type="number" id="cariFreeTimeGun" min="0" value="0" /></div>
+          <div class="form-group"><label for="cariFirmaSelect">Firma Adı <span class="req">*</span></label><input type="text" id="cariFirmaSelect" list="dlCariFirmalar" placeholder="FİRMA SEÇİN / YENİ YAZIN" /></div>
+          <div class="form-group"><label for="cariVergiNo">Vergi No / İletişim</label><input type="text" id="cariVergiNo" placeholder="VKN / TELEFON" /></div>
+          <div class="form-group"><label for="cariAcilisUsd">Açılış Bakiyesi (USD)</label><input type="number" id="cariAcilisUsd" step="0.01" value="0" /></div>
+          <div class="form-group"><label for="cariAcilisTl">Açılış Bakiyesi (TL)</label><input type="number" id="cariAcilisTl" step="0.01" value="0" /></div>
+          <div class="form-group"><label for="cariFreeTimeGun">Free Time / Muafiyet (Gün)</label><input type="number" id="cariFreeTimeGun" min="0" step="1" value="0" /></div>
         </div>
-        <button type="button" class="btn btn-primary btn-sm" id="btnSaveCariCard">💾 Cari Kartı Kaydet</button>
+        <div style="font-size:0.84rem;font-weight:700;color:var(--primary);margin:10px 0 8px;">📌 Önceden Tanımlı İşlem Fiyat Tarifesi (USD &amp; TL)</div>
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div class="form-group">
+            <label>Konteyner Günlük Park Ücreti</label>
+            <div class="curr-pair">
+              <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariFiyatKontParkUsd" step="0.01" min="0" value="0" /></div>
+              <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariFiyatKontParkTl" step="0.01" min="0" value="0" /></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Konteyner İndirme Ücreti</label>
+            <div class="curr-pair">
+              <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariFiyatKontIndirmeUsd" step="0.01" min="0" value="0" /></div>
+              <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariFiyatKontIndirmeTl" step="0.01" min="0" value="0" /></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Konteyner Yükleme Ücreti</label>
+            <div class="curr-pair">
+              <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariFiyatKontYuklemeUsd" step="0.01" min="0" value="0" /></div>
+              <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariFiyatKontYuklemeTl" step="0.01" min="0" value="0" /></div>
+            </div>
+          </div>
+          <div class="form-group" style="justify-content:flex-end;">
+            <button type="button" class="btn btn-primary" id="btnSaveCariCard">💾 Cari Kartı &amp; Tarifeyi Kaydet</button>
+          </div>
+        </div>
       </div>
 
       <div id="cariPanelMovs" style="display:none;background:#f8fafc;border:1px dashed #94a3b8;border-radius:9px;padding:14px;margin-bottom:16px;">
+        <div class="card-title"><span>💳 Yeni Cari Hareket</span></div>
         <div class="form-grid">
-          <div class="form-group"><label for="cariMovFirma">Firma</label><input type="text" id="cariMovFirma" list="dlCariFirmalar" /></div>
-          <div class="form-group"><label for="cariMovTarih">Tarih</label><input type="date" id="cariMovTarih" /></div>
-          <div class="form-group"><label for="cariMovTip">Tür</label><select id="cariMovTip"><option value="BORÇ">BORÇ</option><option value="TAHSİLAT">TAHSİLAT</option></select></div>
+          <div class="form-group"><label for="cariMovFirma">Firma <span class="req">*</span></label><input type="text" id="cariMovFirma" list="dlCariFirmalar" /></div>
+          <div class="form-group"><label for="cariMovTarih">Tarih <span class="req">*</span></label><input type="date" id="cariMovTarih" /></div>
+          <div class="form-group"><label for="cariMovTip">İşlem Türü</label><select id="cariMovTip"><option value="BORÇ">BORÇ / FATURA</option><option value="TAHSİLAT">TAHSİLAT / ÖDEME</option></select></div>
           <div class="form-group"><label for="cariMovCurr">Döviz</label><select id="cariMovCurr"><option value="USD">USD</option><option value="TL">TL</option></select></div>
-          <div class="form-group"><label for="cariMovTutar">Tutar</label><input type="number" id="cariMovTutar" step="0.01" min="0" /></div>
+          <div class="form-group"><label for="cariMovTutar">Tutar <span class="req">*</span></label><input type="number" id="cariMovTutar" step="0.01" min="0" /></div>
           <div class="form-group"><label for="cariMovAciklama">Açıklama</label><input type="text" id="cariMovAciklama" /></div>
+          <div class="form-group" style="justify-content:center;">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin-top:16px;">
+              <input type="checkbox" id="cariMovLocked" style="width:auto;" checked />
+              <span>🔒 Kilitle</span>
+            </label>
+          </div>
         </div>
         <div style="margin-top:10px;"><button type="button" class="btn btn-success btn-sm" id="btnAddCariMov">➕ Hareket Ekle</button></div>
       </div>
 
       <div class="stats-grid">
-        <div class="stat-card"><div class="stat-label">Toplam Firma (Kartlı / Taslak)</div><div class="stat-value" id="cariStatCount">0</div><div class="stat-sub" id="cariStatDraftSub">0 Kartlı / 0 Taslak</div></div>
+        <div class="stat-card">
+          <div class="stat-label">Toplam Firma (Kartlı / Taslak)</div>
+          <div class="stat-value" id="cariStatCount">0</div>
+          <div class="stat-sub" id="cariStatDraftSub">0 Cari Kartlı / 0 Kart Yok</div>
+        </div>
         <div class="stat-card"><div class="stat-label">Toplam Borç (USD / TRY)</div><div class="stat-value" style="font-size:1.05rem;" id="cariStatBorc">$0 / ₺0</div></div>
         <div class="stat-card"><div class="stat-label">Toplam Tahsilat (USD / TRY)</div><div class="stat-value" style="font-size:1.05rem;" id="cariStatAlacak">$0 / ₺0</div></div>
         <div class="stat-card"><div class="stat-label">Açık Bakiye (USD / TRY)</div><div class="stat-value" style="font-size:1.05rem;" id="cariStatBakiye">$0 / ₺0</div></div>
       </div>
 
-      <div class="card-title">
-        <span>📊 Genel Cari Durum (Firma Bazlı USD / TRY)</span>
-        <span style="font-size:0.76rem;color:var(--muted);">Kartı olmayan firmalar iş emirlerinden otomatik listelenir</span>
-      </div>
+      <div class="card-title"><span>📊 Genel Cari Durum (Firma Bazlı USD / TRY)</span></div>
       <div class="filter-bar">
         <input type="text" id="cariFilterSearch" placeholder="FİRMA / VERGİ NO ARA..." />
         <select id="cariFilterCardStatus">
@@ -134,118 +597,417 @@
           <option value="OPEN_BALANCE">Bakiyesi Açık Olanlar</option>
         </select>
       </div>
-      <div class="table-responsive">
+      <div class="table-responsive" style="margin-bottom:16px;">
         <table>
-          <thead>
-            <tr>
-              <th>Firma</th>
-              <th>Kart Durumu</th>
-              <th>Borç (USD / TRY)</th>
-              <th>Alacak (USD / TRY)</th>
-              <th>Bakiye (USD / TRY)</th>
-              <th>İşlem</th>
-            </tr>
-          </thead>
+          <thead><tr><th>Firma</th><th>Kart Durumu</th><th>Borç (USD / TRY)</th><th>Alacak (USD / TRY)</th><th>Bakiye (USD / TRY)</th><th>İşlem</th></tr></thead>
           <tbody id="cariCardsTbody"></tbody>
         </table>
+      </div>
+
+      <div class="card-title"><span>📄 Cari Hareket Ekstresi</span></div>
+      <div class="table-responsive">
+        <table>
+          <thead><tr><th>Tarih</th><th>Firma</th><th>Tür</th><th>Kalem / Miktar</th><th>Birim Fiyat</th><th>Tutar</th><th>Açıklama</th><th>Durum</th><th>Sil</th></tr></thead>
+          <tbody id="cariMovsTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-malzeme" class="tab-panel">
+    <div class="card">
+      <div class="card-title"><span>🔍 Takip Sorgulama</span></div>
+      <div class="filter-bar">
+        <input type="text" id="itemSearchNo" list="dlUrunDetay" placeholder="NO / KONTEYNER / MÜHÜR / PLAKA ARA..." />
+        <input type="text" id="itemSearchFirma" list="dlFirmalar" placeholder="FİRMA ADI ARA..." />
+        <button type="button" class="btn btn-primary btn-sm" id="btnItemSearch">Sorgula</button>
+      </div>
+      <div class="table-responsive"><table id="itemSearchTable"><thead><tr><th>Tarih</th><th>İşlem</th><th>Firma / Araç</th><th>Yapan</th></tr></thead><tbody id="itemSearchTbody"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="tab-personel" class="tab-panel">
+    <div class="card" id="pwdRequestsCard" style="border:2px solid var(--warning);background:#fffbeb;">
+      <div class="card-title"><span>🔔 Bekleyen Şifre Sıfırlama Talepleri</span><span id="pwdReqInlineCount">0 TALEP</span></div>
+      <div id="pwdReqInlineList">Onay bekleyen talep yok.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Personel Ekle</div>
+      <form id="personelForm" autocomplete="off">
+        <div class="form-grid">
+          <div class="form-group"><label for="perAdSoyad">Ad Soyad *</label><input type="text" id="perAdSoyad" required /></div>
+          <div class="form-group"><label for="perKullaniciAdi">Kullanıcı Kodu *</label><input type="text" id="perKullaniciAdi" required /></div>
+          <div class="form-group"><label for="perSifre">Şifre *</label><input type="password" id="perSifre" class="no-upper" minlength="4" required /></div>
+          <div class="form-group"><label for="perTelefon">Telefon</label><input type="text" id="perTelefon" list="dlTelefon" /></div>
+          <div class="form-group"><label for="perGorev">Görevi</label><input type="text" id="perGorev" list="dlGorev" /></div>
+          <div class="form-group"><label for="perRol">Rol *</label><select id="perRol"><option value="GÜVENLİK">GÜVENLİK</option><option value="OPERATÖR">OPERATÖR</option><option value="ADMİN">ADMİN</option></select></div>
+        </div>
+        <div style="margin-top:14px;"><button type="submit" class="btn btn-primary">👤 Kaydet</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>Personel Listesi</span><span id="perCountText">0 PERSONEL</span></div>
+      <div class="table-responsive"><table><thead><tr><th>Ad Soyad</th><th>Kod</th><th>Telefon</th><th>Görev</th><th>Rol</th><th>Şifre</th><th>Sil</th></tr></thead><tbody id="personelTbody"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="tab-loglar" class="tab-panel">
+    <div class="card">
+      <div class="card-title">Kullanıcı Değişiklik Logları</div>
+      <div class="table-responsive"><table><thead><tr><th>Zaman</th><th>Personel</th><th>Rol</th><th>İşlem</th><th>Detay</th></tr></thead><tbody id="logsTbody"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="tab-ayarlar" class="tab-panel">
+    <div class="card">
+      <div class="card-title">Kurumsal Logo Ayarları</div>
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+        <img class="auth-logo app-logo-img" style="margin:0;" alt="Logo" />
+        <div>
+          <input type="file" id="customLogoInput" accept="image/*" />
+          <div style="margin-top:8px;"><button type="button" class="btn btn-secondary btn-sm" id="btnResetLogo">Varsayılan Logo</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="supabaseSettingsCard">
+      <div class="card-title">Supabase Ayarları (depo_kayitlari + depo-fotolar)</div>
+      <div class="form-grid">
+        <div class="form-group"><label for="sbUrl">Project URL</label><input type="text" id="sbUrl" class="no-upper" /></div>
+        <div class="form-group"><label for="sbKey">Anon Key</label><input type="password" id="sbKey" class="no-upper" /></div>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:10px;">
+        <button class="btn btn-primary" id="btnSaveSb">Kaydet &amp; Bağlan</button>
+        <button class="btn btn-secondary" id="btnClearSb">Temizle</button>
       </div>
     </div>
   </section>
 </main>
 
+<div id="lightbox"><button id="lightbox-close" type="button">&times;</button><img id="lightbox-img" src="" alt="" /><div id="lightbox-caption"></div></div>
+<datalist id="dlFirmalar"></datalist>
 <datalist id="dlCariFirmalar"></datalist>
+<datalist id="dlPlakalar"></datalist>
+<datalist id="dlDorseler"></datalist>
+<datalist id="dlSuruculer"></datalist>
+<datalist id="dlUrunDetay"></datalist>
+<datalist id="dlMuhur"></datalist>
+<datalist id="dlAciklama"></datalist>
+<datalist id="dlTelefon"></datalist>
+<datalist id="dlGorev"></datalist>
+<datalist id="dlPersonelKod"></datalist>
 
 <div id="detailModal" class="modal-backdrop">
   <div class="op-modal-card">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
       <div>
-        <h3 id="detailModalTitle">Firma Cari Detayı</h3>
+        <h3 id="detailModalTitle" style="color:var(--primary);">📋 Kayıt Detayı</h3>
         <div id="detailModalSub" style="font-size:0.82rem;color:var(--muted);"></div>
       </div>
       <button type="button" class="btn btn-secondary btn-sm" id="btnCloseDetailModal">Kapat</button>
     </div>
-    <div id="detailModalBody" style="display:flex;flex-direction:column;gap:10px;"></div>
+    <div id="detailModalBody" style="display:flex;flex-direction:column;gap:12px;"></div>
   </div>
 </div>
 
 <div id="toast"></div>
 
 <script>
-  const RECORDS_KEY = 'depo_kayitlari_v3';
+  const STORAGE_KEY = 'depo_kayitlari_v3';
+  const LOGS_KEY = 'depo_logs_v3';
+  const STAFF_KEY = 'depo_personel_v3';
+  const SESSION_KEY = 'depo_session_v3';
+  const SB_CFG_KEY = 'depo_supabase_cfg';
+  const PWD_REQ_KEY = 'depo_pwd_requests_v1';
   const CARI_CARDS_KEY = 'depo_cari_cards_v1';
   const CARI_MOVS_KEY = 'depo_cari_movs_v1';
-  const SESSION_KEY = 'depo_session_v3';
-
-  const safeParse = (k, fb) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(fb)); } catch (_) { return fb; } };
-  let records = safeParse(RECORDS_KEY, []);
-  let cariCards = safeParse(CARI_CARDS_KEY, []);
-  let cariMovs = safeParse(CARI_MOVS_KEY, []);
-  let currentSession = safeParse(SESSION_KEY, { rol: 'ADMİN', adSoyad: 'ADMİN' });
-
-  const toTrUpper = s => String(s || '').replace(/i/g, 'İ').replace(/ı/g, 'I').toLocaleUpperCase('tr-TR');
-  const escapeHtml = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-  const isAdminRole = () => ['ADMİN', 'ADMIN'].includes(toTrUpper(currentSession?.rol || 'ADMİN'));
-  const formatDateDDMMYYYY = val => {
-    const m = String(val || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
-    return m ? `${m[3]}-${m[2]}-${m[1]}` : (val || '-');
+  const LOGO_KEY = 'depo_custom_logo_v1';
+  const STORAGE_BUCKET = 'depo-fotolar';
+  const EMBEDDED_SUPABASE_CONFIG = {
+    url: 'https://bardqlpxdjinaflwmroi.supabase.co',
+    anonKey: 'sb_publishable_opSTnXDaIAmE7FXXqlyvdA_MSZcav8X'
   };
+  const CARI_TARIFF_LABELS = {
+    KONT_PARK: 'Kont. Günlük Park',
+    KONT_INDIRME: 'Kont. İndirme',
+    KONT_YUKLEME: 'Kont. Yükleme'
+  };
+
+  function safeParseJson(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback)); }
+    catch (_) { return fallback; }
+  }
+  function safeSetStorage(key, value) {
+    try { localStorage.setItem(key, value); return true; } catch (_) { return false; }
+  }
+
+  let records = safeParseJson(STORAGE_KEY, []);
+  let logs = safeParseJson(LOGS_KEY, []);
+  let staffList = safeParseJson(STAFF_KEY, []);
+  let currentSession = safeParseJson(SESSION_KEY, null);
+  let pwdRequests = safeParseJson(PWD_REQ_KEY, []);
+  let cariCards = safeParseJson(CARI_CARDS_KEY, []);
+  let cariMovs = safeParseJson(CARI_MOVS_KEY, []);
+  let supabaseClient = null;
+  let draftProducts = [];
+  let currentKapiPhotos = [];
+  let currentProductPhotos = [];
+
+  if (!staffList.length) {
+    staffList = [{ id: 'P-1', adSoyad: 'SİSTEM YÖNETİCİSİ', kullaniciAdi: 'ADMIN', sifre: '1234', telefon: '', gorev: 'YÖNETİM', rol: 'ADMİN', durum: 'AKTİF' }];
+    safeSetStorage(STAFF_KEY, JSON.stringify(staffList));
+  }
+
+  function toTrUpper(s) {
+    return String(s || '').replace(/i/g, 'İ').replace(/ı/g, 'I').toLocaleUpperCase('tr-TR');
+  }
+  const normalizePlate = s => toTrUpper(s).replace(/\s+/g, '');
+  const escapeHtml = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  const getRecordPhotos = r => Array.isArray(r?.kapiFotolar) && r.kapiFotolar.length ? r.kapiFotolar.filter(Boolean) : (r?.kapiFoto ? [r.kapiFoto] : []);
+  const getProductPhotos = u => Array.isArray(u?.fotolar) && u.fotolar.length ? u.fotolar.filter(Boolean) : (u?.irsaliyeFoto ? [u.irsaliyeFoto] : []);
+  const isAdminRole = () => ['ADMİN', 'ADMIN'].includes(toTrUpper(currentSession?.rol || ''));
+  const formatAmountForRole = text => (isAdminRole() ? text : 'YETKİ YOK');
+
+  function bindAutoUppercase() {
+    const handler = e => {
+      const el = e.target;
+      if (!el || !(el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) return;
+      if (el.classList.contains('no-upper')) return;
+      const t = (el.type || '').toLowerCase();
+      if (['password', 'email', 'url', 'number', 'date', 'datetime-local', 'file', 'hidden', 'checkbox', 'radio'].includes(t)) return;
+      const upper = toTrUpper(el.value);
+      if (el.value !== upper) el.value = upper;
+    };
+    document.addEventListener('input', handler, true);
+    document.addEventListener('change', handler, true);
+  }
 
   function showToast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg; t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 2500);
+    setTimeout(() => t.classList.remove('show'), 2800);
+  }
+  function addLog(action, detail) {
+    logs.unshift({ time: new Date().toLocaleString('tr-TR'), user: currentSession?.adSoyad || 'SİSTEM', role: currentSession?.rol || '-', action: toTrUpper(action), detail: toTrUpper(detail) });
+    if (logs.length > 250) logs.pop();
+    safeSetStorage(LOGS_KEY, JSON.stringify(logs));
+    renderLogs();
   }
 
-  function saveCariData() {
-    localStorage.setItem(CARI_CARDS_KEY, JSON.stringify(cariCards));
-    localStorage.setItem(CARI_MOVS_KEY, JSON.stringify(cariMovs));
+  function formatDateDDMMYYYY(val) {
+    if (!val) return '-';
+    const m = String(val).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : String(val);
+  }
+  function formatDateTimeDDMMYYYY(val) {
+    if (!val) return '-';
+    const m = String(val).trim().match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+    return m ? `${m[3]}-${m[2]}-${m[1]} ${m[4]}:${m[5]}` : String(val).replace('T', ' ');
   }
 
-  function normalizeCariKart(c) {
+  function openLightbox(src, caption = '') {
+    if (!src) return;
+    document.getElementById('lightbox-img').src = src;
+    document.getElementById('lightbox-caption').textContent = caption;
+    document.getElementById('lightbox').classList.add('open');
+  }
+  document.getElementById('lightbox-close').onclick = () => document.getElementById('lightbox').classList.remove('open');
+  document.getElementById('lightbox').onclick = e => { if (e.target.id === 'lightbox') e.currentTarget.classList.remove('open'); };
+
+  function renderPhotoGallery(containerEl, photos, prefix, onRemove, sizeClass = 'thumb-img') {
+    if (!containerEl) return;
+    containerEl.innerHTML = '';
+    (photos || []).filter(Boolean).forEach((src, i) => {
+      const box = document.createElement('div'); box.className = 'thumb-box';
+      const img = document.createElement('img'); img.src = src; img.className = sizeClass;
+      img.onclick = () => openLightbox(src, `${prefix} (${i + 1})`);
+      box.appendChild(img);
+      if (typeof onRemove === 'function') {
+        const del = document.createElement('button'); del.type = 'button'; del.className = 'thumb-del'; del.textContent = '×';
+        del.onclick = e => { e.stopPropagation(); onRemove(i); };
+        box.appendChild(del);
+      }
+      containerEl.appendChild(box);
+    });
+  }
+
+  function triggerPhotoPicker(inputEl, useCamera) {
+    if (!inputEl) return;
+    if (useCamera) inputEl.setAttribute('capture', 'environment'); else inputEl.removeAttribute('capture');
+    inputEl.value = ''; inputEl.click();
+  }
+  function readFilesAsDataUrls(fileList) {
+    const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
+    return Promise.all(files.map(file => new Promise(resolve => {
+      const r = new FileReader();
+      r.onload = ev => resolve(ev.target.result || '');
+      r.onerror = () => resolve('');
+      r.readAsDataURL(file);
+    }))).then(a => a.filter(Boolean));
+  }
+
+  document.getElementById('btnKapiFile').onclick = () => triggerPhotoPicker(document.getElementById('kapiFoto'), false);
+  document.getElementById('btnKapiCam').onclick = () => triggerPhotoPicker(document.getElementById('kapiFoto'), true);
+  document.getElementById('btnUrunFile').onclick = () => triggerPhotoPicker(document.getElementById('urunFotoInput'), false);
+  document.getElementById('btnUrunCam').onclick = () => triggerPhotoPicker(document.getElementById('urunFotoInput'), true);
+  document.getElementById('kapiFoto').onchange = async e => {
+    currentKapiPhotos.push(...await readFilesAsDataUrls(e.target.files));
+    renderPhotoGallery(document.getElementById('kapiFotoPreview'), currentKapiPhotos, 'Kapı', i => { currentKapiPhotos.splice(i, 1); document.getElementById('kapiFoto').dispatchEvent(new Event('change')); });
+  };
+  document.getElementById('urunFotoInput').onchange = async e => {
+    currentProductPhotos.push(...await readFilesAsDataUrls(e.target.files));
+    renderPhotoGallery(document.getElementById('urunFotoPreview'), currentProductPhotos, 'Ürün', i => { currentProductPhotos.splice(i, 1); document.getElementById('urunFotoInput').dispatchEvent(new Event('change')); });
+  };
+
+  document.querySelectorAll('nav.tabs button').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      if (btn.dataset.tab === 'cari') renderCariKartlar();
+      if (btn.dataset.tab === 'loglar') renderLogs();
+    };
+  });
+
+  const neviSelect = document.getElementById('nevi');
+  const altTipGroup = document.getElementById('altTipGroup');
+  const altTipSelect = document.getElementById('urunAltTip');
+  const ALT_TIP_OPTIONS = {
+    'Konteyner': ['BOŞALTMA İÇİN GELEN ÜRÜN', 'DİĞER'],
+    'Mermer': ['KONTEYNER DOLUMU', 'PARK', 'DİĞER'],
+    'Tank': ['PARK', 'DİĞER'],
+    'Diğer': ['DİĞER', 'DOLUM İÇİN GELEN ÜRÜN']
+  };
+  neviSelect.onchange = () => {
+    const val = neviSelect.value;
+    document.querySelectorAll('.nevi-section').forEach(el => el.classList.remove('visible'));
+    const panel = document.getElementById('productPhotoPanel');
+    if (val) { document.getElementById('sec-' + val)?.classList.add('visible'); panel.style.display = 'block'; }
+    else panel.style.display = 'none';
+    const opts = ALT_TIP_OPTIONS[val] || [];
+    altTipGroup.style.display = opts.length ? 'flex' : 'none';
+    altTipSelect.innerHTML = opts.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('');
+  };
+
+  function renderDraftProducts() {
+    document.getElementById('addedCountBadge').textContent = `${draftProducts.length} ÜRÜN EKLENDİ`;
+    const list = document.getElementById('addedProductsList'); list.innerHTML = '';
+    draftProducts.forEach((p, idx) => {
+      const div = document.createElement('div'); div.className = 'added-item';
+      div.innerHTML = `<div><strong>${idx + 1}. ${escapeHtml(toTrUpper(p.nevi))}</strong> — ${escapeHtml(p.detayNo)}</div>`;
+      const del = document.createElement('button'); del.type = 'button'; del.className = 'btn btn-danger btn-sm'; del.textContent = 'Kaldır';
+      del.onclick = () => { draftProducts.splice(idx, 1); renderDraftProducts(); };
+      div.appendChild(del); list.appendChild(div);
+    });
+  }
+
+  document.getElementById('btnAddProduct').onclick = () => {
+    const nevi = neviSelect.value;
+    if (!nevi) return showToast('Nevi seçiniz!');
+    const idMap = { Konteyner: 'konteynerNo', Mermer: 'mermerNo', Tank: 'tankNo', 'Diğer': 'digerAciklama' };
+    const detayNo = toTrUpper((document.getElementById(idMap[nevi])?.value || '').trim());
+    if (!detayNo) return showToast('Ürün No / Açıklama zorunludur!');
+    draftProducts.push({ nevi, altTip: altTipSelect.value || 'DİĞER', detayNo, fotolar: [...currentProductPhotos] });
+    currentProductPhotos = []; document.getElementById('urunFotoPreview').innerHTML = '';
+    neviSelect.value = ''; neviSelect.dispatchEvent(new Event('change'));
+    renderDraftProducts();
+  };
+
+  document.getElementById('kapiForm').onsubmit = async e => {
+    e.preventDefault();
+    if (!draftProducts.length) return showToast('En az 1 ürün ekleyin!');
+    if (!currentKapiPhotos.length) return showToast('Kapı fotoğrafı zorunludur!');
+    const yon = document.querySelector('input[name="hareketYonu"]:checked')?.value || 'GELEN';
+    const rec = {
+      id: 'H-' + Date.now(),
+      yon,
+      tarih: document.getElementById('tarih').value,
+      firma: toTrUpper(document.getElementById('firma').value.trim()),
+      aracPlaka: normalizePlate(document.getElementById('aracPlaka').value.trim()),
+      dorsePlaka: normalizePlate(document.getElementById('dorsePlaka').value.trim()),
+      surucu: toTrUpper(document.getElementById('surucu').value.trim()),
+      urunler: [...draftProducts],
+      kapiFotolar: [...currentKapiPhotos],
+      durum: yon === 'GELEN' ? 'GİRİŞ YAPILDI' : 'ÇIKIŞ YAPILDI',
+      islemiYapan: currentSession?.adSoyad || 'SİSTEM'
+    };
+    records.unshift(rec);
+    safeSetStorage(STORAGE_KEY, JSON.stringify(records));
+    if (supabaseClient) {
+      try { await supabaseClient.from('depo_kayitlari').upsert([{ id: rec.id, payload: rec, updated_at: new Date().toISOString() }], { onConflict: 'id' }); } catch (_) {}
+    }
+    addLog(`${yon} KAYIT`, `${rec.aracPlaka} (${rec.urunler.length} ürün)`);
+    draftProducts = []; currentKapiPhotos = [];
+    document.getElementById('kapiFotoPreview').innerHTML = '';
+    renderDraftProducts(); document.getElementById('kapiForm').reset(); setDefaultDate();
+    renderAll(); showToast('✅ Kayıt eklendi.');
+  };
+
+  function fillDatalist(id, values) {
+    const dl = document.getElementById(id);
+    if (!dl) return;
+    const uniq = Array.from(new Set(values.map(v => String(v || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'tr'));
+    dl.innerHTML = uniq.map(v => `<option value="${escapeHtml(v)}"></option>`).join('');
+  }
+  function populateDatalists() {
+    fillDatalist('dlFirmalar', records.map(r => r.firma));
+    fillDatalist('dlPlakalar', records.map(r => r.aracPlaka));
+    fillDatalist('dlDorseler', records.map(r => r.dorsePlaka));
+    fillDatalist('dlSuruculer', records.map(r => r.surucu));
+    fillDatalist('dlUrunDetay', records.flatMap(r => (r.urunler || []).map(u => u.detayNo)));
+    fillDatalist('dlTelefon', staffList.map(s => s.telefon));
+    fillDatalist('dlGorev', staffList.map(s => s.gorev));
+    fillDatalist('dlPersonelKod', staffList.map(s => s.kullaniciAdi));
+    const cariNames = new Set([
+      ...records.map(r => toTrUpper(r.firma)),
+      ...cariCards.map(c => toTrUpper(c.firma))
+    ]);
+    fillDatalist('dlCariFirmalar', Array.from(cariNames));
+  }
+
+  function normalizeCariKart(raw) {
     return {
-      id: c?.id || ('C-' + Date.now()),
-      firma: toTrUpper(c?.firma || ''),
-      vergiNo: toTrUpper(c?.vergiNo || ''),
-      free_time_gun: Number(c?.free_time_gun) || 0,
-      acilisUsd: Number(c?.acilisUsd) || 0,
-      acilisTl: Number(c?.acilisTl) || 0
+      id: raw?.id || ('C-' + Date.now()),
+      firma: toTrUpper(raw?.firma || ''),
+      vergiNo: toTrUpper(raw?.vergiNo || ''),
+      free_time_gun: Math.max(0, parseInt(raw?.free_time_gun ?? 0, 10) || 0),
+      acilisUsd: parseFloat(raw?.acilisUsd) || 0,
+      acilisTl: parseFloat(raw?.acilisTl) || 0
     };
   }
-
-  function getCariKartByFirma(fUpper) {
-    return normalizeCariKart(cariCards.find(c => toTrUpper(c.firma) === fUpper) || { firma: fUpper });
+  function getCariKartByFirma(name) {
+    const f = toTrUpper(name || '');
+    return normalizeCariKart(cariCards.find(c => toTrUpper(c.firma) === f) || { firma: f });
   }
-
-  function getCompanyWorkOrderSummaryMap() {
-    const map = new Map();
-    records.forEach(r => {
-      const f = toTrUpper(r.firma || '');
-      if (!f) return;
-      const cur = map.get(f) || { totalOrders: 0, openOrders: 0, pendingItems: 0 };
-      cur.totalOrders += 1;
-      if (r.durum !== 'ÇIKIŞ YAPILDI') cur.openOrders += 1;
-      cur.pendingItems += (r.urunler || []).length;
-      map.set(f, cur);
-    });
-    return map;
+  function saveCariData() {
+    safeSetStorage(CARI_CARDS_KEY, JSON.stringify(cariCards));
+    safeSetStorage(CARI_MOVS_KEY, JSON.stringify(cariMovs));
   }
-
   function formatUsdTryPair(usdVal, tlVal) {
     if (!isAdminRole()) return 'YETKİ YOK';
-    const fmt = (n, sym) => (n < 0 ? '-' : '') + sym + Math.abs(n).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-    return `${fmt(Number(usdVal) || 0, '$')} / ${fmt(Number(tlVal) || 0, '₺')}`;
+    const fmt = (n, sym) => (n < 0 ? '-' : '') + sym + Math.abs(Number(n) || 0).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+    return `${fmt(usdVal, '$')} / ${fmt(tlVal, '₺')}`;
   }
+
+  function switchCariSubPanel(mode) {
+    document.getElementById('cariPanelCards').style.display = mode === 'cards' ? 'block' : 'none';
+    document.getElementById('cariPanelMovs').style.display = mode === 'movs' ? 'block' : 'none';
+    document.getElementById('btnCariSubOverview').className = 'btn ' + (mode === 'overview' ? 'btn-primary' : 'btn-secondary');
+    document.getElementById('btnCariSubCards').className = 'btn ' + (mode === 'cards' ? 'btn-primary' : 'btn-secondary');
+    document.getElementById('btnCariSubMovs').className = 'btn ' + (mode === 'movs' ? 'btn-primary' : 'btn-secondary');
+  }
+  document.getElementById('btnCariSubOverview').onclick = () => switchCariSubPanel('overview');
+  document.getElementById('btnCariSubCards').onclick = () => switchCariSubPanel('cards');
+  document.getElementById('btnCariSubMovs').onclick = () => switchCariSubPanel('movs');
 
   function showDetailModal(title, sub, sections) {
     document.getElementById('detailModalTitle').textContent = title;
-    document.getElementById('detailModalSub').textContent = sub;
-    const body = document.getElementById('detailModalBody');
-    body.innerHTML = '';
-    sections.forEach(s => {
-      const div = document.createElement('div');
-      div.className = 'added-item';
-      div.innerHTML = `<strong>${escapeHtml(s.label)}</strong><div style="margin-top:4px;font-size:0.84rem;">${escapeHtml(s.text)}</div>`;
-      body.appendChild(div);
+    document.getElementById('detailModalSub').textContent = sub || '';
+    const body = document.getElementById('detailModalBody'); body.innerHTML = '';
+    (sections || []).forEach(sec => {
+      const box = document.createElement('div'); box.className = 'added-item'; box.style.flexDirection = 'column'; box.style.alignItems = 'flex-start';
+      box.innerHTML = `<strong>${escapeHtml(sec.label || '')}</strong><div style="font-size:0.84rem;white-space:pre-line;">${escapeHtml(sec.text || '')}</div>`;
+      body.appendChild(box);
     });
     document.getElementById('detailModal').classList.add('open');
   }
@@ -256,185 +1018,287 @@
     const c = getCariKartByFirma(fUpper);
     const sections = [{
       label: 'Cari Kart Özeti',
-      text: `Durum: ${hasCard ? 'Cari Kartlı' : 'Kart Yok'} | Vergi/İletişim: ${c.vergiNo || '-'} | Free Time: ${c.free_time_gun} Gün | Açılış: ${formatUsdTryPair(c.acilisUsd, c.acilisTl)}`
+      text: `Durum: ${hasCard ? 'Cari Kartlı' : 'Kart Yok'} | Vergi/İletişim: ${c.vergiNo || '-'} | Free Time: ${c.free_time_gun} Gün | Açılış: ${formatUsdTryPair(c.acilisUsd || 0, c.acilisTl || 0)}`
     }];
-    if (!fMovs.length) {
-      sections.push({ label: 'Hareketler', text: 'Bu firmaya ait cari hareket kaydı bulunmuyor.' });
-    } else {
-      fMovs.forEach(m => {
-        const sym = (m.currency || 'USD') === 'TL' ? '₺' : '$';
-        const amt = isAdminRole() ? `${(Number(m.tutar) || 0).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} ${sym}` : 'YETKİ YOK';
-        sections.push({
-          label: `${formatDateDDMMYYYY(m.tarih)} • ${m.tip || '-'}`,
-          text: `Tutar: ${amt} | Açıklama: ${m.aciklama || '-'} | Durum: ${m.locked ? 'Kilitli' : 'Açık'}`
-        });
+    if (!fMovs.length) sections.push({ label: 'Hareketler', text: 'Bu firmaya ait cari hareket kaydı bulunmuyor.' });
+    else fMovs.forEach(m => {
+      const sym = (m.currency || 'USD') === 'TL' ? '₺' : '$';
+      sections.push({
+        label: `${formatDateDDMMYYYY(m.tarih || '-')} • ${m.tip || '-'}`,
+        text: `Tutar: ${formatAmountForRole((parseFloat(m.tutar) || 0).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' ' + sym)} | Açıklama: ${m.aciklama || '-'} | Durum: ${m.locked ? 'Kilitli' : 'Açık'}`
       });
-    }
+    });
     showDetailModal(`💼 Firma Cari Detayı — ${fUpper}`, `Toplam ${fMovs.length} hareket`, sections);
   }
 
-  function switchCariSubPanel(mode) {
-    document.getElementById('cariPanelCards').style.display = mode === 'cards' ? 'block' : 'none';
-    document.getElementById('cariPanelMovs').style.display = mode === 'movs' ? 'block' : 'none';
-    document.getElementById('btnCariSubOverview').className = 'btn ' + (mode === 'overview' ? 'btn-primary' : 'btn-secondary');
-    document.getElementById('btnCariSubCards').className = 'btn ' + (mode === 'cards' ? 'btn-primary' : 'btn-secondary');
-    document.getElementById('btnCariSubMovs').className = 'btn ' + (mode === 'movs' ? 'btn-primary' : 'btn-secondary');
-  }
-
-  function fillCariCardForm(firmaName) {
-    const c = getCariKartByFirma(firmaName);
-    document.getElementById('cariVergiNo').value = c.vergiNo;
-    document.getElementById('cariAcilisUsd').value = c.acilisUsd;
-    document.getElementById('cariAcilisTl').value = c.acilisTl;
-    document.getElementById('cariFreeTimeGun').value = c.free_time_gun;
-  }
-
   function renderCariKartlar() {
+    populateDatalists();
+    const dateEl = document.getElementById('cariMovTarih');
+    if (dateEl && !dateEl.value) dateEl.value = new Date().toISOString().slice(0, 10);
+    const admin = isAdminRole();
     const cardsTbody = document.getElementById('cariCardsTbody');
-    if (!cardsTbody) return;
-
+    const movsTbody = document.getElementById('cariMovsTbody');
     const searchQ = toTrUpper((document.getElementById('cariFilterSearch')?.value || '').trim());
     const statusFilter = document.getElementById('cariFilterCardStatus')?.value || 'ALL';
 
     const cardMap = new Map();
-    cariCards.forEach(c => {
-      const f = toTrUpper(c.firma || '');
-      if (f) cardMap.set(f, normalizeCariKart(c));
-    });
+    cariCards.forEach(c => { const f = toTrUpper(c.firma || ''); if (f) cardMap.set(f, normalizeCariKart(c)); });
+    const allFirmas = new Set([...cardMap.keys(), ...records.map(r => toTrUpper(r.firma || '')).filter(Boolean), ...cariMovs.map(m => toTrUpper(m.firma || '')).filter(Boolean)]);
 
-    const woMap = getCompanyWorkOrderSummaryMap();
-    const allFirmas = new Set([
-      ...cardMap.keys(),
-      ...woMap.keys(),
-      ...cariMovs.map(m => toTrUpper(m.firma || '')).filter(Boolean)
-    ]);
-
-    document.getElementById('dlCariFirmalar').innerHTML = Array.from(allFirmas)
-      .sort((a, b) => a.localeCompare(b, 'tr'))
-      .map(f => `<option value="${escapeHtml(f)}"></option>`).join('');
-
-    let tBorcUsd = 0, tAlacakUsd = 0, tBakiyeUsd = 0;
-    let tBorcTl = 0, tAlacakTl = 0, tBakiyeTl = 0;
-    let withCardCount = 0, draftCount = 0;
-
+    let tBorcUsd = 0, tAlacakUsd = 0, tBakiyeUsd = 0, tBorcTl = 0, tAlacakTl = 0, tBakiyeTl = 0, withCardCount = 0, draftCount = 0;
     const rows = Array.from(allFirmas).map(fUpper => {
       const hasCard = cardMap.has(fUpper);
       const c = hasCard ? cardMap.get(fUpper) : normalizeCariKart({ firma: fUpper });
       if (hasCard) withCardCount += 1; else draftCount += 1;
-
       const fMovs = cariMovs.filter(m => toTrUpper(m.firma || '') === fUpper);
-      const borcUsd = fMovs.filter(m => m.tip === 'BORÇ' && (m.currency || 'USD') === 'USD').reduce((s, m) => s + (Number(m.tutar) || 0), 0);
-      const alacakUsd = fMovs.filter(m => m.tip === 'TAHSİLAT' && (m.currency || 'USD') === 'USD').reduce((s, m) => s + (Number(m.tutar) || 0), 0);
-      const bakiyeUsd = c.acilisUsd + borcUsd - alacakUsd;
-
-      const borcTl = fMovs.filter(m => m.tip === 'BORÇ' && m.currency === 'TL').reduce((s, m) => s + (Number(m.tutar) || 0), 0);
-      const alacakTl = fMovs.filter(m => m.tip === 'TAHSİLAT' && m.currency === 'TL').reduce((s, m) => s + (Number(m.tutar) || 0), 0);
-      const bakiyeTl = c.acilisTl + borcTl - alacakTl;
-
+      const borcUsd = fMovs.filter(m => m.tip === 'BORÇ' && (m.currency || 'USD') === 'USD').reduce((s, m) => s + (parseFloat(m.tutar) || 0), 0);
+      const alacakUsd = fMovs.filter(m => m.tip === 'TAHSİLAT' && (m.currency || 'USD') === 'USD').reduce((s, m) => s + (parseFloat(m.tutar) || 0), 0);
+      const bakiyeUsd = (c.acilisUsd || 0) + borcUsd - alacakUsd;
+      const borcTl = fMovs.filter(m => m.tip === 'BORÇ' && m.currency === 'TL').reduce((s, m) => s + (parseFloat(m.tutar) || 0), 0);
+      const alacakTl = fMovs.filter(m => m.tip === 'TAHSİLAT' && m.currency === 'TL').reduce((s, m) => s + (parseFloat(m.tutar) || 0), 0);
+      const bakiyeTl = (c.acilisTl || 0) + borcTl - alacakTl;
       tBorcUsd += borcUsd; tAlacakUsd += alacakUsd; tBakiyeUsd += bakiyeUsd;
       tBorcTl += borcTl; tAlacakTl += alacakTl; tBakiyeTl += bakiyeTl;
-
-      const pendingItems = woMap.get(fUpper)?.pendingItems || 0;
-      return { fUpper, hasCard, c, pendingItems, borcUsd, alacakUsd, bakiyeUsd, borcTl, alacakTl, bakiyeTl };
+      return { fUpper, hasCard, c, borcUsd, alacakUsd, bakiyeUsd, borcTl, alacakTl, bakiyeTl };
     }).filter(r => {
       if (statusFilter === 'WITH_CARD' && !r.hasCard) return false;
       if (statusFilter === 'NO_CARD' && r.hasCard) return false;
       if (statusFilter === 'OPEN_BALANCE' && Math.abs(r.bakiyeUsd) < 0.005 && Math.abs(r.bakiyeTl) < 0.005) return false;
-      if (searchQ && !`${r.fUpper} ${r.c.vergiNo}`.includes(searchQ)) return false;
+      if (searchQ && !`${r.fUpper} ${r.c.vergiNo || ''}`.includes(searchQ)) return false;
       return true;
-    }).sort((a, b) => (b.pendingItems - a.pendingItems) || a.fUpper.localeCompare(b.fUpper, 'tr'));
+    }).sort((a, b) => a.fUpper.localeCompare(b.fUpper, 'tr'));
 
-    cardsTbody.innerHTML = '';
-    if (!rows.length) {
-      cardsTbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">Filtreye uygun firma bulunamadı.</td></tr>';
-    } else {
-      rows.forEach(r => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td><strong>${escapeHtml(r.fUpper)}</strong></td>
-          <td>${r.hasCard ? 'Cari Kartlı' : 'Kart Yok'}</td>
-          <td>${escapeHtml(formatUsdTryPair(r.borcUsd, r.borcTl))}</td>
-          <td>${escapeHtml(formatUsdTryPair(r.alacakUsd, r.alacakTl))}</td>
-          <td><strong>${escapeHtml(formatUsdTryPair(r.bakiyeUsd, r.bakiyeTl))}</strong></td>
-          <td class="action-cell">
-            ${r.hasCard
-              ? `<button type="button" class="btn btn-secondary btn-sm" data-detail="1">Detay</button>
-                 <button type="button" class="btn btn-primary btn-sm" data-open="1">Düzenle</button>`
-              : `<button type="button" class="btn btn-primary btn-sm" data-open="1">Kart Oluştur</button>`
-            }
-            ${r.hasCard && isAdminRole() ? `<button type="button" class="btn btn-danger btn-sm" data-del="${escapeHtml(r.c.id)}">Sil</button>` : ''}
-          </td>
-        `;
-        tr.querySelector('[data-detail]')?.addEventListener('click', () => openCompanyLedgerDetail(r.fUpper, r.hasCard));
-        tr.querySelector('[data-open]')?.addEventListener('click', () => {
-          document.getElementById('cariFirmaSelect').value = r.fUpper;
-          fillCariCardForm(r.fUpper);
-          switchCariSubPanel('cards');
-        });
-        tr.querySelector('[data-del]')?.addEventListener('click', () => {
-          if (!confirm(`${r.fUpper} cari kartı silinsin mi?`)) return;
-          cariCards = cariCards.filter(x => x.id !== r.c.id);
-          saveCariData();
-          renderCariKartlar();
-        });
-        cardsTbody.appendChild(tr);
+    cardsTbody.innerHTML = rows.length ? '' : '<tr><td colspan="6" style="color:var(--muted);">Filtreye uygun firma bulunamadı.</td></tr>';
+    rows.forEach(r => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(r.fUpper)}</strong></td>
+        <td>${r.hasCard ? 'Cari Kartlı' : 'Kart Yok'}</td>
+        <td>${escapeHtml(formatUsdTryPair(r.borcUsd, r.borcTl))}</td>
+        <td>${escapeHtml(formatUsdTryPair(r.alacakUsd, r.alacakTl))}</td>
+        <td><strong>${escapeHtml(formatUsdTryPair(r.bakiyeUsd, r.bakiyeTl))}</strong></td>
+        <td class="action-cell">
+          ${r.hasCard
+            ? `<button type="button" class="btn btn-secondary btn-sm" data-detail="1">Detay</button><button type="button" class="btn btn-primary btn-sm" data-edit="1">Düzenle</button>`
+            : `<button type="button" class="btn btn-primary btn-sm" data-edit="1">Kart Oluştur</button>`}
+          ${r.hasCard && admin ? `<button type="button" class="btn btn-danger btn-sm" data-del="1">Sil</button>` : ''}
+        </td>
+      `;
+      tr.querySelector('[data-detail]')?.addEventListener('click', () => openCompanyLedgerDetail(r.fUpper, r.hasCard));
+      tr.querySelector('[data-edit]')?.addEventListener('click', () => {
+        document.getElementById('cariFirmaSelect').value = r.fUpper;
+        document.getElementById('cariVergiNo').value = r.c.vergiNo || '';
+        document.getElementById('cariAcilisUsd').value = r.c.acilisUsd ?? 0;
+        document.getElementById('cariAcilisTl').value = r.c.acilisTl ?? 0;
+        document.getElementById('cariFreeTimeGun').value = r.c.free_time_gun ?? 0;
+        switchCariSubPanel('cards');
       });
-    }
+      tr.querySelector('[data-del]')?.addEventListener('click', () => {
+        cariCards = cariCards.filter(x => x.id !== r.c.id);
+        saveCariData(); addLog('CARİ KART SİLİNDİ', r.fUpper); renderCariKartlar();
+      });
+      cardsTbody.appendChild(tr);
+    });
 
     document.getElementById('cariStatCount').textContent = String(allFirmas.size);
     document.getElementById('cariStatDraftSub').textContent = `${withCardCount} Cari Kartlı / ${draftCount} Kart Yok`;
     document.getElementById('cariStatBorc').textContent = formatUsdTryPair(tBorcUsd, tBorcTl);
     document.getElementById('cariStatAlacak').textContent = formatUsdTryPair(tAlacakUsd, tAlacakTl);
     document.getElementById('cariStatBakiye').textContent = formatUsdTryPair(tBakiyeUsd, tBakiyeTl);
+
+    movsTbody.innerHTML = cariMovs.length ? '' : '<tr><td colspan="9" style="color:var(--muted);">Henüz cari hareket girilmedi.</td></tr>';
+    cariMovs.forEach(m => {
+      const sym = (m.currency || 'USD') === 'TL' ? '₺' : '$';
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${escapeHtml(formatDateDDMMYYYY(m.tarih))}</td>
+        <td><strong>${escapeHtml(m.firma)}</strong></td>
+        <td>${escapeHtml(m.tip)}</td>
+        <td>${escapeHtml(m.kalem ? (CARI_TARIFF_LABELS[m.kalem] || m.kalem) : 'SERBEST')}</td>
+        <td>${escapeHtml(formatAmountForRole((parseFloat(m.tutar) || 0).toFixed(2) + ' ' + sym))}</td>
+        <td><strong>${escapeHtml(formatAmountForRole((parseFloat(m.tutar) || 0).toFixed(2) + ' ' + sym))}</strong></td>
+        <td>${escapeHtml(m.aciklama || '-')}</td>
+        <td>${m.locked ? '🔒 KİLİTLİ' : 'AÇIK'}</td>
+        <td>${admin && !m.locked ? `<button type="button" class="btn btn-danger btn-sm" data-delmov="${escapeHtml(m.id)}">Sil</button>` : (m.locked ? '🔒' : '-')}</td>
+      `;
+      tr.querySelector('[data-delmov]')?.addEventListener('click', () => {
+        cariMovs = cariMovs.filter(x => x.id !== m.id);
+        saveCariData(); renderCariKartlar();
+      });
+      movsTbody.appendChild(tr);
+    });
   }
 
-  document.getElementById('btnCariSubOverview').onclick = () => switchCariSubPanel('overview');
-  document.getElementById('btnCariSubCards').onclick = () => switchCariSubPanel('cards');
-  document.getElementById('btnCariSubMovs').onclick = () => switchCariSubPanel('movs');
   document.getElementById('cariFilterSearch').oninput = renderCariKartlar;
   document.getElementById('cariFilterCardStatus').onchange = renderCariKartlar;
-
   document.getElementById('btnSaveCariCard').onclick = () => {
+    if (!isAdminRole()) return showToast('❌ Cari kart için ADMİN yetkisi gerekir!');
     const firma = toTrUpper(document.getElementById('cariFirmaSelect').value.trim());
     if (!firma) return showToast('Firma adı zorunludur!');
-    const idx = cariCards.findIndex(c => toTrUpper(c.firma) === firma);
-    const card = normalizeCariKart({
-      id: idx >= 0 ? cariCards[idx].id : ('C-' + Date.now()),
+    const existing = cariCards.find(c => toTrUpper(c.firma) === firma);
+    const payload = normalizeCariKart({
+      id: existing?.id || ('C-' + Date.now()),
       firma,
       vergiNo: document.getElementById('cariVergiNo').value.trim(),
       acilisUsd: document.getElementById('cariAcilisUsd').value,
       acilisTl: document.getElementById('cariAcilisTl').value,
       free_time_gun: document.getElementById('cariFreeTimeGun').value
     });
-    if (idx >= 0) cariCards[idx] = card; else cariCards.unshift(card);
-    saveCariData();
-    renderCariKartlar();
-    showToast('✅ Cari kart kaydedildi.');
+    if (existing) Object.assign(existing, payload); else cariCards.unshift(payload);
+    saveCariData(); addLog('CARİ KART KAYDEDİLDİ', firma); renderCariKartlar(); showToast('✅ Cari kart kaydedildi.');
   };
-
   document.getElementById('btnAddCariMov').onclick = () => {
+    if (!isAdminRole()) return showToast('❌ Cari hareket için ADMİN yetkisi gerekir!');
     const firma = toTrUpper(document.getElementById('cariMovFirma').value.trim());
-    const tutar = Number(document.getElementById('cariMovTutar').value);
-    if (!firma || !tutar) return showToast('Firma ve tutar zorunludur!');
+    const tutar = parseFloat(document.getElementById('cariMovTutar').value || '0');
+    if (!firma || !tutar || tutar <= 0) return showToast('Firma ve geçerli tutar zorunludur!');
     cariMovs.unshift({
-      id: 'CM-' + Date.now(),
-      firma,
+      id: 'CM-' + Date.now(), firma,
       tarih: document.getElementById('cariMovTarih').value || new Date().toISOString().slice(0, 10),
       tip: document.getElementById('cariMovTip').value,
       currency: document.getElementById('cariMovCurr').value,
-      tutar,
-      aciklama: toTrUpper(document.getElementById('cariMovAciklama').value.trim()),
-      locked: true
+      tutar, locked: Boolean(document.getElementById('cariMovLocked').checked),
+      aciklama: toTrUpper(document.getElementById('cariMovAciklama').value.trim())
     });
-    saveCariData();
-    document.getElementById('cariMovTutar').value = '';
-    document.getElementById('cariMovAciklama').value = '';
-    renderCariKartlar();
-    showToast('✅ Hareket eklendi.');
+    saveCariData(); document.getElementById('cariMovTutar').value = ''; document.getElementById('cariMovAciklama').value = '';
+    renderCariKartlar(); showToast('✅ Cari hareket eklendi.');
   };
 
-  document.getElementById('cariMovTarih').value = new Date().toISOString().slice(0, 10);
-  renderCariKartlar();
+  function renderStats() {
+    document.getElementById('statTotal').textContent = records.length;
+    document.getElementById('statGelen').textContent = records.filter(r => r.yon === 'GELEN').length;
+    document.getElementById('statGiden').textContent = records.filter(r => r.yon === 'GİDEN').length;
+    document.getElementById('statUrunToplam').textContent = records.reduce((s, r) => s + (r.urunler?.length || 0), 0);
+  }
+  function renderRecords() {
+    const q = toTrUpper(document.getElementById('filterText').value.trim());
+    const yon = document.getElementById('filterYon').value;
+    const nevi = document.getElementById('filterNevi').value;
+    const list = records.filter(r => (!yon || r.yon === yon) && (!nevi || (r.urunler || []).some(u => u.nevi === nevi)) && (!q || `${r.firma} ${r.aracPlaka} ${(r.urunler||[]).map(u=>u.detayNo).join(' ')}`.includes(q)));
+    const tbody = document.getElementById('kayitlarTbody'); tbody.innerHTML = '';
+    list.forEach(r => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${escapeHtml(formatDateTimeDDMMYYYY(r.tarih))}</td><td>${escapeHtml(r.yon)}</td><td>${escapeHtml(r.firma)}</td><td>${escapeHtml(r.aracPlaka)}</td><td>${(r.urunler||[]).map(u=>`${escapeHtml(u.nevi)}: <strong>${escapeHtml(u.detayNo)}</strong>`).join('<br>')}</td><td>${getRecordPhotos(r).length} foto</td><td>${escapeHtml(r.durum || '-')}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+  document.getElementById('filterText').oninput = renderRecords;
+  document.getElementById('filterYon').onchange = renderRecords;
+  document.getElementById('filterNevi').onchange = renderRecords;
+
+  function renderIsEmirleri() {
+    const tbody = document.getElementById('isEmriTbody'); tbody.innerHTML = '';
+    records.forEach(r => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${escapeHtml(formatDateTimeDDMMYYYY(r.tarih))}</td><td>${escapeHtml(r.yon)}</td><td>${escapeHtml(r.firma)}</td><td>${escapeHtml(r.aracPlaka)}</td><td>${(r.urunler||[]).length} ÜRÜN</td><td>${escapeHtml(r.durum || '-')}</td><td>-</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+  function renderPersonel() {
+    document.getElementById('perCountText').textContent = `${staffList.length} PERSONEL`;
+    const isAdmin = currentSession?.rol === 'ADMİN';
+    const tbody = document.getElementById('personelTbody'); tbody.innerHTML = '';
+    staffList.forEach(p => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${escapeHtml(p.adSoyad)}</td><td>${escapeHtml(p.kullaniciAdi)}</td><td>${escapeHtml(p.telefon||'-')}</td><td>${escapeHtml(p.gorev||'-')}</td><td>${escapeHtml(p.rol)}</td><td>-</td><td>-</td>`;
+      if (isAdmin && toTrUpper(p.kullaniciAdi) !== 'ADMIN') {
+        const b = document.createElement('button'); b.type='button'; b.className='btn btn-danger btn-sm'; b.textContent='Sil';
+        b.onclick = () => { staffList = staffList.filter(x => x.id !== p.id); safeSetStorage(STAFF_KEY, JSON.stringify(staffList)); renderPersonel(); };
+        tr.children[6].innerHTML = ''; tr.children[6].appendChild(b);
+      }
+      tbody.appendChild(tr);
+    });
+    const pending = pwdRequests.filter(r => r.status === 'PENDING');
+    document.getElementById('pwdReqInlineCount').textContent = `${pending.length} TALEP`;
+    document.getElementById('btnAdminApprovals').style.display = isAdmin ? 'inline-flex' : 'none';
+    document.getElementById('pendingReqCountBadge').textContent = String(pending.length);
+  }
+  function renderLogs() {
+    const tbody = document.getElementById('logsTbody'); tbody.innerHTML = '';
+    logs.forEach(l => { const tr = document.createElement('tr'); tr.innerHTML = `<td>${escapeHtml(l.time)}</td><td>${escapeHtml(l.user)}</td><td>${escapeHtml(l.role)}</td><td>${escapeHtml(l.action)}</td><td>${escapeHtml(l.detail)}</td>`; tbody.appendChild(tr); });
+  }
+  function renderAll() { populateDatalists(); renderStats(); renderRecords(); renderIsEmirleri(); renderPersonel(); renderLogs(); renderCariKartlar(); }
+
+  document.getElementById('personelForm').onsubmit = e => {
+    e.preventDefault();
+    if (!isAdminRole()) return showToast('❌ Personel ekleme için ADMİN yetkisi gerekir!');
+    staffList.push({
+      id: 'P-' + Date.now(),
+      adSoyad: toTrUpper(document.getElementById('perAdSoyad').value.trim()),
+      kullaniciAdi: toTrUpper(document.getElementById('perKullaniciAdi').value.trim()),
+      sifre: document.getElementById('perSifre').value,
+      telefon: document.getElementById('perTelefon').value.trim(),
+      gorev: toTrUpper(document.getElementById('perGorev').value.trim()),
+      rol: document.getElementById('perRol').value
+    });
+    safeSetStorage(STAFF_KEY, JSON.stringify(staffList));
+    e.target.reset(); renderPersonel(); showToast('✅ Personel eklendi.');
+  };
+
+  document.getElementById('btnShowForgot').onclick = () => { document.getElementById('loginBox').style.display='none'; document.getElementById('forgotBox').style.display='block'; };
+  document.getElementById('btnBackLogin').onclick = () => { document.getElementById('forgotBox').style.display='none'; document.getElementById('loginBox').style.display='block'; };
+  document.getElementById('forgotForm').onsubmit = e => {
+    e.preventDefault();
+    pwdRequests.unshift({ id: 'PR-' + Date.now(), kullaniciAdi: toTrUpper(document.getElementById('fpUser').value.trim()), telefon: document.getElementById('fpPhone').value.trim(), newPass: document.getElementById('fpNewPass').value, status: 'PENDING' });
+    safeSetStorage(PWD_REQ_KEY, JSON.stringify(pwdRequests));
+    e.target.reset(); document.getElementById('btnBackLogin').click(); showToast('✅ Talep ADMİN onayına gönderildi.');
+  };
+
+  document.getElementById('loginForm').onsubmit = e => {
+    e.preventDefault();
+    const u = toTrUpper(document.getElementById('loginUser').value.trim());
+    const p = document.getElementById('loginPass').value;
+    const found = staffList.find(x => x.kullaniciAdi === u && x.sifre === p);
+    if (!found) return showToast('❌ Hatalı kullanıcı kodu veya şifre!');
+    currentSession = { id: found.id, adSoyad: found.adSoyad, kullaniciAdi: found.kullaniciAdi, rol: found.rol };
+    safeSetStorage(SESSION_KEY, JSON.stringify(currentSession));
+    updateAuthUI();
+  };
+  document.getElementById('btnLogout').onclick = () => { currentSession = null; localStorage.removeItem(SESSION_KEY); updateAuthUI(); };
+  function updateAuthUI() {
+    const scr = document.getElementById('authScreen');
+    if (currentSession) { scr.classList.add('hidden'); document.getElementById('activeUserBadge').textContent = `${currentSession.adSoyad} (${currentSession.rol})`; renderAll(); }
+    else scr.classList.remove('hidden');
+  }
+
+  function setDefaultDate() {
+    const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    document.getElementById('tarih').value = d.toISOString().slice(0, 16);
+  }
+  function initSupabase() {
+    const saved = safeParseJson(SB_CFG_KEY, null) || { url: EMBEDDED_SUPABASE_CONFIG.url, key: EMBEDDED_SUPABASE_CONFIG.anonKey };
+    if (saved?.url && saved?.key && window.supabase) {
+      document.getElementById('sbUrl').value = saved.url;
+      document.getElementById('sbKey').value = saved.key;
+      try {
+        supabaseClient = window.supabase.createClient(saved.url, saved.key);
+        document.getElementById('syncDot').classList.add('online');
+        document.getElementById('syncText').textContent = 'Supabase Bağlı';
+      } catch (_) {}
+    }
+  }
+  document.getElementById('btnSaveSb').onclick = () => {
+    safeSetStorage(SB_CFG_KEY, JSON.stringify({ url: document.getElementById('sbUrl').value.trim(), key: document.getElementById('sbKey').value.trim() }));
+    initSupabase(); showToast('✅ Supabase ayarları kaydedildi.');
+  };
+  document.getElementById('btnClearSb').onclick = () => { localStorage.removeItem(SB_CFG_KEY); supabaseClient = null; document.getElementById('syncDot').classList.remove('online'); document.getElementById('syncText').textContent = 'Yerel Mod (localStorage)'; };
+
+  const DEFAULT_LOGO = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxMjAgMTIwJz48Y2lyY2xlIGN4PSc2MCcgY3k9JzYwJyByPSc1OCcgZmlsbD0nIzBmMTcyYScvPjx0ZXh0IHg9JzYwJyB5PSc2OCcgdGV4dC1hbmNob3I9J21pZGRsZScgZm9udC1mYW1pbHk9J0FyaWFsLHNhbnMtc2VyaWYnIGZvbnQtd2VpZ2h0PSc4MDAnIGZvbnQtc2l6ZT0nMjYnIGZpbGw9JyNmNTllMGInPkxPQ0E8L3RleHQ+PC9zdmc+";
+  document.querySelectorAll('.app-logo-img').forEach(img => { img.src = localStorage.getItem(LOGO_KEY) || DEFAULT_LOGO; });
+  document.getElementById('customLogoInput').onchange = async e => {
+    const urls = await readFilesAsDataUrls(e.target.files);
+    if (!urls.length) return;
+    safeSetStorage(LOGO_KEY, urls[0]);
+    document.querySelectorAll('.app-logo-img').forEach(img => { img.src = urls[0]; });
+  };
+  document.getElementById('btnResetLogo').onclick = () => {
+    localStorage.removeItem(LOGO_KEY);
+    document.querySelectorAll('.app-logo-img').forEach(img => { img.src = DEFAULT_LOGO; });
+  };
+  document.getElementById('btnClearForm').onclick = () => { draftProducts = []; currentKapiPhotos = []; document.getElementById('kapiFotoPreview').innerHTML = ''; renderDraftProducts(); document.getElementById('kapiForm').reset(); setDefaultDate(); };
+  document.getElementById('btnRunReport').onclick = () => showToast(`Rapor: ${records.length} toplam kayıt.`);
+
+  bindAutoUppercase(); setDefaultDate(); initSupabase(); updateAuthUI(); renderAll();
 </script>
 </body>
 </html>
