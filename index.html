@@ -301,11 +301,11 @@
       <form id="forgotForm" autocomplete="off">
         <div class="form-group" style="margin-bottom:10px;">
           <label for="fpUser">Kullanıcı Kodu <span class="req">*</span></label>
-          <input type="text" id="fpUser" required />
+          <input type="text" id="fpUser" list="dlPersonelKod" required />
         </div>
         <div class="form-group" style="margin-bottom:10px;">
           <label for="fpPhone">Kayıtlı Telefon <span class="req">*</span></label>
-          <input type="text" id="fpPhone" required />
+          <input type="text" id="fpPhone" list="dlTelefon" required />
         </div>
         <div class="form-group" style="margin-bottom:14px;">
           <label for="fpNewPass">Yeni Şifre <span class="req">*</span></label>
@@ -324,7 +324,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.9 • Takip Fotoğrafları &amp; ADMIN Silme</span>
+    <span class="badge">v3.10 • Datalist Otomatik Tamamlama &amp; İş Emri Sorgu</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -427,7 +427,7 @@
                 </div>
                 <div class="form-group">
                   <label for="muhurNo">Mühür No</label>
-                  <input type="text" id="muhurNo" />
+                  <input type="text" id="muhurNo" list="dlMuhur" />
                 </div>
               </div>
             </div>
@@ -440,7 +440,7 @@
                 </div>
                 <div class="form-group">
                   <label for="mermerAciklama">Blok / Kasa Detayı</label>
-                  <input type="text" id="mermerAciklama" />
+                  <input type="text" id="mermerAciklama" list="dlAciklama" />
                 </div>
               </div>
             </div>
@@ -502,7 +502,7 @@
 
           <div class="form-group">
             <label for="notlar">Ek Notlar</label>
-            <textarea id="notlar" rows="2"></textarea>
+            <textarea id="notlar" list="dlAciklama" rows="2"></textarea>
           </div>
         </div>
 
@@ -547,6 +547,14 @@
       <div class="card-title">
         <span>İş Emirleri (Gelen / Giden — Dolum &amp; Sevk Araç)</span>
         <span style="font-size:0.78rem;color:var(--muted);">Durumu <strong>İŞLEMDE</strong> seçtiğinizde ilgili Dolum / Sevk ekranı açılır</span>
+      </div>
+      <div class="filter-bar">
+        <input type="text" id="ieSearch" list="dlUrunDetay" placeholder="PLAKA, FİRMA, ÜRÜN NO ARA..." />
+        <input type="text" id="ieFirma" list="dlFirmalar" placeholder="FİRMA SEÇ / YAZ..." />
+        <select id="ieYon"><option value="">TÜM YÖNLER</option><option value="GELEN">GELEN</option><option value="GİDEN">GİDEN</option></select>
+        <select id="ieDurum"><option value="">TÜM DURUMLAR</option><option value="GİRİŞ YAPILDI">GİRİŞ YAPILDI</option><option value="İŞLEMDE">İŞLEMDE</option><option value="TAMAMLANDI">TAMAMLANDI</option><option value="ÇIKIŞ YAPILDI">ÇIKIŞ YAPILDI</option></select>
+        <select id="ieOp"><option value="">TÜM İŞLEMLER</option><option value="DOLUM">DOLUM</option><option value="SEVK">SEVK ARAÇ</option><option value="DIGER">DİĞER</option></select>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnIeClear">Temizle</button>
       </div>
       <div class="table-responsive">
         <table>
@@ -625,8 +633,8 @@
           <div class="form-group"><label for="perAdSoyad">Ad Soyad *</label><input type="text" id="perAdSoyad" required /></div>
           <div class="form-group"><label for="perKullaniciAdi">Kullanıcı Kodu *</label><input type="text" id="perKullaniciAdi" name="staff_code_x" autocomplete="new-password" data-lpignore="true" readonly onfocus="this.removeAttribute('readonly')" required /></div>
           <div class="form-group"><label for="perSifre">Şifre *</label><input type="password" id="perSifre" name="staff_pass_x" autocomplete="new-password" data-lpignore="true" readonly onfocus="this.removeAttribute('readonly')" minlength="4" required /></div>
-          <div class="form-group"><label for="perTelefon">Telefon</label><input type="text" id="perTelefon" /></div>
-          <div class="form-group"><label for="perGorev">Görevi</label><input type="text" id="perGorev" /></div>
+          <div class="form-group"><label for="perTelefon">Telefon</label><input type="text" id="perTelefon" list="dlTelefon" /></div>
+          <div class="form-group"><label for="perGorev">Görevi</label><input type="text" id="perGorev" list="dlGorev" /></div>
           <div class="form-group"><label for="perRol">Rol *</label><select id="perRol"><option value="GÜVENLİK">GÜVENLİK</option><option value="OPERATÖR">OPERATÖR</option><option value="ADMİN">ADMİN</option></select></div>
         </div>
         <div style="margin-top:14px;"><button type="submit" class="btn btn-primary">👤 Kaydet</button></div>
@@ -679,6 +687,11 @@
 
 <div id="lightbox"><button id="lightbox-close" type="button">&times;</button><img id="lightbox-img" src="" alt="" /><div id="lightbox-caption"></div></div>
 <datalist id="dlFirmalar"></datalist><datalist id="dlPlakalar"></datalist><datalist id="dlDorseler"></datalist><datalist id="dlSuruculer"></datalist><datalist id="dlUrunDetay"></datalist>
+<datalist id="dlMuhur"></datalist>
+<datalist id="dlAciklama"></datalist>
+<datalist id="dlTelefon"></datalist>
+<datalist id="dlGorev"></datalist>
+<datalist id="dlPersonelKod"></datalist>
 
 <!-- Kayıt Düzenleme Modalı -->
 <div id="editRecordModal" class="modal-backdrop">
@@ -706,7 +719,7 @@
           <input type="file" id="editKapiFoto" accept="image/*" multiple style="display:none;" />
           <div id="editKapiFotoPreview" class="thumb-wrap"></div>
         </div>
-        <div class="form-group full"><label for="editNotlar">Notlar</label><textarea id="editNotlar" rows="2"></textarea></div>
+        <div class="form-group full"><label for="editNotlar">Notlar</label><textarea id="editNotlar" list="dlAciklama" rows="2"></textarea></div>
       </div>
       <div class="product-builder" style="margin-top:14px;">
         <div class="product-builder-title"><span>📦 Ürünler</span><button type="button" class="btn btn-success btn-sm" id="btnEditAddProductRow">➕ Satır Ekle</button></div>
@@ -738,7 +751,7 @@
       </div>
       <div class="form-group">
         <label for="dolumMuhurNo">Mühür No</label>
-        <input type="text" id="dolumMuhurNo" placeholder="ÖRN: MH-445566" />
+        <input type="text" id="dolumMuhurNo" list="dlMuhur" placeholder="ÖRN: MH-445566" />
       </div>
       <div class="form-group">
         <label for="dolumVcmKg">VCM Kantar Ağırlığı (kg) <span class="req">*</span></label>
@@ -746,7 +759,7 @@
       </div>
       <div class="form-group">
         <label for="dolumAciklama">Açıklama</label>
-        <input type="text" id="dolumAciklama" placeholder="DOLUM DETAYI / NOT" />
+        <input type="text" id="dolumAciklama" list="dlAciklama" placeholder="DOLUM DETAYI / NOT" />
       </div>
       <div class="form-group full">
         <label>Dolum Fotoğrafları (Çoklu)</label>
@@ -795,7 +808,7 @@
       </div>
       <div class="form-group">
         <label for="sevkTelefon">Sürücü Telefonu</label>
-        <input type="text" id="sevkTelefon" placeholder="05XX XXX XX XX" />
+        <input type="text" id="sevkTelefon" list="dlTelefon" placeholder="05XX XXX XX XX" />
       </div>
       <div class="form-group">
         <label for="sevkKantarKg">Kantar Ağırlığı (kg) <span class="req">*</span></label>
@@ -803,7 +816,7 @@
       </div>
       <div class="form-group">
         <label for="sevkAciklama">Açıklama</label>
-        <input type="text" id="sevkAciklama" />
+        <input type="text" id="sevkAciklama" list="dlAciklama" />
       </div>
       <div class="form-group">
         <label>Araç Fotoğrafları (Çoklu)</label>
@@ -1340,9 +1353,70 @@
     showToast('🗑️ Kayıt silindi.');
   }
 
-  function renderRecords() {
-    const tbody = document.getElementById('kayitlarTbody'); tbody.innerHTML = '';
+
+  function fillDatalist(id, values) {
+    const dl = document.getElementById(id);
+    if (!dl) return;
+    const uniq = Array.from(new Set(values.map(v => String(v || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'tr'));
+    dl.innerHTML = uniq.map(v => `<option value="${escapeHtml(v)}"></option>`).join('');
+  }
+  function populateDatalists() {
+    const firmalar = [], plakalar = [], dorseler = [], suruculer = [], urunDetay = [], muhurler = [], aciklamalar = [], telefonlar = [], gorevler = [];
     records.forEach(r => {
+      if (r.firma) firmalar.push(r.firma);
+      if (r.aracPlaka) plakalar.push(r.aracPlaka);
+      if (r.dorsePlaka) dorseler.push(r.dorsePlaka);
+      if (r.surucu) suruculer.push(r.surucu);
+      if (r.notlar) aciklamalar.push(r.notlar);
+      (r.urunler || []).forEach(u => {
+        if (u.detayNo) urunDetay.push(u.detayNo);
+        if (u.muhurNo) muhurler.push(u.muhurNo);
+        if (u.mermerAciklama) aciklamalar.push(u.mermerAciklama);
+      });
+      (r.dolumKayitlari || []).forEach(d => {
+        if (d.konteynerNo) urunDetay.push(d.konteynerNo);
+        if (d.muhurNo) muhurler.push(d.muhurNo);
+        if (d.aciklama) aciklamalar.push(d.aciklama);
+      });
+      (r.sevkKayitlari || []).forEach(s => {
+        if (s.aracPlaka) plakalar.push(s.aracPlaka);
+        if (s.dorsePlaka) dorseler.push(s.dorsePlaka);
+        if (s.surucu) suruculer.push(s.surucu);
+        if (s.telefon) telefonlar.push(s.telefon);
+        if (s.aciklama) aciklamalar.push(s.aciklama);
+      });
+    });
+    staffList.forEach(s => {
+      if (s.telefon) telefonlar.push(s.telefon);
+      if (s.gorev) gorevler.push(s.gorev);
+    });
+    fillDatalist('dlFirmalar', firmalar);
+    fillDatalist('dlPlakalar', plakalar);
+    fillDatalist('dlDorseler', dorseler);
+    fillDatalist('dlSuruculer', suruculer);
+    fillDatalist('dlUrunDetay', urunDetay);
+    fillDatalist('dlMuhur', muhurler);
+    fillDatalist('dlAciklama', aciklamalar);
+    fillDatalist('dlTelefon', telefonlar);
+    fillDatalist('dlGorev', gorevler);
+    fillDatalist('dlPersonelKod', staffList.map(s => s.kullaniciAdi));
+  }
+
+  function renderRecords() {
+    const q = toTrUpper((document.getElementById('filterSearch')?.value || '').trim());
+    const yonQ = document.getElementById('filterYon')?.value || '';
+    const neviQ = document.getElementById('filterNevi')?.value || '';
+    const tbody = document.getElementById('kayitlarTbody'); tbody.innerHTML = '';
+    const filtered = records.filter(r => {
+      if (yonQ && r.yon !== yonQ) return false;
+      if (neviQ && !(r.urunler || []).some(u => u.nevi === neviQ)) return false;
+      if (q) {
+        const hay = [r.firma, r.aracPlaka, r.dorsePlaka, r.surucu, r.notlar, ...(r.urunler || []).map(u => `${u.nevi} ${u.detayNo} ${u.muhurNo || ''}`)].map(toTrUpper).join(' ');
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    filtered.forEach(r => {
       const tr = document.createElement('tr');
       const urunHtml = (r.urunler || []).map(u => `${escapeHtml(u.nevi)}${u.altTip && u.altTip !== 'DİĞER' ? ' [' + escapeHtml(u.altTip) + ']' : ''}: ${escapeHtml(u.detayNo)}`).join('<br>');
       const isAdmin = currentSession?.rol === 'ADMİN';
@@ -1364,11 +1438,26 @@
   }
 
   function renderIsEmirleri() {
+    const q = toTrUpper((document.getElementById('ieSearch')?.value || '').trim());
+    const firmaQ = toTrUpper((document.getElementById('ieFirma')?.value || '').trim());
+    const yonQ = document.getElementById('ieYon')?.value || '';
+    const durumQ = document.getElementById('ieDurum')?.value || '';
+    const opQ = document.getElementById('ieOp')?.value || '';
     const tbody = document.getElementById('isEmriTbody'); tbody.innerHTML = '';
     records.forEach(r => {
       const urunler = r.urunler || [];
       const hasDolum = urunler.some(u => u.nevi === 'Diğer' && u.altTip === 'DOLUM İÇİN GELEN ÜRÜN');
       const hasBosaltma = urunler.some(u => u.nevi === 'Konteyner' && u.altTip === 'BOŞALTMA İÇİN GELEN ÜRÜN');
+      if (yonQ && r.yon !== yonQ) return;
+      if (durumQ && (r.durum || 'GİRİŞ YAPILDI') !== durumQ) return;
+      if (firmaQ && !toTrUpper(r.firma || '').includes(firmaQ)) return;
+      if (opQ === 'DOLUM' && !hasDolum) return;
+      if (opQ === 'SEVK' && !hasBosaltma) return;
+      if (opQ === 'DIGER' && (hasDolum || hasBosaltma)) return;
+      if (q) {
+        const hay = [r.firma, r.aracPlaka, r.dorsePlaka, ...urunler.map(u => `${u.nevi} ${u.detayNo} ${u.muhurNo || ''}`)].map(toTrUpper).join(' ');
+        if (!hay.includes(q)) return;
+      }
       const dolumCnt = (r.dolumKayitlari || []).length;
       const sevkCnt = (r.sevkKayitlari || []).length;
       const opBadge = hasDolum ? ` <span class="badge-type badge-op">DOLUM (${dolumCnt})</span>` : (hasBosaltma ? ` <span class="badge-type badge-op">SEVK (${sevkCnt})</span>` : '');
@@ -1771,7 +1860,7 @@
     downloadCsv('loca_hareket_kayitlari.csv', ['Tarih','Yon','Firma','Arac Plaka','Durum','Urun Sayisi'],
       records.map(r => [r.tarih, r.yon, r.firma, r.aracPlaka, r.durum, (r.urunler || []).length]));
   };
-  function renderAll() { renderStats(); renderRecords(); renderIsEmirleri(); renderPersonel(); renderLogs(); renderReports(); }
+  function renderAll() { populateDatalists(); renderStats(); renderRecords(); renderIsEmirleri(); renderPersonel(); renderLogs(); renderReports(); }
 
   document.getElementById('loginForm').onsubmit = e => {
     e.preventDefault();
@@ -1873,6 +1962,20 @@
     showToast('✅ Varsayılan logoya dönüldü.');
   };
   applyLogoToUI(getActiveLogo());
+
+
+  ['filterSearch','filterYon','filterNevi'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.oninput = renderRecords; el.onchange = renderRecords; }
+  });
+  ['ieSearch','ieFirma','ieYon','ieDurum','ieOp'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.oninput = renderIsEmirleri; el.onchange = renderIsEmirleri; }
+  });
+  document.getElementById('btnIeClear')?.addEventListener('click', () => {
+    ['ieSearch','ieFirma','ieYon','ieDurum','ieOp'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    renderIsEmirleri();
+  });
 
   setDefaultDate(); setDefaultReportWeek(); initSupabase(); updateAuthUI(); renderAll();
 </script>
