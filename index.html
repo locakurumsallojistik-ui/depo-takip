@@ -324,7 +324,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.10 • Datalist Otomatik Tamamlama &amp; İş Emri Sorgu</span>
+    <span class="badge">v3.11 • Türkçe Büyük Harf &amp; Datalist &amp; İş Emri Sorgu</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -892,7 +892,32 @@
     localStorage.setItem(STAFF_KEY, JSON.stringify(staffList));
   }
 
-  const toTrUpper = s => String(s || '').toLocaleUpperCase('tr-TR');
+  function toTrUpper(s) {
+    return String(s || '')
+      .replace(/i/g, 'İ')
+      .replace(/ı/g, 'I')
+      .toLocaleUpperCase('tr-TR');
+  }
+  function bindAutoUppercase() {
+    const handler = e => {
+      const el = e.target;
+      if (!el || !(el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) return;
+      if (el.classList.contains('no-upper')) return;
+      const t = (el.type || '').toLowerCase();
+      if (['password', 'email', 'url', 'number', 'date', 'datetime-local', 'file', 'hidden', 'checkbox', 'radio'].includes(t)) return;
+      const start = el.selectionStart;
+      const end = el.selectionEnd;
+      const upper = toTrUpper(el.value);
+      if (el.value !== upper) {
+        el.value = upper;
+        if (typeof start === 'number' && typeof end === 'number') {
+          try { el.setSelectionRange(start, end); } catch (_) {}
+        }
+      }
+    };
+    document.addEventListener('input', handler, true);
+    document.addEventListener('change', handler, true);
+  }
   const normalizePlate = s => toTrUpper(s).replace(/\s+/g, '');
   const escapeHtml = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
   const getRecordPhotos = r => Array.isArray(r?.kapiFotolar) && r.kapiFotolar.length ? r.kapiFotolar.filter(Boolean) : (r?.kapiFoto ? [r.kapiFoto] : []);
@@ -1977,7 +2002,7 @@
     renderIsEmirleri();
   });
 
-  setDefaultDate(); setDefaultReportWeek(); initSupabase(); updateAuthUI(); renderAll();
+  bindAutoUppercase(); setDefaultDate(); setDefaultReportWeek(); initSupabase(); updateAuthUI(); renderAll();
 </script>
 </body>
 </html>
