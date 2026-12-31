@@ -4096,6 +4096,34 @@ function syncStickyNavOffset() {
       }
     }, true);
   }
+
+  function bindTankDurumPills() {
+    const pills = Array.from(document.querySelectorAll('input[name="tankDurum"]'))
+      .map(inp => ({ inp, pill: inp.closest('label.radio-pill') }))
+      .filter(x => x.pill);
+    if (!pills.length) return;
+    const sync = () => {
+      pills.forEach(({ inp, pill }) => {
+        const active = Boolean(inp.checked);
+        pill.classList.toggle('selected-dolu', active && inp.value === 'DOLU');
+        pill.classList.toggle('selected-bos', active && inp.value === 'BOŞ');
+      });
+    };
+    pills.forEach(({ inp, pill }) => {
+      inp.addEventListener('change', sync);
+      pill.addEventListener('click', e => {
+        if (e.target !== inp) {
+          e.preventDefault();
+          inp.checked = true;
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      });
+    });
+    sync();
+  }
+  window.addEventListener('DOMContentLoaded', bindTankDurumPills);
+  setTimeout(bindTankDurumPills, 0);
+
 </script>
 </body>
 </html>
