@@ -324,7 +324,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.13 • ÇIKIŞ YAPILDI GİDEN Kayıt &amp; Ürün Düzenleme</span>
+    <span class="badge">v3.14 • Firma Bazlı Bekleyen Ürün Çıkışı</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -530,6 +530,7 @@
         <input type="text" id="filterSearch" placeholder="PLAKA, FİRMA, ÜRÜN NO ARA..." />
         <select id="filterYon"><option value="">TÜM YÖNLER</option><option value="GELEN">GELEN</option><option value="GİDEN">GİDEN</option></select>
         <select id="filterNevi"><option value="">TÜM NEVİLER</option><option value="Konteyner">KONTEYNER</option><option value="Mermer">MERMER</option><option value="Tank">TANK</option><option value="Diğer">DİĞER</option></select>
+        <select id="filterGroupMode"><option value="RECORD">ARAÇ BAZLI LİSTE</option><option value="COMPANY_PENDING">FİRMA / BEKLEYEN ÜRÜN GRUPLU</option></select>
       </div>
       <div class="table-responsive">
         <table>
@@ -554,6 +555,7 @@
         <select id="ieYon"><option value="">TÜM YÖNLER</option><option value="GELEN">GELEN</option><option value="GİDEN">GİDEN</option></select>
         <select id="ieDurum"><option value="">TÜM DURUMLAR</option><option value="GİRİŞ YAPILDI">GİRİŞ YAPILDI</option><option value="İŞLEMDE">İŞLEMDE</option><option value="TAMAMLANDI">TAMAMLANDI</option><option value="ÇIKIŞ YAPILDI">ÇIKIŞ YAPILDI</option></select>
         <select id="ieOp"><option value="">TÜM İŞLEMLER</option><option value="DOLUM">DOLUM</option><option value="SEVK">SEVK ARAÇ</option><option value="DIGER">DİĞER</option></select>
+        <select id="ieGroupMode"><option value="COMPANY_PENDING">FİRMA / BEKLEYEN ÜRÜN GRUPLU</option><option value="RECORD">ARAÇ BAZLI LİSTE</option></select>
         <button type="button" class="btn btn-secondary btn-sm" id="btnIeClear">Temizle</button>
       </div>
       <div class="table-responsive">
@@ -895,6 +897,65 @@
     <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">
       <button type="button" class="btn btn-secondary" id="btnCancelSevkModal">İptal</button>
       <button type="button" class="btn btn-primary" id="btnSaveSevkModal">💾 Tüm Sevk Kayıtlarını Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- Firma Bazlı Bekleyen Ürün Çıkış Modalı -->
+<div id="companyExitModal" class="modal-backdrop">
+  <div class="op-modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
+      <div>
+        <h3 style="color:var(--primary);">🚛 FİRMA ÇIKIŞ İŞLEMİ (Bekleyen Ürünler → Yeni Araç)</h3>
+        <div id="companyExitInfo" style="font-size:0.82rem;color:var(--muted);"></div>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnCloseCompanyExitModal">Kapat</button>
+    </div>
+    <input type="hidden" id="companyExitFirma" />
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="exitTarih">Çıkış Tarih / Saat <span class="req">*</span></label>
+        <input type="datetime-local" id="exitTarih" required />
+      </div>
+      <div class="form-group">
+        <label for="exitAracPlaka">Yeni Çıkış Araç Plakası <span class="req">*</span></label>
+        <input type="text" id="exitAracPlaka" list="dlPlakalar" placeholder="ÖRN: 34ABC123" required />
+      </div>
+      <div class="form-group">
+        <label for="exitDorsePlaka">Yeni Dorse Plakası</label>
+        <input type="text" id="exitDorsePlaka" list="dlDorseler" placeholder="ÖRN: 34XYZ45" />
+      </div>
+      <div class="form-group">
+        <label for="exitSurucu">Yeni Sürücü Adı Soyadı</label>
+        <input type="text" id="exitSurucu" list="dlSuruculer" />
+      </div>
+      <div class="form-group full">
+        <label for="exitNotlar">Çıkış Notu</label>
+        <input type="text" id="exitNotlar" list="dlAciklama" placeholder="SEVK / ÇIKIŞ DETAYI" />
+      </div>
+      <div class="form-group full">
+        <label>Çıkış Kapı / Araç Fotoğrafları <span class="req">*</span></label>
+        <div class="photo-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnExitKapiFile">📁 Yükle</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnExitKapiCam">📷 Çek</button>
+        </div>
+        <input type="file" id="exitKapiFotoInput" accept="image/*" multiple style="display:none;" />
+        <div id="exitKapiFotoPreview" class="thumb-wrap"></div>
+      </div>
+    </div>
+    <div class="product-builder" style="margin-top:14px;">
+      <div class="product-builder-title">
+        <span>📦 Firmanın Bekleyen (Çıkış Yapmamış) Ürünleri</span>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnExitSelectAll">Tümünü Seç</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnExitClearAll">Seçimi Temizle</button>
+        </div>
+      </div>
+      <div id="companyExitProductsList" class="added-products-list"></div>
+    </div>
+    <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">
+      <button type="button" class="btn btn-secondary" id="btnCancelCompanyExitModal">İptal</button>
+      <button type="button" class="btn btn-success" id="btnSaveCompanyExitModal">⬆️ Seçili Ürünlerle GİDEN Kaydı Oluştur</button>
     </div>
   </div>
 </div>
@@ -1542,7 +1603,26 @@
     const q = toTrUpper((document.getElementById('filterSearch')?.value || '').trim());
     const yonQ = document.getElementById('filterYon')?.value || '';
     const neviQ = document.getElementById('filterNevi')?.value || '';
+    const mode = document.getElementById('filterGroupMode')?.value || 'RECORD';
     const tbody = document.getElementById('kayitlarTbody'); tbody.innerHTML = '';
+    if (mode === 'COMPANY_PENDING') {
+      const groups = getCompanyPendingGroups().filter(g => {
+        if (neviQ && !g.items.some(it => it.nevi === neviQ)) return false;
+        if (q) {
+          const hay = [g.firma, ...Array.from(g.plakalar), ...g.items.map(it => `${it.nevi} ${it.no}`)].map(toTrUpper).join(' ');
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      groups.forEach(g => {
+        const tr = document.createElement('tr');
+        const itemsHtml = g.items.map(it => `${escapeHtml(toTrUpper(it.nevi))}: <strong>${escapeHtml(it.no)}</strong>`).join('<br>');
+        tr.innerHTML = `<td>${escapeHtml((g.lastTarih || '').replace('T', ' '))}</td><td><span class="badge-type badge-in">BEKLEYEN</span></td><td><strong>${escapeHtml(g.firma)}</strong></td><td>${escapeHtml(Array.from(g.plakalar).join(', ') || '-')}</td><td>${itemsHtml}</td><td><span style="font-size:0.78rem;color:var(--muted);">${g.items.length} ÜRÜN</span></td><td><button class="btn btn-success btn-sm" data-exit-firma="${escapeHtml(g.firma)}">⬆️ Çıkış Yap</button></td>`;
+        tr.querySelector('[data-exit-firma]').onclick = () => openCompanyExitModal(g.firma);
+        tbody.appendChild(tr);
+      });
+      return;
+    }
     const filtered = records.filter(r => {
       if (yonQ && r.yon !== yonQ) return false;
       if (neviQ && !(r.urunler || []).some(u => u.nevi === neviQ)) return false;
@@ -1579,7 +1659,34 @@
     const yonQ = document.getElementById('ieYon')?.value || '';
     const durumQ = document.getElementById('ieDurum')?.value || '';
     const opQ = document.getElementById('ieOp')?.value || '';
+    const mode = document.getElementById('ieGroupMode')?.value || 'COMPANY_PENDING';
     const tbody = document.getElementById('isEmriTbody'); tbody.innerHTML = '';
+    if (mode === 'COMPANY_PENDING') {
+      const groups = getCompanyPendingGroups().filter(g => {
+        if (firmaQ && !g.firma.includes(firmaQ)) return false;
+        if (q) {
+          const hay = [g.firma, ...Array.from(g.plakalar), ...g.items.map(it => `${it.nevi} ${it.no}`)].map(toTrUpper).join(' ');
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      groups.forEach(g => {
+        const tr = document.createElement('tr');
+        const listHtml = g.items.map(it => `${escapeHtml(toTrUpper(it.nevi))}: <strong>${escapeHtml(it.no)}</strong>`).join('<br>');
+        tr.innerHTML = `
+          <td>${escapeHtml((g.lastTarih || '').replace('T', ' '))}</td>
+          <td><span class="badge-type badge-gelen">GELEN</span></td>
+          <td><strong>${escapeHtml(g.firma)}</strong></td>
+          <td>${escapeHtml(Array.from(g.plakalar).join(', ') || '-')}</td>
+          <td>${listHtml}</td>
+          <td><span class="badge-type badge-in">${g.items.length} BEKLEYEN ÜRÜN</span></td>
+          <td style="white-space:nowrap;"><button class="btn btn-success btn-sm" data-exit-firma="${escapeHtml(g.firma)}">⬆️ Yeni Araçla Çıkış</button></td>
+        `;
+        tr.querySelector('[data-exit-firma]').onclick = () => openCompanyExitModal(g.firma);
+        tbody.appendChild(tr);
+      });
+      return;
+    }
     records.forEach(r => {
       const urunler = r.urunler || [];
       const hasDolum = urunler.some(u => u.nevi === 'Diğer' && u.altTip === 'DOLUM İÇİN GELEN ÜRÜN');
@@ -2048,6 +2155,160 @@
     if (ok) openExitOutboundForm(rec);
   }
 
+  function getProductUniqueKey(u) {
+    return `${toTrUpper(u?.nevi || 'DİĞER')}::${toTrUpper(u?.detayNo || '')}`;
+  }
+
+  function getCompanyPendingGroups() {
+    const events = [];
+    records.forEach(r => {
+      const tMs = parseRecTime(r);
+      const firma = toTrUpper(r.firma || 'BELİRSİZ');
+      (r.urunler || []).forEach((u, idx) => {
+        const no = toTrUpper(u.detayNo || '');
+        if (!no) return;
+        events.push({
+          firma,
+          nevi: u.nevi || 'Diğer',
+          no,
+          key: `${firma}::${toTrUpper(u.nevi || 'Diğer')}::${no}`,
+          yon: r.yon,
+          tMs,
+          tarih: r.tarih || '',
+          aracPlaka: r.aracPlaka || '',
+          recordId: r.id,
+          urunIndex: idx,
+          urun: u,
+          kapiFotolar: getRecordPhotos(r)
+        });
+      });
+    });
+
+    const byKey = new Map();
+    events.forEach(ev => {
+      if (!byKey.has(ev.key)) byKey.set(ev.key, []);
+      byKey.get(ev.key).push(ev);
+    });
+
+    const companyMap = new Map();
+    byKey.forEach(evList => {
+      evList.sort((a, b) => a.tMs - b.tMs);
+      const last = evList[evList.length - 1];
+      const firstIn = [...evList].reverse().find(x => x.yon === 'GELEN');
+      const isPending = Boolean(firstIn && last.yon === 'GELEN');
+      if (!isPending) return;
+      if (!companyMap.has(firstIn.firma)) {
+        companyMap.set(firstIn.firma, { firma: firstIn.firma, items: [], lastTarih: firstIn.tarih, plakalar: new Set() });
+      }
+      const grp = companyMap.get(firstIn.firma);
+      grp.items.push(firstIn);
+      if (firstIn.aracPlaka) grp.plakalar.add(firstIn.aracPlaka);
+      if (String(firstIn.tarih || '') > String(grp.lastTarih || '')) grp.lastTarih = firstIn.tarih;
+    });
+
+    return Array.from(companyMap.values()).sort((a, b) => b.items.length - a.items.length || a.firma.localeCompare(b.firma, 'tr'));
+  }
+
+  let exitModalPhotos = [];
+  let exitModalSelectedKeys = new Set();
+  function renderExitModalPhotos() {
+    renderPhotoGallery(document.getElementById('exitKapiFotoPreview'), exitModalPhotos, 'Çıkış Kapı', i => { exitModalPhotos.splice(i, 1); renderExitModalPhotos(); });
+  }
+  function openCompanyExitModal(firmaName, preselectedKey = '') {
+    const firma = toTrUpper(firmaName || '');
+    const grp = getCompanyPendingGroups().find(g => g.firma === firma);
+    if (!grp || !grp.items.length) return showToast('Bu firmaya ait çıkış bekleyen ürün bulunamadı.');
+    document.getElementById('companyExitFirma').value = firma;
+    document.getElementById('companyExitInfo').textContent = `Firma: ${firma} — Bekleyen Ürün Sayısı: ${grp.items.length}`;
+    const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    document.getElementById('exitTarih').value = d.toISOString().slice(0, 16);
+    document.getElementById('exitAracPlaka').value = '';
+    document.getElementById('exitDorsePlaka').value = '';
+    document.getElementById('exitSurucu').value = '';
+    document.getElementById('exitNotlar').value = toTrUpper(`${firma} BEKLEYEN ÜRÜN ÇIKIŞI`);
+    exitModalPhotos = [];
+    renderExitModalPhotos();
+    exitModalSelectedKeys = new Set(preselectedKey ? [preselectedKey] : grp.items.map(it => it.key));
+
+    const listEl = document.getElementById('companyExitProductsList');
+    listEl.innerHTML = '';
+    grp.items.forEach(it => {
+      const div = document.createElement('div');
+      div.className = 'added-item';
+      const checked = exitModalSelectedKeys.has(it.key) ? 'checked' : '';
+      const photos = getProductPhotos(it.urun);
+      div.innerHTML = `
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;flex:1;">
+          <input type="checkbox" class="exit-item-chk" data-key="${escapeHtml(it.key)}" ${checked} style="width:auto;" />
+          <span><strong>${escapeHtml(toTrUpper(it.nevi))}</strong> — ${escapeHtml(it.no)} <span style="color:var(--muted);font-size:0.78rem;">(Geliş: ${escapeHtml((it.tarih || '').replace('T', ' '))} • ${escapeHtml(it.aracPlaka || '-')})</span></span>
+        </label>
+        <span style="font-size:0.78rem;color:var(--muted);">${photos.length} foto</span>
+      `;
+      div.querySelector('.exit-item-chk').onchange = ev => {
+        if (ev.target.checked) exitModalSelectedKeys.add(it.key);
+        else exitModalSelectedKeys.delete(it.key);
+      };
+      listEl.appendChild(div);
+    });
+    document.getElementById('companyExitModal').classList.add('open');
+  }
+  document.getElementById('btnCloseCompanyExitModal').onclick = () => document.getElementById('companyExitModal').classList.remove('open');
+  document.getElementById('btnCancelCompanyExitModal').onclick = () => document.getElementById('companyExitModal').classList.remove('open');
+  document.getElementById('btnExitKapiFile').onclick = () => triggerPhotoPicker(document.getElementById('exitKapiFotoInput'), false);
+  document.getElementById('btnExitKapiCam').onclick = () => triggerPhotoPicker(document.getElementById('exitKapiFotoInput'), true);
+  document.getElementById('exitKapiFotoInput').onchange = async e => { exitModalPhotos.push(...await readFilesAsDataUrls(e.target.files)); renderExitModalPhotos(); };
+  document.getElementById('btnExitSelectAll').onclick = () => {
+    document.querySelectorAll('.exit-item-chk').forEach(c => { c.checked = true; exitModalSelectedKeys.add(c.dataset.key); });
+  };
+  document.getElementById('btnExitClearAll').onclick = () => {
+    document.querySelectorAll('.exit-item-chk').forEach(c => { c.checked = false; exitModalSelectedKeys.delete(c.dataset.key); });
+  };
+  document.getElementById('btnSaveCompanyExitModal').onclick = async () => {
+    const firma = toTrUpper(document.getElementById('companyExitFirma').value || '');
+    const tarih = document.getElementById('exitTarih').value;
+    const aracPlaka = normalizePlate(document.getElementById('exitAracPlaka').value.trim());
+    const dorsePlaka = normalizePlate(document.getElementById('exitDorsePlaka').value.trim());
+    const surucu = toTrUpper(document.getElementById('exitSurucu').value.trim());
+    const notlar = toTrUpper(document.getElementById('exitNotlar').value.trim());
+    if (!aracPlaka) return showToast('Yeni çıkış araç plakası zorunludur!');
+    if (!exitModalPhotos.length) return showToast('Çıkış kapı / araç fotoğrafı zorunludur!');
+    const grp = getCompanyPendingGroups().find(g => g.firma === firma);
+    const chosen = (grp?.items || []).filter(it => exitModalSelectedKeys.has(it.key));
+    if (!chosen.length) return showToast('Çıkış yapılacak en az 1 ürün seçin!');
+
+    showToast('⏳ Çıkış fotoğrafları Supabase Storage\'a yükleniyor...');
+    const recId = 'H-' + Date.now();
+    const uploadedKapi = await uploadPhotoArray(exitModalPhotos, `${recId}/kapi`);
+    const uploadedProducts = await Promise.all(chosen.map(async (it, i) => {
+      const photos = await uploadPhotoArray(getProductPhotos(it.urun), `${recId}/urun_${i + 1}`);
+      return { ...it.urun, fotolar: photos, irsaliyeFoto: photos[0] || '' };
+    }));
+    const record = {
+      id: recId,
+      yon: 'GİDEN',
+      tarih,
+      firma,
+      aracPlaka,
+      dorsePlaka,
+      surucu,
+      urunler: uploadedProducts,
+      kapiFotolar: uploadedKapi,
+      kapiFoto: uploadedKapi[0] || '',
+      dolumKayitlari: [],
+      sevkKayitlari: [],
+      notlar,
+      durum: 'ÇIKIŞ YAPILDI',
+      cikisKaynakKayitIds: Array.from(new Set(chosen.map(c => c.recordId)))
+    };
+    records.unshift(record);
+    safeSetStorage(STORAGE_KEY, JSON.stringify(records));
+    await syncSingleRecordToSupabase(record);
+    addLog('FİRMA ÇIKIŞ KAYDI', `${firma} — ${aracPlaka} (${uploadedProducts.length} ürün)`);
+    document.getElementById('companyExitModal').classList.remove('open');
+    renderAll();
+    showToast(`✅ ${firma} için ${uploadedProducts.length} ürünle GİDEN kaydı oluşturuldu.`);
+  };
+
   function renderAll() { populateDatalists(); renderStats(); renderRecords(); renderIsEmirleri(); renderPersonel(); renderLogs(); renderReports(); }
 
   document.getElementById('loginForm').onsubmit = e => {
@@ -2152,11 +2413,11 @@
   applyLogoToUI(getActiveLogo());
 
 
-  ['filterSearch','filterYon','filterNevi'].forEach(id => {
+  ['filterSearch','filterYon','filterNevi','filterGroupMode'].forEach(id => {
     const el = document.getElementById(id);
     if (el) { el.oninput = renderRecords; el.onchange = renderRecords; }
   });
-  ['ieSearch','ieFirma','ieYon','ieDurum','ieOp'].forEach(id => {
+  ['ieSearch','ieFirma','ieYon','ieDurum','ieOp','ieGroupMode'].forEach(id => {
     const el = document.getElementById(id);
     if (el) { el.oninput = renderIsEmirleri; el.onchange = renderIsEmirleri; }
   });
