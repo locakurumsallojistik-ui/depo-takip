@@ -327,7 +327,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.27 • Gelişmiş Cari Kartlar (Çift Döviz USD/TL & Birim Fiyat Tarifesi)</span>
+    <span class="badge">v3.30 • Gelişmiş Cari Kartlar (Çift Döviz USD/TL & Birim Fiyat Tarifesi)</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -2281,7 +2281,7 @@
     document.getElementById('statUrunToplam').textContent = records.reduce((s, r) => s + (r.urunler?.length || 0), 0);
   }
 
-  function renderIsEmirleri() {
+function renderIsEmirleri() {
     const q = toTrUpper((document.getElementById('ieSearch')?.value || '').trim());
     const firmaQ = toTrUpper((document.getElementById('ieFirma')?.value || '').trim());
     const yonQ = document.getElementById('ieYon')?.value || '';
@@ -2308,7 +2308,12 @@
           <td>${escapeHtml(Array.from(g.plakalar).join(', ') || '-')}</td>
           <td>${listHtml}</td>
           <td><span class="badge-type badge-in">${escapeHtml(getLastOperationStatus(records.find(x => String(x.id) === String(g.items[0]?.recordId))))}</span><br><span style="font-size:0.74rem;color:var(--muted);">${g.items.length} BEKLEYEN ÜRÜN</span></td>
-          <td class="action-cell"><button class="btn btn-secondary btn-sm" data-det-firma="${escapeHtml(g.firma)}" >Detay</button><button class="btn btn-primary btn-sm" data-wf-firma="${escapeHtml(g.firma)}" >🧭 Sıradaki İşlem</button><button class="btn btn-success btn-sm" data-exit-firma="${escapeHtml(g.firma)}">⬆️ Yeni Araçla Çıkış</button></td><button class="btn btn-success btn-sm" data-cari-firma="1">💳 Cari</button>
+          <td class="action-cell">
+            <button class="btn btn-secondary btn-sm" data-det-firma="${escapeHtml(g.firma)}">Detay</button>
+            <button class="btn btn-primary btn-sm" data-wf-firma="${escapeHtml(g.firma)}">🧭 Sıradaki İşlem</button>
+            <button class="btn btn-success btn-sm" data-exit-firma="${escapeHtml(g.firma)}">⬆️ Yeni Araçla Çıkış</button>
+            <button class="btn btn-success btn-sm" data-cari-firma="1">💳 Cari</button>
+          </td>
         `;
         const wfTargetId = g.items[0]?.recordId;
         tr.querySelector('[data-wf-firma]')?.addEventListener('click', () => {
@@ -2316,7 +2321,8 @@
           else openCompanyExitModal(g.firma);
         });
         tr.querySelector('[data-det-firma]')?.addEventListener('click', () => openCompanyDetailModal(g.firma));
-        tr.querySelector('[data-exit-firma]').onclick = () => openCompanyExitModal(g.firma);
+        tr.querySelector('[data-exit-firma]')?.addEventListener('click', () => openCompanyExitModal(g.firma));
+        tr.querySelector('[data-cari-firma]')?.addEventListener('click', () => openCompanyQuickCariModal(g.firma, g.items));
         tbody.appendChild(tr);
       });
       return;
@@ -2356,10 +2362,13 @@
           </select>
         </td>
         <td class="action-cell">
-          ${hasDolum ? `<button class="btn btn-success btn-sm" data-dolum="${r.id}" >🧪 Dolum</button>` : ''}
-          ${hasBosaltma ? `<button class="btn btn-success btn-sm" data-sevk="${r.id}" >🚚 Sevk Araç</button>` : ''}
-          <button class="btn btn-primary btn-sm" data-wf="${r.id}" >🧭 Sıradaki İşlem</button>
-          <button class="btn btn-secondary btn-sm" data-det="${r.id}" >Detay</button><button class="btn btn-secondary btn-sm" data-e="${r.id}">Düzenle</button>${currentSession?.rol === 'ADMİN' ? ` <button class="btn btn-danger btn-sm" data-del="${r.id}">Sil</button>` : ''}
+          ${hasDolum ? `<button class="btn btn-success btn-sm" data-dolum="${r.id}">🧪 Dolum</button>` : ''}
+          ${hasBosaltma ? `<button class="btn btn-success btn-sm" data-sevk="${r.id}">🚚 Sevk Araç</button>` : ''}
+          <button class="btn btn-primary btn-sm" data-wf="${r.id}">🧭 Sıradaki İşlem</button>
+          <button class="btn btn-success btn-sm" data-cari="${r.id}">💳 Cari</button>
+          <button class="btn btn-secondary btn-sm" data-det="${r.id}">Detay</button>
+          <button class="btn btn-secondary btn-sm" data-e="${r.id}">Düzenle</button>
+          ${currentSession?.rol === 'ADMİN' ? `<button class="btn btn-danger btn-sm" data-del="${r.id}">Sil</button>` : ''}
         </td>
       `;
       tr.querySelector('.status-select').onchange = async e => {
@@ -2375,8 +2384,9 @@
       tr.querySelector('[data-dolum]')?.addEventListener('click', () => openDolumModal(r.id));
       tr.querySelector('[data-sevk]')?.addEventListener('click', () => openSevkAracModal(r.id));
       tr.querySelector('[data-wf]')?.addEventListener('click', () => openNextStepModal(r.id));
+      tr.querySelector('[data-cari]')?.addEventListener('click', () => openQuickCariModal(r.id));
       tr.querySelector('[data-det]')?.addEventListener('click', () => openRecordDetailModal(r.id));
-      tr.querySelector('[data-e]').onclick = () => openEditRecordModal(r.id);
+      tr.querySelector('[data-e]')?.addEventListener('click', () => openEditRecordModal(r.id));
       tr.querySelector('[data-del]')?.addEventListener('click', () => deleteRecordById(r.id));
       tbody.appendChild(tr);
     });
