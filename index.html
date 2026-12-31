@@ -339,7 +339,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.32 • Free Time (Muafiyet), Ardiye Formülü, Snapshot Cari & Çıkış Akışı</span>
+    <span class="badge">v3.33 • DD-MM-YYYY Tarih Formatı, Free Time, Ardiye & Çıkış Akışı</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -4491,6 +4491,97 @@ function syncStickyNavOffset() {
 
   syncVcmExitFields();
 
+
+
+  // =========================================================================
+  // v3.33: DD-MM-YYYY TARİH FORMATI STANDARDI
+  // =========================================================================
+  function formatDateDDMMYYYY(val) {
+    if (!val) return '-';
+    const s = String(val).trim();
+    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+    const ms = Date.parse(s);
+    if (!Number.isFinite(ms)) return s;
+    const d = new Date(ms);
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yyyy = d.getFullYear();
+    return `${dd}-${mm}-${yyyy}`;
+  }
+
+  function formatDateTimeDDMMYYYY(val) {
+    if (!val) return '-';
+    const s = String(val).trim();
+    const mIso = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+    if (mIso) return `${mIso[3]}-${mIso[2]}-${mIso[1]} ${mIso[4]}:${mIso[5]}`;
+    const mDate = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (mDate) return `${mDate[3]}-${mDate[2]}-${mDate[1]}`;
+    const ms = Date.parse(s);
+    if (!Number.isFinite(ms)) return s.replace('T', ' ');
+    const d = new Date(ms);
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yyyy = d.getFullYear();
+    const hh = String(d.getHours()).padStart(2, '0');
+    const min = String(d.getMinutes()).padStart(2, '0');
+    return `${dd}-${mm}-${yyyy} ${hh}:${min}`;
+  }
+
+  formatDateTimeTr = function(isoOrLocal) {
+    return formatDateTimeDDMMYYYY(isoOrLocal);
+  };
+
+  function applyDDMMYYYYToTables() {
+    // Hareket Kayıtları & İş Emirleri tarih sütunları
+    document.querySelectorAll('#kayitlarTbody tr, #isEmriTbody tr').forEach(tr => {
+      const td = tr.children[0];
+      if (!td) return;
+      const raw = td.dataset.rawDate || td.textContent.trim();
+      if (!td.dataset.rawDate) td.dataset.rawDate = raw;
+      td.textContent = formatDateTimeDDMMYYYY(raw);
+    });
+    // Cari hareket ekstresi tarih sütunu
+    document.querySelectorAll('#cariMovsTbody tr').forEach(tr => {
+      const td = tr.children[0];
+      if (!td) return;
+      const raw = td.dataset.rawDate || td.textContent.trim();
+      if (!td.dataset.rawDate) td.dataset.rawDate = raw;
+      td.textContent = formatDateDDMMYYYY(raw);
+    });
+    // Loglar zaman sütunu
+    document.querySelectorAll('#logsTbody tr').forEach(tr => {
+      const td = tr.children[0];
+      if (!td) return;
+      const txt = td.textContent.trim();
+      const m = txt.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})(.*)/);
+      if (m) {
+        const dd = m[1].padStart(2, '0');
+        const mm = m[2].padStart(2, '0');
+        td.textContent = `${dd}-${mm}-${m[3]}${m[4]}`;
+      }
+    });
+  }
+
+  const _origRenderAll = renderAll;
+  renderAll = function() {
+    _origRenderAll();
+    applyDDMMYYYYToTables();
+  };
+
+  const _origRenderCariKartlar2 = renderCariKartlar;
+  renderCariKartlar = function() {
+    _origRenderCariKartlar2();
+    applyDDMMYYYYToTables();
+  };
+
+  const _origRenderLogs2 = renderLogs;
+  renderLogs = function() {
+    _origRenderLogs2();
+    applyDDMMYYYYToTables();
+  };
+
+  applyDDMMYYYYToTables();
 
 </script>
 </body>
