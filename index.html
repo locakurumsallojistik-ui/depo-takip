@@ -255,9 +255,10 @@
     .approval-item { border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: #f8fafc; margin-bottom: 10px; }
 
     #toast {
-      position: fixed; bottom: 20px; right: 20px; background: var(--primary); color: #fff;
-      padding: 12px 18px; border-radius: 8px; font-size: 0.88rem; font-weight: 600;
-      display: none; z-index: 9500;
+      position: fixed; top: 18px; left: 50%; transform: translateX(-50%); background: var(--primary); color: #fff;
+      padding: 12px 20px; border-radius: 9px; font-size: 0.9rem; font-weight: 700;
+      display: none; z-index: 10050; box-shadow: 0 12px 30px rgba(15,23,42,0.35);
+      border: 1px solid rgba(255,255,255,0.22); max-width: min(92vw, 640px); text-align: center;
     }
     #toast.show { display: block; }
 
@@ -324,7 +325,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.14 • Firma Bazlı Bekleyen Ürün Çıkışı</span>
+    <span class="badge">v3.16 • GİDEN Firma Çıkış Kayıtları Listesi</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -530,7 +531,8 @@
         <input type="text" id="filterSearch" placeholder="PLAKA, FİRMA, ÜRÜN NO ARA..." />
         <select id="filterYon"><option value="">TÜM YÖNLER</option><option value="GELEN">GELEN</option><option value="GİDEN">GİDEN</option></select>
         <select id="filterNevi"><option value="">TÜM NEVİLER</option><option value="Konteyner">KONTEYNER</option><option value="Mermer">MERMER</option><option value="Tank">TANK</option><option value="Diğer">DİĞER</option></select>
-        <select id="filterGroupMode"><option value="RECORD">ARAÇ BAZLI LİSTE</option><option value="COMPANY_PENDING">FİRMA / BEKLEYEN ÜRÜN GRUPLU</option></select>
+        <select id="filterGroupMode"><option value="RECORD">ARAÇ BAZLI LİSTE</option><option value="COMPANY_PENDING">FİRMA / BEKLEYEN ÜRÜN GRUPLU</option>
+          <option value="COMPANY_EXITED">FİRMA ÇIKIŞI YAPILMIŞ KAYITLAR</option></select>
       </div>
       <div class="table-responsive">
         <table>
@@ -555,7 +557,8 @@
         <select id="ieYon"><option value="">TÜM YÖNLER</option><option value="GELEN">GELEN</option><option value="GİDEN">GİDEN</option></select>
         <select id="ieDurum"><option value="">TÜM DURUMLAR</option><option value="GİRİŞ YAPILDI">GİRİŞ YAPILDI</option><option value="İŞLEMDE">İŞLEMDE</option><option value="TAMAMLANDI">TAMAMLANDI</option><option value="ÇIKIŞ YAPILDI">ÇIKIŞ YAPILDI</option></select>
         <select id="ieOp"><option value="">TÜM İŞLEMLER</option><option value="DOLUM">DOLUM</option><option value="SEVK">SEVK ARAÇ</option><option value="DIGER">DİĞER</option></select>
-        <select id="ieGroupMode"><option value="COMPANY_PENDING">FİRMA / BEKLEYEN ÜRÜN GRUPLU</option><option value="RECORD">ARAÇ BAZLI LİSTE</option></select>
+        <select id="ieGroupMode"><option value="COMPANY_PENDING">FİRMA / BEKLEYEN ÜRÜN GRUPLU</option>
+          <option value="COMPANY_EXITED">FİRMA ÇIKIŞI YAPILMIŞ KAYITLAR</option><option value="RECORD">ARAÇ BAZLI LİSTE</option></select>
         <button type="button" class="btn btn-secondary btn-sm" id="btnIeClear">Temizle</button>
       </div>
       <div class="table-responsive">
@@ -1605,6 +1608,45 @@
     const neviQ = document.getElementById('filterNevi')?.value || '';
     const mode = document.getElementById('filterGroupMode')?.value || 'RECORD';
     const tbody = document.getElementById('kayitlarTbody'); tbody.innerHTML = '';
+    if (mode === 'COMPANY_EXITED' || (yonQ === 'GİDEN' && mode === 'COMPANY_PENDING')) {
+      const exitedList = records.filter(r => {
+        if (r.yon !== 'GİDEN') return false;
+        const isCompanyExit = r.durum === 'ÇIKIŞ YAPILDI' || Array.isArray(r.cikisKaynakKayitIds);
+        if (!isCompanyExit) return false;
+        if (neviQ && !(r.urunler || []).some(u => u.nevi === neviQ)) return false;
+        if (q) {
+          const hay = [r.firma, r.aracPlaka, r.dorsePlaka, r.surucu, r.notlar, ...(r.urunler || []).map(u => `${u.nevi} ${u.detayNo} ${u.muhurNo || ''}`)].map(toTrUpper).join(' ');
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      if (!exitedList.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);">Firma çıkışı yapılmış GİDEN kayıt bulunamadı.</td></tr>';
+        return;
+      }
+      exitedList.forEach(r => {
+        const tr = document.createElement('tr');
+        const urunHtml = (r.urunler || []).map(u => `${escapeHtml(toTrUpper(u.nevi))}: <strong>${escapeHtml(u.detayNo)}</strong>`).join('<br>');
+        const isAdmin = currentSession?.rol === 'ADMİN';
+        const srcCount = Array.isArray(r.cikisKaynakKayitIds) ? r.cikisKaynakKayitIds.length : 0;
+        tr.innerHTML = `
+          <td>${escapeHtml((r.tarih || '').replace('T', ' '))}</td>
+          <td><span class="badge-type badge-giden">GİDEN • ÇIKIŞ</span></td>
+          <td><strong>${escapeHtml(r.firma)}</strong></td>
+          <td>${escapeHtml(r.aracPlaka)}${r.dorsePlaka ? ' / ' + escapeHtml(r.dorsePlaka) : ''}${r.surucu ? '<br><span style="font-size:0.76rem;color:var(--muted);">' + escapeHtml(r.surucu) + '</span>' : ''}</td>
+          <td>${urunHtml}${srcCount ? `<br><span style="font-size:0.74rem;color:var(--muted);">${srcCount} giriş kaydından</span>` : ''}</td>
+          <td class="foto-cell"></td>
+          <td class="act-cell" style="white-space:nowrap;"><button class="btn btn-secondary btn-sm" data-edit="${r.id}">Düzenle</button>${isAdmin ? ` <button class="btn btn-danger btn-sm" data-del="${r.id}">Sil</button>` : ''}</td>
+        `;
+        const wrap = document.createElement('div'); wrap.style.display = 'flex'; wrap.style.gap = '4px'; wrap.style.flexWrap = 'wrap';
+        getRecordPhotos(r).forEach(src => { const img = document.createElement('img'); img.src = src; img.className = 'thumb-sm'; img.onclick = () => openLightbox(src, r.aracPlaka); wrap.appendChild(img); });
+        tr.querySelector('.foto-cell').appendChild(wrap);
+        tr.querySelector('[data-edit]').onclick = () => openEditRecordModal(r.id);
+        tr.querySelector('[data-del]')?.addEventListener('click', () => deleteRecordById(r.id));
+        tbody.appendChild(tr);
+      });
+      return;
+    }
     if (mode === 'COMPANY_PENDING') {
       const groups = getCompanyPendingGroups().filter(g => {
         if (neviQ && !g.items.some(it => it.nevi === neviQ)) return false;
@@ -2270,8 +2312,14 @@
     const dorsePlaka = normalizePlate(document.getElementById('exitDorsePlaka').value.trim());
     const surucu = toTrUpper(document.getElementById('exitSurucu').value.trim());
     const notlar = toTrUpper(document.getElementById('exitNotlar').value.trim());
-    if (!aracPlaka) return showToast('Yeni çıkış araç plakası zorunludur!');
-    if (!exitModalPhotos.length) return showToast('Çıkış kapı / araç fotoğrafı zorunludur!');
+    const plateInput = document.getElementById('exitAracPlaka');
+    plateInput.style.borderColor = '';
+    if (!aracPlaka) {
+      plateInput.style.borderColor = 'var(--danger)';
+      plateInput.focus();
+      return showToast('⚠️ Yeni çıkış araç plakası zorunludur!');
+    }
+    if (!exitModalPhotos.length) return showToast('⚠️ Çıkış kapı / araç fotoğrafı zorunludur!');
     const grp = getCompanyPendingGroups().find(g => g.firma === firma);
     const chosen = (grp?.items || []).filter(it => exitModalSelectedKeys.has(it.key));
     if (!chosen.length) return showToast('Çıkış yapılacak en az 1 ürün seçin!');
@@ -2415,7 +2463,17 @@
 
   ['filterSearch','filterYon','filterNevi','filterGroupMode'].forEach(id => {
     const el = document.getElementById(id);
-    if (el) { el.oninput = renderRecords; el.onchange = renderRecords; }
+    if (el) {
+      el.oninput = renderRecords;
+      el.onchange = () => {
+        const yonEl = document.getElementById('filterYon');
+        const modeEl = document.getElementById('filterGroupMode');
+        if (id === 'filterYon' && yonEl?.value === 'GİDEN' && modeEl && modeEl.value === 'RECORD') {
+          modeEl.value = 'COMPANY_EXITED';
+        }
+        renderRecords();
+      };
+    }
   });
   ['ieSearch','ieFirma','ieYon','ieDurum','ieOp','ieGroupMode'].forEach(id => {
     const el = document.getElementById(id);
