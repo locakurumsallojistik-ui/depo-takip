@@ -187,6 +187,8 @@
     .table-responsive { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
     th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+    .action-cell { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 150px; }
+    .action-cell .btn { white-space: normal; text-align: center; }
     th { background: #f8fafc; font-weight: 700; color: var(--primary); white-space: nowrap; }
 
     .badge-type { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
@@ -325,7 +327,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.22 • Takip Firma Araması & 4 Ekranda DETAY Modalı</span>
+    <span class="badge">v3.23 • Duyarlı İşlem Sütunu & Detay Modalında Düzenle</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -1100,7 +1102,10 @@
         <h3 id="detailModalTitle" style="color:var(--primary);">📋 Kayıt Detayı</h3>
         <div id="detailModalSub" style="font-size:0.82rem;color:var(--muted);"></div>
       </div>
-      <button type="button" class="btn btn-secondary btn-sm" id="btnCloseDetailModal">Kapat</button>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary btn-sm" id="btnDetailEdit" style="display:none;">✏️ Düzenle</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnCloseDetailModal">Kapat</button>
+      </div>
     </div>
     <div id="detailModalBody" style="display:flex;flex-direction:column;gap:12px;"></div>
   </div>
@@ -1873,7 +1878,7 @@
           <td>${escapeHtml(r.aracPlaka)}${r.dorsePlaka ? ' / ' + escapeHtml(r.dorsePlaka) : ''}${r.surucu ? '<br><span style="font-size:0.76rem;color:var(--muted);">' + escapeHtml(r.surucu) + '</span>' : ''}</td>
           <td>${urunHtml}${srcCount ? `<br><span style="font-size:0.74rem;color:var(--muted);">${srcCount} giriş kaydından</span>` : ''}</td>
           <td class="foto-cell"></td>
-          <td class="act-cell" style="white-space:nowrap;"><button class="btn btn-secondary btn-sm" data-edit="${r.id}">Düzenle</button>${isAdmin ? ` <button class="btn btn-danger btn-sm" data-del="${r.id}">Sil</button>` : ''}</td>
+          <td class="act-cell" class="action-cell"><button class="btn btn-secondary btn-sm" data-edit="${r.id}">Düzenle</button>${isAdmin ? ` <button class="btn btn-danger btn-sm" data-del="${r.id}">Sil</button>` : ''}</td>
         `;
         const wrap = document.createElement('div'); wrap.style.display = 'flex'; wrap.style.gap = '4px'; wrap.style.flexWrap = 'wrap';
         getRecordPhotos(r).forEach(src => { const img = document.createElement('img'); img.src = src; img.className = 'thumb-sm'; img.onclick = () => openLightbox(src, r.aracPlaka); wrap.appendChild(img); });
@@ -1935,7 +1940,7 @@
           <td>${escapeHtml(Array.from(g.plakalar).join(', ') || '-')}</td>
           <td>${itemsHtml}</td>
           <td class="foto-cell"></td>
-          <td style="white-space:nowrap;"><button class="btn btn-success btn-sm" data-exit-firma="${escapeHtml(g.firma)}" data-exit-key="${escapeHtml(preKey)}">⬆️ Çıkış Yap</button></td>
+          <td class="action-cell"><button class="btn btn-success btn-sm" data-exit-firma="${escapeHtml(g.firma)}" data-exit-key="${escapeHtml(preKey)}">⬆️ Çıkış Yap</button></td>
         `;
         tr.querySelector('.foto-cell').appendChild(fotoCell);
         tr.querySelector('[data-exit-firma]').onclick = () => openCompanyExitModal(g.firma, preKey);
@@ -1958,7 +1963,7 @@
       groups.forEach(g => {
         const tr = document.createElement('tr');
         const itemsHtml = g.items.map(it => `${escapeHtml(toTrUpper(it.nevi))}: <strong>${escapeHtml(it.no)}</strong>`).join('<br>');
-        tr.innerHTML = `<td>${escapeHtml((g.lastTarih || '').replace('T', ' '))}</td><td><span class="badge-type badge-in">BEKLEYEN</span></td><td><strong>${escapeHtml(g.firma)}</strong></td><td>${escapeHtml(Array.from(g.plakalar).join(', ') || '-')}</td><td>${itemsHtml}</td><td><span style="font-size:0.78rem;color:var(--muted);">${g.items.length} ÜRÜN</span></td><td style="white-space:nowrap;"><button class="btn btn-primary btn-sm" data-det-firma="${escapeHtml(g.firma)}" style="margin-right:4px;">Detay</button><button class="btn btn-success btn-sm" data-exit-firma="${escapeHtml(g.firma)}">⬆️ Çıkış Yap</button></td>`;
+        tr.innerHTML = `<td>${escapeHtml((g.lastTarih || '').replace('T', ' '))}</td><td><span class="badge-type badge-in">BEKLEYEN</span></td><td><strong>${escapeHtml(g.firma)}</strong></td><td>${escapeHtml(Array.from(g.plakalar).join(', ') || '-')}</td><td>${itemsHtml}</td><td><span style="font-size:0.78rem;color:var(--muted);">${g.items.length} ÜRÜN</span></td><td class="action-cell"><button class="btn btn-primary btn-sm" data-det-firma="${escapeHtml(g.firma)}" >Detay</button><button class="btn btn-success btn-sm" data-exit-firma="${escapeHtml(g.firma)}">⬆️ Çıkış Yap</button></td>`;
         tr.querySelector('[data-det-firma]')?.addEventListener('click', () => openCompanyDetailModal(g.firma));
         tr.querySelector('[data-det-firma]')?.addEventListener('click', () => openCompanyDetailModal(g.firma));
         tr.querySelector('[data-exit-firma]').onclick = () => openCompanyExitModal(g.firma);
@@ -1979,7 +1984,7 @@
       const tr = document.createElement('tr');
       const urunHtml = (r.urunler || []).map(u => `${escapeHtml(u.nevi)}${u.altTip && u.altTip !== 'DİĞER' ? ' [' + escapeHtml(u.altTip) + ']' : ''}: ${escapeHtml(u.detayNo)}`).join('<br>');
       const isAdmin = currentSession?.rol === 'ADMİN';
-      tr.innerHTML = `<td>${escapeHtml((r.tarih || '').replace('T', ' '))}</td><td>${escapeHtml(r.yon)}</td><td>${escapeHtml(r.firma)}</td><td>${escapeHtml(r.aracPlaka)}</td><td>${urunHtml}</td><td class="foto-cell"></td><td class="act-cell" style="white-space:nowrap;"><button class="btn btn-secondary btn-sm" data-edit="${r.id}">Düzenle</button>${isAdmin ? ` <button class="btn btn-danger btn-sm" data-del="${r.id}">Sil</button>` : ''}</td>`;
+      tr.innerHTML = `<td>${escapeHtml((r.tarih || '').replace('T', ' '))}</td><td>${escapeHtml(r.yon)}</td><td>${escapeHtml(r.firma)}</td><td>${escapeHtml(r.aracPlaka)}</td><td>${urunHtml}</td><td class="foto-cell"></td><td class="act-cell" class="action-cell"><button class="btn btn-secondary btn-sm" data-edit="${r.id}">Düzenle</button>${isAdmin ? ` <button class="btn btn-danger btn-sm" data-del="${r.id}">Sil</button>` : ''}</td>`;
       const wrap = document.createElement('div'); wrap.style.display = 'flex'; wrap.style.gap = '4px'; wrap.style.flexWrap = 'wrap';
       getRecordPhotos(r).forEach(src => { const img = document.createElement('img'); img.src = src; img.className = 'thumb-sm'; img.onclick = () => openLightbox(src, r.aracPlaka); wrap.appendChild(img); });
       tr.querySelector('.foto-cell').appendChild(wrap);
@@ -2024,7 +2029,7 @@
           <td>${escapeHtml(Array.from(g.plakalar).join(', ') || '-')}</td>
           <td>${listHtml}</td>
           <td><span class="badge-type badge-in">${escapeHtml(getLastOperationStatus(records.find(x => String(x.id) === String(g.items[0]?.recordId))))}</span><br><span style="font-size:0.74rem;color:var(--muted);">${g.items.length} BEKLEYEN ÜRÜN</span></td>
-          <td style="white-space:nowrap;"><button class="btn btn-secondary btn-sm" data-det-firma="${escapeHtml(g.firma)}" style="margin-right:4px;">Detay</button><button class="btn btn-primary btn-sm" data-wf-firma="${escapeHtml(g.firma)}" style="margin-right:4px;">🧭 Sıradaki İşlem</button><button class="btn btn-success btn-sm" data-exit-firma="${escapeHtml(g.firma)}">⬆️ Yeni Araçla Çıkış</button></td>
+          <td class="action-cell"><button class="btn btn-secondary btn-sm" data-det-firma="${escapeHtml(g.firma)}" >Detay</button><button class="btn btn-primary btn-sm" data-wf-firma="${escapeHtml(g.firma)}" >🧭 Sıradaki İşlem</button><button class="btn btn-success btn-sm" data-exit-firma="${escapeHtml(g.firma)}">⬆️ Yeni Araçla Çıkış</button></td>
         `;
         const wfTargetId = g.items[0]?.recordId;
         tr.querySelector('[data-wf-firma]')?.addEventListener('click', () => {
@@ -2071,11 +2076,11 @@
             <option ${r.durum === 'ÇIKIŞ YAPILDI' ? 'selected' : ''}>ÇIKIŞ YAPILDI</option>
           </select>
         </td>
-        <td style="white-space:nowrap;">
-          ${hasDolum ? `<button class="btn btn-success btn-sm" data-dolum="${r.id}" style="margin-right:4px;">🧪 Dolum</button>` : ''}
-          ${hasBosaltma ? `<button class="btn btn-success btn-sm" data-sevk="${r.id}" style="margin-right:4px;">🚚 Sevk Araç</button>` : ''}
-          <button class="btn btn-primary btn-sm" data-wf="${r.id}" style="margin-right:4px;">🧭 Sıradaki İşlem</button>
-          <button class="btn btn-secondary btn-sm" data-det="${r.id}" style="margin-right:4px;">Detay</button><button class="btn btn-secondary btn-sm" data-e="${r.id}">Düzenle</button>${currentSession?.rol === 'ADMİN' ? ` <button class="btn btn-danger btn-sm" data-del="${r.id}">Sil</button>` : ''}
+        <td class="action-cell">
+          ${hasDolum ? `<button class="btn btn-success btn-sm" data-dolum="${r.id}" >🧪 Dolum</button>` : ''}
+          ${hasBosaltma ? `<button class="btn btn-success btn-sm" data-sevk="${r.id}" >🚚 Sevk Araç</button>` : ''}
+          <button class="btn btn-primary btn-sm" data-wf="${r.id}" >🧭 Sıradaki İşlem</button>
+          <button class="btn btn-secondary btn-sm" data-det="${r.id}" >Detay</button><button class="btn btn-secondary btn-sm" data-e="${r.id}">Düzenle</button>${currentSession?.rol === 'ADMİN' ? ` <button class="btn btn-danger btn-sm" data-del="${r.id}">Sil</button>` : ''}
         </td>
       `;
       tr.querySelector('.status-select').onchange = async e => {
@@ -3098,7 +3103,11 @@
   document.getElementById('btnCloseNextStepModal').onclick = () => document.getElementById('nextStepModal').classList.remove('open');
 
 
-  function showDetailModal(title, sub, sections) {
+  let detailEditRecordId = null;
+  function showDetailModal(title, sub, sections, editRecId = null) {
+    detailEditRecordId = editRecId || null;
+    const editBtn = document.getElementById('btnDetailEdit');
+    if (editBtn) editBtn.style.display = detailEditRecordId ? 'inline-flex' : 'none';
     document.getElementById('detailModalTitle').textContent = title;
     document.getElementById('detailModalSub').textContent = sub || '';
     const body = document.getElementById('detailModalBody');
@@ -3130,6 +3139,11 @@
     document.getElementById('detailModal').classList.add('open');
   }
   document.getElementById('btnCloseDetailModal').onclick = () => document.getElementById('detailModal').classList.remove('open');
+  document.getElementById('btnDetailEdit').onclick = () => {
+    const id = detailEditRecordId;
+    document.getElementById('detailModal').classList.remove('open');
+    if (id) openEditRecordModal(id);
+  };
 
   function openRecordDetailModal(recId) {
     const rec = records.find(r => String(r.id) === String(recId));
@@ -3163,7 +3177,7 @@
       });
     });
     if (rec.notlar) sections.push({ label: 'Notlar', text: rec.notlar });
-    showDetailModal(`📋 Kayıt Detayı — ${rec.firma || ''} (${rec.aracPlaka || ''})`, `Kayıt No: ${rec.id}`, sections);
+    showDetailModal(`📋 Kayıt Detayı — ${rec.firma || ''} (${rec.aracPlaka || ''})`, `Kayıt No: ${rec.id}`, sections, rec.id);
   }
 
   function openCompanyDetailModal(firmaName, kontFilter = '') {
@@ -3178,7 +3192,7 @@
         photos
       };
     });
-    showDetailModal(`🏢 Firma Detayı — ${fUpper}`, kontFilter ? `Konteyner Filtresi: ${kontFilter} • Toplam ${matching.length} kayıt` : `Toplam ${matching.length} kayıt`, sections);
+    showDetailModal(`🏢 Firma Detayı — ${fUpper}`, kontFilter ? `Konteyner Filtresi: ${kontFilter} • Toplam ${matching.length} kayıt` : `Toplam ${matching.length} kayıt`, sections, matching[0]?.id || null);
   }
 
   function openDetailModalForRow(row) {
