@@ -278,7 +278,7 @@
       <img class="auth-logo app-logo-img" alt="LOCA KURUMSAL Logo" />
       <div class="auth-title">LOCA KURUMSAL</div>
       <div class="auth-sub">Devam etmek için kullanıcı kodunuz ve şifrenizle giriş yapın</div>
-      <form id="loginForm" autocomplete="off" data-lpignore="true" data-form-type="other">
+      <form id="loginForm" action="javascript:void(0)" method="post" autocomplete="off" data-lpignore="true" data-form-type="other">
         <div class="form-group" style="margin-bottom:12px;">
           <label for="loginUser">Kullanıcı Kodu</label>
           <input type="text" id="loginUser" name="login_staff_code_x" autocomplete="new-password" data-lpignore="true" readonly onfocus="this.removeAttribute('readonly')" placeholder="ÖRN: ADMIN" required />
@@ -324,7 +324,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.6 • Giriş Autofill Korumalı &amp; Logo Düzeltmeli</span>
+    <span class="badge">v3.7 • Sözdizimi Hatasız &amp; Tam Senkron</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -860,11 +860,15 @@
     anonKey: 'sb_publishable_opSTnXDaIAmE7FXXqlyvdA_MSZcav8X'
   };
 
-  let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-  let logs = JSON.parse(localStorage.getItem(LOGS_KEY) || '[]');
-  let staffList = JSON.parse(localStorage.getItem(STAFF_KEY) || '[]');
-  let currentSession = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-  let pwdRequests = JSON.parse(localStorage.getItem(PWD_REQ_KEY) || '[]');
+  function safeParseJson(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback)); }
+    catch (_) { return fallback; }
+  }
+  let records = safeParseJson(STORAGE_KEY, []);
+  let logs = safeParseJson(LOGS_KEY, []);
+  let staffList = safeParseJson(STAFF_KEY, []);
+  let currentSession = safeParseJson(SESSION_KEY, null);
+  let pwdRequests = safeParseJson(PWD_REQ_KEY, []);
   let supabaseClient = null;
   let draftProducts = [];
   let currentKapiPhotos = [];
@@ -1087,7 +1091,7 @@
     e.preventDefault();
     if (!draftProducts.length) return showToast('En az 1 ürün ekleyin!');
     if (!currentKapiPhotos.length) return showToast('Kapı fotoğrafı zorunludur!');
-    showToast('⏳ Fotoğraflar Supabase Storage'a yükleniyor...');
+    showToast(`⏳ Fotoğraflar Supabase Storage'a yükleniyor...`);
     const yon = document.querySelector('input[name="hareketYonu"]:checked')?.value || 'GELEN';
     const recId = 'H-' + Date.now();
     const uploadedKapiPhotos = await uploadPhotoArray(currentKapiPhotos, `${recId}/kapi`);
@@ -1112,7 +1116,7 @@
     addLog(`${yon} KAYIT`, `${record.aracPlaka} (${record.urunler.length} ürün)`);
     draftProducts = []; currentKapiPhotos = []; renderDraftProducts(); renderDraftKapiPhotos();
     document.getElementById('kapiForm').reset(); setDefaultDate();
-    renderAll(); showToast('✅ Kayıt ve fotoğraflar Storage'a kaydedildi!');
+    renderAll(); showToast(`✅ Kayıt ve fotoğraflar Storage'a kaydedildi!`);
   };
 
   // DOLUM Modal Yönetimi (Çoklu)
@@ -1163,7 +1167,7 @@
   document.getElementById('btnSaveDolumModal').onclick = async () => {
     const recId = document.getElementById('dolumRecId').value;
     const idx = records.findIndex(r => String(r.id) === String(recId)); if (idx === -1) return;
-    showToast('⏳ Dolum fotoğrafları Storage'a yükleniyor...');
+    showToast(`⏳ Dolum fotoğrafları Storage'a yükleniyor...`);
     const uploaded = await Promise.all(dolumDraftList.map(async (d, i) => {
       const urls = await uploadPhotoArray(d.dolumFotolar || [], `${recId}/dolum_${i + 1}`);
       return { ...d, dolumFotolar: urls };
@@ -1237,7 +1241,7 @@
   document.getElementById('btnSaveSevkModal').onclick = async () => {
     const recId = document.getElementById('sevkRecId').value;
     const idx = records.findIndex(r => String(r.id) === String(recId)); if (idx === -1) return;
-    showToast('⏳ Sevk fotoğrafları Storage'a yükleniyor...');
+    showToast(`⏳ Sevk fotoğrafları Storage'a yükleniyor...`);
     const uploaded = await Promise.all(sevkDraftList.map(async (s, i) => {
       const aracUrls = await uploadPhotoArray(s.aracFotolar || [], `${recId}/sevk_${i + 1}_arac`);
       const yukUrls = await uploadPhotoArray(s.yukFotolar || [], `${recId}/sevk_${i + 1}_yuk`);
