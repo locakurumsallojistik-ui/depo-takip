@@ -325,7 +325,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.20 • Çoklu Konteyner Dolumu, Son İşlem Durumu, Malzeme Takip Menüsü & ADMIN Tutar Yetkisi</span>
+    <span class="badge">v3.21 • Takip Sekmesi, İlk Açılışta Sorgu Menüsü & İşlem Geçmişi Sıralaması</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -343,7 +343,7 @@
   <button data-tab="kayitlar">📋 Hareket Kayıtları</button>
   <button data-tab="isemirleri">🗂️ İş Emirleri</button>
   <button data-tab="raporlar">📊 Raporlar</button>
-  <button data-tab="malzeme">🔍 Malzeme Takip</button>
+  <button data-tab="malzeme">🔍 Takip</button>
   <button data-tab="personel">👥 Personel &amp; Şifre/Rol</button>
   <button data-tab="loglar">📜 Loglar</button>
   <button data-tab="ayarlar">⚙️ Supabase Ayarları</button>
@@ -618,19 +618,29 @@
 
   <section id="tab-malzeme" class="tab-panel">
     <div class="card">
-      <div class="card-title"><span>🔍 Malzeme Takip Sorgulama</span><button type="button" class="btn btn-secondary btn-sm no-print" id="btnItemExportCsv">📥 Sorgu CSV</button></div>
+      <div class="card-title"><span>🔍 Takip Sorgulama</span><button type="button" class="btn btn-secondary btn-sm no-print" id="btnItemExportCsv">📥 Sorgu CSV</button></div>
       <div class="filter-bar no-print">
-        <input type="text" id="itemSearchNo" list="dlUrunDetay" placeholder="NO ARA..." />
+        <input type="text" id="itemSearchNo" list="dlUrunDetay" placeholder="NO / KONTEYNER / MÜHÜR / PLAKA ARA..." />
         <select id="itemSearchNevi"><option value="">TÜM NEVİLER</option><option value="Konteyner">KONTEYNER</option><option value="Mermer">MERMER</option><option value="Tank">TANK</option><option value="Diğer">DİĞER</option></select>
         <select id="itemSearchStatus"><option value="">TÜM DURUMLAR</option><option value="DEPODA">DEPODA</option><option value="ÇIKTI">ÇIKTI</option></select>
         <button type="button" class="btn btn-primary btn-sm" id="btnItemSearch">Sorgula</button>
         <button type="button" class="btn btn-secondary btn-sm" id="btnItemClear">Temizle</button>
       </div>
-      <div class="table-responsive">
-        <table>
-          <thead><tr><th>Nevi</th><th>No</th><th>Durum</th><th>Geliş</th><th>Geliş Firma/Araç</th><th>Çıkış</th><th>Çıkış Firma/Araç</th><th>Fotoğraflar</th><th>Gün</th><th>Tutar</th></tr></thead>
-          <tbody id="itemSearchTbody"></tbody>
-        </table>
+      <div id="itemSearchResultsWrap" style="display:none;">
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>İşlem Tarihi Saati</th>
+                <th>Yapılan İşlem</th>
+                <th>Firma / Araç</th>
+                <th>Fotoğraflar</th>
+                <th>İşlemi Yapan</th>
+              </tr>
+            </thead>
+            <tbody id="itemSearchTbody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </section>
@@ -1276,7 +1286,7 @@
       btn.classList.add('active');
       document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
       if (btn.dataset.tab === 'raporlar') { renderReports(); renderItemSearch(); }
-      if (btn.dataset.tab === 'malzeme') { renderItemSearch(); }
+      if (btn.dataset.tab === 'malzeme') { renderItemSearch(false); }
     };
   });
 
@@ -1470,7 +1480,8 @@
       urunler: uploadedProducts, kapiFotolar: uploadedKapiPhotos, kapiFoto: uploadedKapiPhotos[0] || '',
       dolumKayitlari: [], sevkKayitlari: [],
       notlar: toTrUpper(document.getElementById('notlar').value.trim()),
-      durum: yon === 'GELEN' ? 'GİRİŞ YAPILDI' : 'ÇIKIŞ YAPILDI'
+      durum: yon === 'GELEN' ? 'GİRİŞ YAPILDI' : 'ÇIKIŞ YAPILDI',
+      islemiYapan: currentSession?.adSoyad || currentSession?.kullaniciAdi || 'SİSTEM'
     };
     records.unshift(record);
     safeSetStorage(STORAGE_KEY, JSON.stringify(records));
@@ -1524,7 +1535,8 @@
       vcmKg,
       aciklama: toTrUpper(document.getElementById('dolumAciklama').value.trim()),
       dolumFotolar: [...dolumCurrentPhotos],
-      tarih: new Date().toISOString()
+      tarih: new Date().toISOString(),
+      islemiYapan: currentSession?.adSoyad || currentSession?.kullaniciAdi || 'SİSTEM'
     });
     ['dolumKonteynerNo','dolumMuhurNo','dolumVcmKg','dolumAciklama'].forEach(id => document.getElementById(id).value = '');
     dolumCurrentPhotos = []; renderDolumPhotos(); renderDolumList();
@@ -1598,7 +1610,8 @@
       aciklama: toTrUpper(document.getElementById('sevkAciklama').value.trim()),
       aracFotolar: [...sevkAracPhotos],
       yukFotolar: [...sevkYukPhotos],
-      tarih: new Date().toISOString()
+      tarih: new Date().toISOString(),
+      islemiYapan: currentSession?.adSoyad || currentSession?.kullaniciAdi || 'SİSTEM'
     });
     ['sevkAracPlaka','sevkDorsePlaka','sevkSurucu','sevkTelefon','sevkKantarKg','sevkAciklama'].forEach(id => document.getElementById(id).value = '');
     sevkAracPhotos = []; sevkYukPhotos = []; renderSevkPhotos(); renderSevkList();
@@ -2303,81 +2316,174 @@
     });
   }
 
+  let itemSearchExecuted = false;
   let lastItemSearchRows = [];
-  function renderItemSearch() {
+  function formatDateTimeTr(isoOrLocal) {
+    if (!isoOrLocal) return '-';
+    const ms = Date.parse(isoOrLocal);
+    if (!Number.isFinite(ms)) return String(isoOrLocal).replace('T', ' ');
+    return new Date(ms).toLocaleString('tr-TR', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+  }
+  function getActorName(rec, fallbackObj) {
+    return fallbackObj?.islemiYapan || rec?.islemiYapan || currentSession?.adSoyad || currentSession?.kullaniciAdi || '-';
+  }
+  function renderItemSearch(forceShow = false) {
+    if (forceShow) itemSearchExecuted = true;
+    const wrap = document.getElementById('itemSearchResultsWrap');
+    const tbody = document.getElementById('itemSearchTbody');
+    if (!wrap || !tbody) return;
+    if (!itemSearchExecuted) {
+      wrap.style.display = 'none';
+      tbody.innerHTML = '';
+      return;
+    }
+    wrap.style.display = 'block';
+
     const noQ = toTrUpper((document.getElementById('itemSearchNo')?.value || '').trim());
     const neviQ = document.getElementById('itemSearchNevi')?.value || '';
     const statusQ = document.getElementById('itemSearchStatus')?.value || '';
-    const rate = Math.max(0, parseFloat(document.getElementById('repDailyRate')?.value || '0') || 0);
-    const curr = document.getElementById('repCurrency')?.value || 'USD';
-    const nowMs = Date.now();
 
-    const grouped = new Map();
+    const latestDirByKey = new Map();
     records.forEach(r => {
       const tMs = parseRecTime(r);
-      const recPhotos = getRecordPhotos(r);
-      const dolumPhotos = (r.dolumKayitlari || []).flatMap(d => d.dolumFotolar || []);
-      const sevkPhotos = (r.sevkKayitlari || []).flatMap(s => [...(s.aracFotolar || []), ...(s.yukFotolar || [])]);
       (r.urunler || []).forEach(u => {
         const no = toTrUpper(u.detayNo || '');
         if (!no) return;
-        const key = `${u.nevi || ''}::${no}`;
-        if (!grouped.has(key)) {
-          grouped.set(key, { nevi: u.nevi || '-', no, gelis: null, cikis: null, photos: [] });
-        }
-        const entry = grouped.get(key);
-        const uPhotos = [...getProductPhotos(u), ...recPhotos, ...dolumPhotos, ...sevkPhotos].filter(Boolean);
-        uPhotos.forEach(p => { if (!entry.photos.includes(p)) entry.photos.push(p); });
-        if (r.yon === 'GELEN' && (!entry.gelis || tMs >= entry.gelis.tMs)) {
-          entry.gelis = { tMs, tarih: r.tarih || '', firma: r.firma || '', plaka: r.aracPlaka || '' };
-        } else if (r.yon === 'GİDEN' && (!entry.cikis || tMs >= entry.cikis.tMs)) {
-          entry.cikis = { tMs, tarih: r.tarih || '', firma: r.firma || '', plaka: r.aracPlaka || '' };
-        }
+        const k = `${u.nevi || ''}::${no}`;
+        const prev = latestDirByKey.get(k);
+        if (!prev || tMs >= prev.tMs) latestDirByKey.set(k, { tMs, yon: r.yon });
       });
     });
 
-    const rows = [];
-    grouped.forEach(entry => {
-      const isOut = Boolean(entry.cikis && (!entry.gelis || entry.cikis.tMs >= entry.gelis.tMs));
-      const durum = isOut ? 'ÇIKTI' : 'DEPODA';
-      if (noQ && !entry.no.includes(noQ)) return;
-      if (neviQ && entry.nevi !== neviQ) return;
-      if (statusQ && durum !== statusQ) return;
-      const startMs = entry.gelis?.tMs || 0;
-      const endMs = isOut ? (entry.cikis?.tMs || nowMs) : nowMs;
-      const gun = calcDaysBetween(startMs, endMs);
-      const tutar = gun * rate;
-      rows.push({ ...entry, durum, gun, tutar });
+    const events = [];
+    records.forEach(r => {
+      const recMs = parseRecTime(r);
+      const recPhotos = getRecordPhotos(r);
+      const firma = r.firma || '-';
+      const plaka = r.aracPlaka || '-';
+      const actor = getActorName(r, null);
+      const urunler = r.urunler || [];
+      const firstKont = urunler.find(u => u.nevi === 'Konteyner');
+      const baseKontNo = toTrUpper(firstKont?.detayNo || '');
+      const baseMuhurNo = toTrUpper(firstKont?.muhurNo || '');
+
+      urunler.forEach(u => {
+        const no = toTrUpper(u.detayNo || '');
+        const muhur = toTrUpper(u.muhurNo || '');
+        const nevi = u.nevi || 'Diğer';
+        const latest = latestDirByKey.get(`${nevi}::${no}`);
+        const durum = latest?.yon === 'GİDEN' ? 'ÇIKTI' : 'DEPODA';
+        const islemAdi = r.yon === 'GİDEN'
+          ? `ARAÇ ÇIKIŞI (${nevi}${no ? ' • No: ' + no : ''}${muhur ? ' • Mühür: ' + muhur : ''})`
+          : `ARAÇ GİRİŞİ (${nevi}${no ? ' • No: ' + no : ''}${muhur ? ' • Mühür: ' + muhur : ''})`;
+        const searchBlob = [nevi, no, muhur, firma, plaka, r.dorsePlaka || '', islemAdi].map(toTrUpper).join(' ');
+        if (noQ && !searchBlob.includes(noQ)) return;
+        if (neviQ && nevi !== neviQ) return;
+        if (statusQ && durum !== statusQ) return;
+        events.push({
+          tMs: recMs,
+          tarihText: formatDateTimeTr(r.tarih),
+          islem: islemAdi,
+          firmaArac: `${firma} / ${plaka}`,
+          photos: [...getProductPhotos(u), ...recPhotos].filter(Boolean),
+          yapan: actor
+        });
+      });
+
+      const wf = r.wf || {};
+      const dolumList = Array.isArray(wf.dolumList) && wf.dolumList.length ? wf.dolumList : (wf.dolum ? [wf.dolum] : []);
+      dolumList.forEach(d => {
+        const kNo = toTrUpper(d.konteynerNo || baseKontNo || '');
+        const mNo = toTrUpper(d.muhurNo || baseMuhurNo || '');
+        const tMs = Date.parse(d.tarih || '') || recMs;
+        const islemAdi = `KONTEYNER DOLDURMA (Konteyner No: ${kNo || '-'}, Mühür No: ${mNo || '-'})`;
+        const searchBlob = ['KONTEYNER', kNo, mNo, firma, plaka, islemAdi].map(toTrUpper).join(' ');
+        if (noQ && !searchBlob.includes(noQ)) return;
+        if (neviQ && neviQ !== 'Konteyner') return;
+        events.push({
+          tMs,
+          tarihText: formatDateTimeTr(d.tarih || r.tarih),
+          islem: islemAdi,
+          firmaArac: `${firma} / ${plaka}`,
+          photos: [...(d.konteynerFotolar || []), ...(d.dolumFotolar || [])].filter(Boolean),
+          yapan: getActorName(r, d)
+        });
+      });
+
+      if (wf.bosaltma) {
+        const b = wf.bosaltma;
+        const kNo = baseKontNo || '-';
+        const mNo = baseMuhurNo || '-';
+        const tMs = Date.parse(b.tarih || '') || recMs;
+        const islemAdi = `KONTEYNER BOŞALTMA (Konteyner No: ${kNo}, Mühür No: ${mNo})`;
+        const searchBlob = ['KONTEYNER', kNo, mNo, firma, plaka, islemAdi].map(toTrUpper).join(' ');
+        if (noQ && !searchBlob.includes(noQ)) return;
+        if (neviQ && neviQ !== 'Konteyner') return;
+        events.push({
+          tMs,
+          tarihText: formatDateTimeTr(b.tarih || r.tarih),
+          islem: islemAdi,
+          firmaArac: `${firma} / ${plaka}`,
+          photos: [...(b.fotolar || [])].filter(Boolean),
+          yapan: getActorName(r, b)
+        });
+      }
+
+      (r.dolumKayitlari || []).forEach(d => {
+        const kNo = toTrUpper(d.konteynerNo || baseKontNo || '');
+        const mNo = toTrUpper(d.muhurNo || baseMuhurNo || '');
+        const tMs = Date.parse(d.tarih || '') || recMs;
+        const islemAdi = `KONTEYNER DOLDURMA (Konteyner No: ${kNo || '-'}, Mühür No: ${mNo || '-'})`;
+        const searchBlob = ['KONTEYNER', kNo, mNo, firma, plaka, islemAdi].map(toTrUpper).join(' ');
+        if (noQ && !searchBlob.includes(noQ)) return;
+        if (neviQ && neviQ !== 'Konteyner') return;
+        events.push({
+          tMs,
+          tarihText: formatDateTimeTr(d.tarih || r.tarih),
+          islem: islemAdi,
+          firmaArac: `${firma} / ${plaka}`,
+          photos: [...(d.dolumFotolar || [])].filter(Boolean),
+          yapan: getActorName(r, d)
+        });
+      });
+
+      (r.sevkKayitlari || []).forEach(s => {
+        const tMs = Date.parse(s.tarih || '') || recMs;
+        const sPlaka = s.aracPlaka || plaka;
+        const islemAdi = `SEVK ARAÇ (${sPlaka}${s.dorsePlaka ? ' / ' + s.dorsePlaka : ''})`;
+        const searchBlob = [sPlaka, s.dorsePlaka || '', s.surucu || '', firma, islemAdi].map(toTrUpper).join(' ');
+        if (noQ && !searchBlob.includes(noQ)) return;
+        events.push({
+          tMs,
+          tarihText: formatDateTimeTr(s.tarih || r.tarih),
+          islem: islemAdi,
+          firmaArac: `${firma} / ${sPlaka}`,
+          photos: [...(s.aracFotolar || []), ...(s.yukFotolar || [])].filter(Boolean),
+          yapan: getActorName(r, s)
+        });
+      });
     });
 
-    lastItemSearchRows = rows.sort((a, b) => (b.gelis?.tMs || 0) - (a.gelis?.tMs || 0));
-    const tbody = document.getElementById('itemSearchTbody'); tbody.innerHTML = '';
+    lastItemSearchRows = events.sort((a, b) => a.tMs - b.tMs);
+    tbody.innerHTML = '';
     if (!lastItemSearchRows.length) {
-      tbody.innerHTML = '<tr><td colspan="10" style="color:var(--muted);">Sorgu kriterine uygun malzeme bulunamadı.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">Sorgu kriterine uygun işlem kaydı bulunamadı.</td></tr>';
       return;
     }
     lastItemSearchRows.forEach(row => {
       const tr = document.createElement('tr');
-      const gelisInfo = row.gelis ? `${escapeHtml(row.gelis.firma)} / ${escapeHtml(row.gelis.plaka)}` : '-';
-      const cikisInfo = row.cikis ? `${escapeHtml(row.cikis.firma)} / ${escapeHtml(row.cikis.plaka)}` : '-';
-      const badgeClass = row.durum === 'DEPODA' ? 'badge-in' : 'badge-out';
       tr.innerHTML = `
-        <td>${escapeHtml(row.nevi)}</td>
-        <td><strong>${escapeHtml(row.no)}</strong></td>
-        <td><span class="badge-type ${badgeClass}">${row.durum}</span></td>
-        <td>${escapeHtml((row.gelis?.tarih || '-').replace('T', ' '))}</td>
-        <td>${gelisInfo}</td>
-        <td>${escapeHtml((row.cikis?.tarih || '-').replace('T', ' '))}</td>
-        <td>${cikisInfo}</td>
+        <td>${escapeHtml(row.tarihText)}</td>
+        <td><strong>${escapeHtml(row.islem)}</strong></td>
+        <td>${escapeHtml(row.firmaArac)}</td>
         <td class="item-foto-cell"></td>
-        <td>${row.gun}</td>
-        <td>${escapeHtml(formatAmountForRole(`${row.tutar.toFixed(2)} ${curr}`))}</td>
+        <td>${escapeHtml(row.yapan)}</td>
       `;
       const pWrap = document.createElement('div');
       pWrap.style.display = 'flex'; pWrap.style.gap = '4px'; pWrap.style.flexWrap = 'wrap';
       (row.photos || []).forEach((pSrc, i) => {
         const img = document.createElement('img'); img.src = pSrc; img.className = 'thumb-sm';
-        img.onclick = () => openLightbox(pSrc, `${row.nevi} — ${row.no} (${i + 1}/${row.photos.length})`);
+        img.onclick = () => openLightbox(pSrc, `${row.islem} (${i + 1}/${row.photos.length})`);
         pWrap.appendChild(img);
       });
       if (!row.photos?.length) pWrap.innerHTML = '<span style="color:var(--muted);font-size:0.78rem;">-</span>';
@@ -2405,17 +2511,19 @@
     downloadCsv('loca_firma_raporu.csv', ['Firma','Gelen','Giden','Urun','Konteyner','Mermer','Tank','KG','Gun','Tutar'],
       lastReportRows.map(r => [r.firma, r.gelen, r.giden, r.urun, r.kont, r.mermer, r.tank, r.kg, r.gun, `${r.tutar.toFixed(2)} ${curr}`]));
   };
-  document.getElementById('btnItemSearch').onclick = renderItemSearch;
+  document.getElementById('btnItemSearch').onclick = () => renderItemSearch(true);
   document.getElementById('btnItemClear').onclick = () => {
     document.getElementById('itemSearchNo').value = '';
     document.getElementById('itemSearchNevi').value = '';
     document.getElementById('itemSearchStatus').value = '';
-    renderItemSearch();
+    itemSearchExecuted = false;
+    lastItemSearchRows = [];
+    renderItemSearch(false);
   };
   document.getElementById('btnItemExportCsv').onclick = () => {
-    const curr = document.getElementById('repCurrency')?.value || 'USD';
-    downloadCsv('loca_malzeme_takip.csv', ['Nevi','No','Durum','Gelis','Gelis Firma/Arac','Cikis','Cikis Firma/Arac','Gun','Tutar'],
-      lastItemSearchRows.map(r => [r.nevi, r.no, r.durum, r.gelis?.tarih || '', r.gelis ? `${r.gelis.firma} / ${r.gelis.plaka}` : '', r.cikis?.tarih || '', r.cikis ? `${r.cikis.firma} / ${r.cikis.plaka}` : '', r.gun, `${r.tutar.toFixed(2)} ${curr}`]));
+    if (!itemSearchExecuted || !lastItemSearchRows.length) return showToast('Önce sorgulama yapın!');
+    downloadCsv('loca_takip_sorgu.csv', ['Islem Tarihi Saati','Yapilan Islem','Firma / Arac','Islemi Yapan'],
+      lastItemSearchRows.map(r => [r.tarihText, r.islem, r.firmaArac, r.yapan]));
   };
   document.getElementById('btnExportCsv').onclick = () => {
     downloadCsv('loca_hareket_kayitlari.csv', ['Tarih','Yon','Firma','Arac Plaka','Durum','Urun Sayisi'],
@@ -2713,7 +2821,8 @@
         urunSayisi,
         aciklama: toTrUpper(document.getElementById('kbAciklama').value.trim()),
         fotolar: uploaded,
-        tarih: new Date().toISOString()
+        tarih: new Date().toISOString(),
+        islemiYapan: currentSession?.adSoyad || currentSession?.kullaniciAdi || 'SİSTEM'
       }
     };
     records[idx].durum = 'TAMAMLANDI';
@@ -2792,7 +2901,8 @@
       aciklama: toTrUpper(document.getElementById('kdWfAciklama').value.trim()),
       konteynerFotolar: [...kdKontPhotos],
       dolumFotolar: [...kdDolumPhotos],
-      tarih: new Date().toISOString()
+      tarih: new Date().toISOString(),
+      islemiYapan: currentSession?.adSoyad || currentSession?.kullaniciAdi || 'SİSTEM'
     });
     document.getElementById('kdWfKontNo').value = '';
     document.getElementById('kdWfMuhurNo').value = '';
@@ -2825,7 +2935,8 @@
         aciklama: toTrUpper(document.getElementById('kdWfAciklama').value.trim()),
         konteynerFotolar: [...kdKontPhotos],
         dolumFotolar: [...kdDolumPhotos],
-        tarih: new Date().toISOString()
+        tarih: new Date().toISOString(),
+        islemiYapan: currentSession?.adSoyad || currentSession?.kullaniciAdi || 'SİSTEM'
       });
     }
     if (!kdWfDraftList.length) return showToast('⚠️ En az 1 konteyner dolumu ekleyin!');
@@ -2833,7 +2944,7 @@
     const uploadedList = await Promise.all(kdWfDraftList.map(async (d, i) => {
       const kontUrls = await uploadPhotoArray(d.konteynerFotolar || [], `${recId}/wf_konteyner_${i + 1}`);
       const dolumUrls = await uploadPhotoArray(d.dolumFotolar || [], `${recId}/wf_dolum_${i + 1}`);
-      return { ...d, konteynerFotolar: kontUrls, dolumFotolar: dolumUrls, tarih: d.tarih || new Date().toISOString() };
+      return { ...d, konteynerFotolar: kontUrls, dolumFotolar: dolumUrls, tarih: d.tarih || new Date().toISOString(), islemiYapan: d.islemiYapan || currentSession?.adSoyad || currentSession?.kullaniciAdi || 'SİSTEM' };
     }));
     records[idx].wf = {
       ...(records[idx].wf || {}),
