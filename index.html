@@ -325,7 +325,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.19 • Gruplu İş Emirleri Sıradaki İşlem & Filtre Düzeni</span>
+    <span class="badge">v3.20 • Çoklu Konteyner Dolumu, Son İşlem Durumu, Malzeme Takip Menüsü & ADMIN Tutar Yetkisi</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -343,6 +343,7 @@
   <button data-tab="kayitlar">📋 Hareket Kayıtları</button>
   <button data-tab="isemirleri">🗂️ İş Emirleri</button>
   <button data-tab="raporlar">📊 Raporlar</button>
+  <button data-tab="malzeme">🔍 Malzeme Takip</button>
   <button data-tab="personel">👥 Personel &amp; Şifre/Rol</button>
   <button data-tab="loglar">📜 Loglar</button>
   <button data-tab="ayarlar">⚙️ Supabase Ayarları</button>
@@ -612,6 +613,10 @@
         </table>
       </div>
     </div>
+
+  </section>
+
+  <section id="tab-malzeme" class="tab-panel">
     <div class="card">
       <div class="card-title"><span>🔍 Malzeme Takip Sorgulama</span><button type="button" class="btn btn-secondary btn-sm no-print" id="btnItemExportCsv">📥 Sorgu CSV</button></div>
       <div class="filter-bar no-print">
@@ -1019,15 +1024,15 @@
     <div class="form-grid">
       <div class="form-group">
         <label for="kdWfKontNo">Konteyner No <span class="req">*</span></label>
-        <input type="text" id="kdWfKontNo" list="dlUrunDetay" placeholder="ÖRN: MSCU7654321" required />
+        <input type="text" id="kdWfKontNo" list="dlUrunDetay" placeholder="ÖRN: MSCU7654321" />
       </div>
       <div class="form-group">
         <label for="kdWfMuhurNo">Mühür No <span class="req">*</span></label>
-        <input type="text" id="kdWfMuhurNo" list="dlMuhur" placeholder="ÖRN: MH-998877" required />
+        <input type="text" id="kdWfMuhurNo" list="dlMuhur" placeholder="ÖRN: MH-998877" />
       </div>
       <div class="form-group">
         <label for="kdWfUrunAdeti">Ürün Adeti <span class="req">*</span></label>
-        <input type="number" min="1" step="1" id="kdWfUrunAdeti" placeholder="ÖRN: 18" required />
+        <input type="number" min="1" step="1" id="kdWfUrunAdeti" placeholder="ÖRN: 18" />
       </div>
       <div class="form-group">
         <label for="kdWfAciklama">Açıklama</label>
@@ -1052,9 +1057,13 @@
         <div id="kdDolumFotoPreview" class="thumb-wrap"></div>
       </div>
     </div>
+    <div style="margin-top:12px;">
+      <button type="button" class="btn btn-success btn-sm" id="btnAddKdWfRow">➕ Konteyner Dolumunu Listeye Ekle</button>
+    </div>
+    <div id="kdWfListBox" class="op-list-box"></div>
     <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">
       <button type="button" class="btn btn-secondary" id="btnCancelKdWfModal">İptal</button>
-      <button type="button" class="btn btn-success" id="btnSaveKdWfModal">💾 Konteyner Dolumunu Kaydet</button>
+      <button type="button" class="btn btn-success" id="btnSaveKdWfModal">💾 Tüm Konteyner Dolumlarını Kaydet</button>
     </div>
   </div>
 </div>
@@ -1267,6 +1276,7 @@
       btn.classList.add('active');
       document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
       if (btn.dataset.tab === 'raporlar') { renderReports(); renderItemSearch(); }
+      if (btn.dataset.tab === 'malzeme') { renderItemSearch(); }
     };
   });
 
@@ -1293,6 +1303,48 @@
       'DOLUM İÇİN GELEN ÜRÜN'
     ]
   };
+
+  function isAdminRole() {
+    return toTrUpper(currentSession?.rol || '') === 'ADMİN' || toTrUpper(currentSession?.rol || '') === 'ADMIN';
+  }
+  function formatAmountForRole(amountText) {
+    return isAdminRole() ? amountText : 'YETKİ YOK';
+  }
+  function getLastOperationStatus(rec) {
+    if (!rec) return 'ARAÇ GİRİŞİ';
+    const wf = rec.wf || {};
+    const dolumList = Array.isArray(wf.dolumList) && wf.dolumList.length
+      ? wf.dolumList
+      : (wf.dolum ? [wf.dolum] : []);
+    const events = [];
+    if (rec.tarih) {
+      events.push({
+        t: Date.parse(rec.tarih) || 0,
+        label: rec.yon === 'GİDEN' ? 'ARAÇ ÇIKIŞI' : 'ARAÇ GİRİŞİ'
+      });
+    }
+    if (wf.parkTarih) {
+      events.push({ t: Date.parse(wf.parkTarih) || 0, label: 'KONTEYNER PARK' });
+    }
+    if (wf.bosaltma?.tarih) {
+      events.push({ t: Date.parse(wf.bosaltma.tarih) || 0, label: 'KONTEYNER BOŞALTMA' });
+    }
+    dolumList.forEach(d => {
+      if (d?.tarih) events.push({ t: Date.parse(d.tarih) || 0, label: 'KONTEYNER DOLDURMA' });
+    });
+    (rec.dolumKayitlari || []).forEach(d => {
+      if (d?.tarih) events.push({ t: Date.parse(d.tarih) || 0, label: 'DOLUM İŞLEMİ' });
+    });
+    (rec.sevkKayitlari || []).forEach(s => {
+      if (s?.tarih) events.push({ t: Date.parse(s.tarih) || 0, label: 'SEVK ARAÇ' });
+    });
+    if (rec.durum === 'ÇIKIŞ YAPILDI') {
+      events.push({ t: Date.parse(rec.updated_at || rec.tarih || 0) || Date.now(), label: 'ÇIKIŞ YAPILDI' });
+    }
+    events.sort((a, b) => a.t - b.t);
+    if (events.length) return events[events.length - 1].label;
+    return rec.durum || 'ARAÇ GİRİŞİ';
+  }
 
   function getNextStepOptions(nevi, altTip, workflowState = {}) {
     const n = nevi || 'Diğer';
@@ -1936,7 +1988,7 @@
           <td><strong>${escapeHtml(g.firma)}</strong></td>
           <td>${escapeHtml(Array.from(g.plakalar).join(', ') || '-')}</td>
           <td>${listHtml}</td>
-          <td><span class="badge-type badge-in">${g.items.length} BEKLEYEN ÜRÜN</span></td>
+          <td><span class="badge-type badge-in">${escapeHtml(getLastOperationStatus(records.find(x => String(x.id) === String(g.items[0]?.recordId))))}</span><br><span style="font-size:0.74rem;color:var(--muted);">${g.items.length} BEKLEYEN ÜRÜN</span></td>
           <td style="white-space:nowrap;"><button class="btn btn-primary btn-sm" data-wf-firma="${escapeHtml(g.firma)}" style="margin-right:4px;">🧭 Sıradaki İşlem</button><button class="btn btn-success btn-sm" data-exit-firma="${escapeHtml(g.firma)}">⬆️ Yeni Araçla Çıkış</button></td>
         `;
         const wfTargetId = g.items[0]?.recordId;
@@ -1975,6 +2027,7 @@
         <td>${escapeHtml(r.aracPlaka)}</td>
         <td>${urunler.length} ÜRÜN${opBadge}</td>
         <td>
+          <div style="font-size:0.76rem;font-weight:700;color:var(--primary);margin-bottom:4px;">${escapeHtml(getLastOperationStatus(r))}</div>
           <select class="status-select">
             <option ${r.durum === 'GİRİŞ YAPILDI' ? 'selected' : ''}>GİRİŞ YAPILDI</option>
             <option ${r.durum === 'İŞLEMDE' ? 'selected' : ''}>İŞLEMDE</option>
@@ -2234,7 +2287,7 @@
     document.getElementById('repStatKontSub').textContent = Object.entries(kontTipleri).map(([k,v]) => `${k}:${v}`).join(' ') || `Mermer:${mermerSay}`;
     document.getElementById('repStatTank').textContent = String(tankSay);
     document.getElementById('repStatTankSub').textContent = `DOLU:${doluTank} / BOŞ:${bosTank}`;
-    document.getElementById('repStatTotalFee').textContent = `${toplamTutar.toFixed(2)} ${curr}`;
+    document.getElementById('repStatTotalFee').textContent = formatAmountForRole(`${toplamTutar.toFixed(2)} ${curr}`);
     document.getElementById('repStatDaysSub').textContent = `${toplamGun} Gün`;
 
     lastReportRows = Array.from(firmaMap.values()).sort((a, b) => b.tutar - a.tutar || b.urun - a.urun);
@@ -2245,7 +2298,7 @@
     }
     lastReportRows.forEach(row => {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td>${escapeHtml(row.firma)}</td><td>${row.gelen}</td><td>${row.giden}</td><td>${row.urun}</td><td>${row.kont}</td><td>${row.mermer}</td><td>${row.tank}</td><td>${row.kg.toLocaleString('tr-TR')}</td><td>${row.gun}</td><td>${row.tutar.toFixed(2)} ${curr}</td>`;
+      tr.innerHTML = `<td>${escapeHtml(row.firma)}</td><td>${row.gelen}</td><td>${row.giden}</td><td>${row.urun}</td><td>${row.kont}</td><td>${row.mermer}</td><td>${row.tank}</td><td>${row.kg.toLocaleString('tr-TR')}</td><td>${row.gun}</td><td>${escapeHtml(formatAmountForRole(`${row.tutar.toFixed(2)} ${curr}`))}</td>`;
       tbody.appendChild(tr);
     });
   }
@@ -2318,7 +2371,7 @@
         <td>${cikisInfo}</td>
         <td class="item-foto-cell"></td>
         <td>${row.gun}</td>
-        <td>${row.tutar.toFixed(2)} ${curr}</td>
+        <td>${escapeHtml(formatAmountForRole(`${row.tutar.toFixed(2)} ${curr}`))}</td>
       `;
       const pWrap = document.createElement('div');
       pWrap.style.display = 'flex'; pWrap.style.gap = '4px'; pWrap.style.flexWrap = 'wrap';
@@ -2673,6 +2726,26 @@
     showToast('✅ Konteyner boşaltma kaydedildi.');
   };
 
+  let kdWfDraftList = [];
+  function renderKdWfList() {
+    const box = document.getElementById('kdWfListBox');
+    if (!box) return;
+    box.innerHTML = '';
+    if (!kdWfDraftList.length) {
+      box.innerHTML = '<div style="color:var(--muted);font-size:0.84rem;">Henüz konteyner dolumu eklenmedi. Birden fazla konteyner ekleyebilirsiniz.</div>';
+      return;
+    }
+    kdWfDraftList.forEach((d, idx) => {
+      const div = document.createElement('div');
+      div.className = 'added-item';
+      div.innerHTML = `<div><strong>${idx + 1}. ${escapeHtml(d.konteynerNo)}</strong> • Mühür: ${escapeHtml(d.muhurNo)} • Adet: <strong>${escapeHtml(String(d.urunAdeti))}</strong> ${d.aciklama ? '• ' + escapeHtml(d.aciklama) : ''} [${(d.konteynerFotolar||[]).length} kont, ${(d.dolumFotolar||[]).length} dolum]</div>`;
+      const del = document.createElement('button');
+      del.type = 'button'; del.className = 'btn btn-danger btn-sm'; del.textContent = 'Kaldır';
+      del.onclick = () => { kdWfDraftList.splice(idx, 1); renderKdWfList(); };
+      div.appendChild(del);
+      box.appendChild(div);
+    });
+  }
   function openKonteynerDolumWfModal(recId) {
     const rec = records.find(r => String(r.id) === String(recId));
     if (!rec) return;
@@ -2680,13 +2753,17 @@
     wfCurrentRecordId = rec.id;
     document.getElementById('kdWfRecId').value = rec.id;
     document.getElementById('kdWfRecInfo').textContent = `${rec.firma} — ${rec.aracPlaka}`;
-    document.getElementById('kdWfKontNo').value = rec.wf?.dolum?.konteynerNo || firstKont?.detayNo || '';
-    document.getElementById('kdWfMuhurNo').value = rec.wf?.dolum?.muhurNo || firstKont?.muhurNo || '';
-    document.getElementById('kdWfUrunAdeti').value = rec.wf?.dolum?.urunAdeti || '';
-    document.getElementById('kdWfAciklama').value = rec.wf?.dolum?.aciklama || '';
-    kdKontPhotos = [...(rec.wf?.dolum?.konteynerFotolar || [])];
-    kdDolumPhotos = [...(rec.wf?.dolum?.dolumFotolar || [])];
+    kdWfDraftList = Array.isArray(rec.wf?.dolumList) && rec.wf.dolumList.length
+      ? JSON.parse(JSON.stringify(rec.wf.dolumList))
+      : (rec.wf?.dolum ? [JSON.parse(JSON.stringify(rec.wf.dolum))] : []);
+    document.getElementById('kdWfKontNo').value = kdWfDraftList.length ? '' : (firstKont?.detayNo || '');
+    document.getElementById('kdWfMuhurNo').value = '';
+    document.getElementById('kdWfUrunAdeti').value = '';
+    document.getElementById('kdWfAciklama').value = '';
+    kdKontPhotos = [];
+    kdDolumPhotos = [];
     renderKdWfPhotos();
+    renderKdWfList();
     document.getElementById('kontDolumWfModal').classList.add('open');
   }
 
@@ -2698,10 +2775,7 @@
   document.getElementById('btnKdDolumCam').onclick = () => triggerPhotoPicker(document.getElementById('kdDolumFotoInput'), true);
   document.getElementById('kdKontFotoInput').onchange = async e => { kdKontPhotos.push(...await readFilesAsDataUrls(e.target.files)); renderKdWfPhotos(); };
   document.getElementById('kdDolumFotoInput').onchange = async e => { kdDolumPhotos.push(...await readFilesAsDataUrls(e.target.files)); renderKdWfPhotos(); };
-  document.getElementById('btnSaveKdWfModal').onclick = async () => {
-    const recId = document.getElementById('kdWfRecId').value;
-    const idx = records.findIndex(r => String(r.id) === String(recId));
-    if (idx === -1) return;
+  document.getElementById('btnAddKdWfRow').onclick = () => {
     const konteynerNo = normalizePlate(document.getElementById('kdWfKontNo').value.trim());
     const muhurNo = toTrUpper(document.getElementById('kdWfMuhurNo').value.trim());
     const urunAdeti = parseInt(document.getElementById('kdWfUrunAdeti').value, 10);
@@ -2711,27 +2785,67 @@
     if (!kdKontPhotos.length || !kdDolumPhotos.length) {
       return showToast('⚠️ Konteyner ve dolum fotoğrafları zorunludur!');
     }
+    kdWfDraftList.push({
+      konteynerNo,
+      muhurNo,
+      urunAdeti,
+      aciklama: toTrUpper(document.getElementById('kdWfAciklama').value.trim()),
+      konteynerFotolar: [...kdKontPhotos],
+      dolumFotolar: [...kdDolumPhotos],
+      tarih: new Date().toISOString()
+    });
+    document.getElementById('kdWfKontNo').value = '';
+    document.getElementById('kdWfMuhurNo').value = '';
+    document.getElementById('kdWfUrunAdeti').value = '';
+    document.getElementById('kdWfAciklama').value = '';
+    kdKontPhotos = [];
+    kdDolumPhotos = [];
+    renderKdWfPhotos();
+    renderKdWfList();
+    showToast('✅ Konteyner dolumu listeye eklendi.');
+  };
+  document.getElementById('btnSaveKdWfModal').onclick = async () => {
+    const recId = document.getElementById('kdWfRecId').value;
+    const idx = records.findIndex(r => String(r.id) === String(recId));
+    if (idx === -1) return;
+    const pendingKont = normalizePlate(document.getElementById('kdWfKontNo').value.trim());
+    const pendingMuhur = toTrUpper(document.getElementById('kdWfMuhurNo').value.trim());
+    const pendingAdet = parseInt(document.getElementById('kdWfUrunAdeti').value, 10);
+    if (pendingKont || pendingMuhur || pendingAdet || kdKontPhotos.length || kdDolumPhotos.length) {
+      if (!pendingKont || !pendingMuhur || !pendingAdet || pendingAdet < 1) {
+        return showToast('⚠️ Konteyner No, Mühür No ve Ürün Adeti zorunludur!');
+      }
+      if (!kdKontPhotos.length || !kdDolumPhotos.length) {
+        return showToast('⚠️ Konteyner ve dolum fotoğrafları zorunludur!');
+      }
+      kdWfDraftList.push({
+        konteynerNo: pendingKont,
+        muhurNo: pendingMuhur,
+        urunAdeti: pendingAdet,
+        aciklama: toTrUpper(document.getElementById('kdWfAciklama').value.trim()),
+        konteynerFotolar: [...kdKontPhotos],
+        dolumFotolar: [...kdDolumPhotos],
+        tarih: new Date().toISOString()
+      });
+    }
+    if (!kdWfDraftList.length) return showToast('⚠️ En az 1 konteyner dolumu ekleyin!');
     showToast('⏳ Konteyner dolum fotoğrafları yükleniyor...');
-    const kontUrls = await uploadPhotoArray(kdKontPhotos, `${recId}/wf_konteyner`);
-    const dolumUrls = await uploadPhotoArray(kdDolumPhotos, `${recId}/wf_dolum`);
+    const uploadedList = await Promise.all(kdWfDraftList.map(async (d, i) => {
+      const kontUrls = await uploadPhotoArray(d.konteynerFotolar || [], `${recId}/wf_konteyner_${i + 1}`);
+      const dolumUrls = await uploadPhotoArray(d.dolumFotolar || [], `${recId}/wf_dolum_${i + 1}`);
+      return { ...d, konteynerFotolar: kontUrls, dolumFotolar: dolumUrls, tarih: d.tarih || new Date().toISOString() };
+    }));
     records[idx].wf = {
       ...(records[idx].wf || {}),
       dolumCompleted: true,
-      dolum: {
-        konteynerNo,
-        muhurNo,
-        urunAdeti,
-        aciklama: toTrUpper(document.getElementById('kdWfAciklama').value.trim()),
-        konteynerFotolar: kontUrls,
-        dolumFotolar: dolumUrls,
-        tarih: new Date().toISOString()
-      }
+      dolumList: uploadedList,
+      dolum: uploadedList[uploadedList.length - 1]
     };
     records[idx].durum = 'İŞLEMDE';
     records[idx].updated_at = new Date().toISOString();
     safeSetStorage(STORAGE_KEY, JSON.stringify(records));
     await syncSingleRecordToSupabase(records[idx]);
-    addLog('KONTEYNER DOLUM', `${records[idx].aracPlaka} — ${konteynerNo} (${urunAdeti} adet)`);
+    addLog('KONTEYNER DOLDURMA', `${records[idx].aracPlaka} — ${uploadedList.length} konteyner`);
     document.getElementById('kontDolumWfModal').classList.remove('open');
     renderAll();
     openNextStepModal(records[idx].id);
