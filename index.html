@@ -1640,6 +1640,155 @@
       containerEl.appendChild(hint);
     }
   }
+function toLocalDateTimeValue(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${y}-${m}-${day}T${hh}:${mm}`;
+}
+
+function initDateTimeDefaults(force = false) {
+  const tarihEl = document.getElementById('tarih');
+  if (tarihEl && (force || !tarihEl.value)) {
+    tarihEl.value = toLocalDateTimeValue(new Date());
+  }
+  const endEl = document.getElementById('repEndDate');
+  const startEl = document.getElementById('repStartDate');
+  if (startEl && endEl) {
+    const now = new Date();
+    const past = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
+    const fmt = (dt) => toLocalDateTimeValue(dt).slice(0, 10);
+    if (force || !endEl.value) endEl.value = fmt(now);
+    if (force || !startEl.value) startEl.value = fmt(past);
+  }
+}
+
+function renderRecords() {
+  const tbody = document.getElementById('kayitlarTbody');
+  if (!tbody) return;
+
+  const q = toTrUpper((document.getElementById('filterSearch')?.value || '').trim());
+  const yonF = document.getElementById('filterYon')?.value || '';
+  const neviF = document.getElementById('filterNevi')?.value || '';
+  const mode = document.getElementById('filterGroupMode')?.value || 'COMPANY_CONTAINER_PENDING';
+
+  const filtered = (records || []).filter((r) => {
+    if (mode === 'COMPANY_EXITED' && r.durum !== 'ÇIKIŞ YAPILDI') return false;
+    if ((mode === 'COMPANY_PENDING' || mode === 'COMPANY_CONTAINER_PENDING') && r.durum === 'ÇIKIŞ YAPILDI') return false;
+    if (yonF && r.yon !== yonF) return false;
+    const urunler = Array.isArray(r.urunler) ? r.urunler : [];
+    if (neviF && !urunler.some((u) => u.nevi === neviF)) return false;
+    if (q) {
+      const hay = toTrUpper([
+        r.firma, r.aracPlaka, r.dorsePlaka, r.surucu, r.notlar,
+        ...urunler.map((u) => `${u.nevi || ''} ${u.detayNo || ''} ${u.muhurNo || ''} ${u.aciklama || ''}`)
+      ].join(' '));
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  tbody.innerHTML = '';
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);">Seçili filtreye uygun kayıt bulunamadı.</td></tr>';
+    return;
+  }
+
+  filtered.forEach((r) => {
+    const urunler = Array.isArray(r.urunler) ? r.urunler : [];
+    const photos = getRecordPhotos(r);
+    const urunHtml = urunler.length
+      ? urunler.map((u) => `<div><strong>${escapeHtml(u.nevi || '-')}</strong>: ${escapeHtml(u.detayNo || '-')}${u.muhurNo ? ` (${escapeHtml(u.muhurNo)})` : ''}</div>`).join('')
+      : '<span style="color:var(--muted);">-</span>';
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${escapeHtml(formatDateTimeDDMMYYYY(r.tarih || r.created_at || ''))}</td>
+      <td><span class="badge-type ${r.yon === 'GİDEN' ? 'badge-giden' : 'badge-gelen'}">${escapeHtml(r.yon || 'GELEN')}</span></td>
+      <td><strong>${escapeHtml(r.firma || '-')}</strong></td>
+      <td>${escapeHtml(r.aracPlaka || '-')}${r.dorsePlaka ? `<br><small>${escapeHtml(r.dorsePlaka)}</small>` : ''}</td>
+      <td>${urunHtml}</td>
+      <td>${photos.length ? `<img src="${escapeHtml(photos[0])}" class="thumb-sm" data-photo-idx="0" alt="Kapı" /> <small>(${photos.length})</small>` : '-'}</td>
+      <td class="action-cell">
+        <button type="button" class="btn btn-secondary btn-sm" data-detail="${escapeHtml(r.id)}">Detay</button>
+      </td>
+    `;
+
+    const imgEl = tr.querySelector('img[data-photo-idx]');
+    if (imgEl) {
+      imgEl.onclick = () => openLightbox(photos[0], `${r.firma || ''} • ${r.aracPlaka || ''}`);
+    }
+    tr.querySelector('[data-detail]')?.addEventListener('click', () => {
+      showDetailModal(
+        `📋 Kayıt Detayı — ${r.firma || '-'}`,
+        `${r.yon || ''} • ${r.aracPlaka || ''} • ${r.durum || ''}`,
+        [
+          { label: 'Araç & Sürücü', text: `Plaka: ${r.aracPlaka || '-'} | Dorse: ${r.dorsePlaka || '-'} | Sürücü: ${r.surucu || '-'}` },
+          { label: 'Ürünler', text: urunler.map((u) => `${u.nevi || '-'} / ${u.detayNo || '-'} / ${u.muhurNo || '-'}`).join('\n') || '-' },
+          { label: 'Notlar', text: r.notlar || '-' }
+        ],
+        r.id
+      );
+    });
+    tbody.appendChild(tr);
+  });
+}
+
+function renderReports() {
+  initDateTimeDefaults(false);
+  const startVal = document.getElementById('repStartDate')?.value || '';
+  const endVal = document.getElementById('repEndDate')?.value || '';
+  const firmaQ = toTrUpper((document.getElementById('repFirma')?.value || '').trim());
+  const yonQ = document.getElementById('repYon')?.value || '';
+  const neviQ = document.getElementById('repNevi')?.value || '';
+
+  const filtered = (records || []).filter((r) => {
+    const d = String(r.tarih || r.created_at || '').slice(0, 10);
+    if (startVal && d && d < startVal) return false;
+    if (endVal && d && d > endVal) return false;
+    if (yonQ && r.yon !== yonQ) return false;
+    if (firmaQ && !toTrUpper(r.firma || '').includes(firmaQ)) return false;
+    if (neviQ && !(r.urunler || []).some((u) => u.nevi === neviQ)) return false;
+    return true;
+  });
+
+  const gelen = filtered.filter((r) => r.yon === 'GELEN').length;
+  const giden = filtered.filter((r) => r.yon === 'GİDEN').length;
+  const urun = filtered.reduce((s, r) => s + (r.urunler?.length || 0), 0);
+
+  document.getElementById('repStatArac').textContent = String(filtered.length);
+  document.getElementById('repStatAracSub').textContent = `${gelen} / ${giden}`;
+  document.getElementById('repStatUrun').textContent = String(urun);
+}
+
+['filterSearch', 'filterYon', 'filterNevi', 'filterGroupMode'].forEach((id) => {
+  document.getElementById(id)?.addEventListener('input', renderRecords);
+  document.getElementById(id)?.addEventListener('change', renderRecords);
+});
+
+document.addEventListener('click', (e) => {
+  if (e.target.closest('#btnRepResetWeek')) {
+    initDateTimeDefaults(true);
+    renderReports();
+    showToast('📅 Son 7 gün aralığı uygulandı.');
+  }
+  if (e.target.closest('#btnResetForm')) {
+    setTimeout(() => initDateTimeDefaults(true), 0);
+  }
+});
+
+const _origUpdateAuthUI = updateAuthUI;
+updateAuthUI = function () {
+  _origUpdateAuthUI();
+  initDateTimeDefaults(false);
+  renderRecords();
+  renderReports();
+};
+
+initDateTimeDefaults(false);
+renderRecords();
 
   function renderDraftKapiPhotos() { renderPhotoGallery(document.getElementById('kapiFotoPreview'), currentKapiPhotos, 'Kapı', i => { currentKapiPhotos.splice(i, 1); renderDraftKapiPhotos(); }); }
   function renderDraftProductPhotos() { renderPhotoGallery(document.getElementById('urunFotoPreview'), currentProductPhotos, 'Ürün', i => { currentProductPhotos.splice(i, 1); renderDraftProductPhotos(); }); }
