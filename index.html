@@ -325,7 +325,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.17 • Firma, Konteyner No & Bekleyen Ürün Gruplu Liste</span>
+    <span class="badge">v3.18 • Nevi/Alt Tip Workflow & Konteyner Boşaltma/Dolum/Park</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -967,6 +967,111 @@
   </div>
 </div>
 
+
+<!-- KONTEYNER BOŞALTMA Modalı -->
+<div id="kontBosaltmaModal" class="modal-backdrop">
+  <div class="op-modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
+      <div>
+        <h3 style="color:var(--primary);">📦 KONTEYNER BOŞALTMA EKRANI</h3>
+        <div id="kbRecInfo" style="font-size:0.82rem;color:var(--muted);"></div>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnCloseKbModal">Kapat</button>
+    </div>
+    <input type="hidden" id="kbRecId" />
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="kbUrunSayisi">Ürün Sayısı <span class="req">*</span></label>
+        <input type="number" min="1" step="1" id="kbUrunSayisi" placeholder="ÖRN: 24" required />
+      </div>
+      <div class="form-group">
+        <label for="kbAciklama">Boşaltma Notu / Açıklama</label>
+        <input type="text" id="kbAciklama" list="dlAciklama" placeholder="İSTİF / DEPO DETAYI" />
+      </div>
+      <div class="form-group full">
+        <label>Ürün Fotoğrafları (Çoklu) <span class="req">*</span></label>
+        <div class="photo-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnKbFile">📁 Dosyadan Seç (Çoklu)</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnKbCam">📷 Fotoğraf Çek</button>
+        </div>
+        <input type="file" id="kbFotoInput" accept="image/*" multiple style="display:none;" />
+        <div id="kbFotoPreview" class="thumb-wrap"></div>
+      </div>
+    </div>
+    <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">
+      <button type="button" class="btn btn-secondary" id="btnCancelKbModal">İptal</button>
+      <button type="button" class="btn btn-success" id="btnSaveKbModal">💾 Boşaltmayı Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- KONTEYNER DOLUM Modalı (Workflow) -->
+<div id="kontDolumWfModal" class="modal-backdrop">
+  <div class="op-modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
+      <div>
+        <h3 style="color:var(--primary);">🧱 KONTEYNER DOLUM EKRANI</h3>
+        <div id="kdWfRecInfo" style="font-size:0.82rem;color:var(--muted);"></div>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnCloseKdWfModal">Kapat</button>
+    </div>
+    <input type="hidden" id="kdWfRecId" />
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="kdWfKontNo">Konteyner No <span class="req">*</span></label>
+        <input type="text" id="kdWfKontNo" list="dlUrunDetay" placeholder="ÖRN: MSCU7654321" required />
+      </div>
+      <div class="form-group">
+        <label for="kdWfMuhurNo">Mühür No <span class="req">*</span></label>
+        <input type="text" id="kdWfMuhurNo" list="dlMuhur" placeholder="ÖRN: MH-998877" required />
+      </div>
+      <div class="form-group">
+        <label for="kdWfUrunAdeti">Ürün Adeti <span class="req">*</span></label>
+        <input type="number" min="1" step="1" id="kdWfUrunAdeti" placeholder="ÖRN: 18" required />
+      </div>
+      <div class="form-group">
+        <label for="kdWfAciklama">Açıklama</label>
+        <input type="text" id="kdWfAciklama" list="dlAciklama" />
+      </div>
+      <div class="form-group">
+        <label>Konteyner Fotoğrafları (Çoklu) <span class="req">*</span></label>
+        <div class="photo-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnKdKontFile">📁 Yükle</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnKdKontCam">📷 Çek</button>
+        </div>
+        <input type="file" id="kdKontFotoInput" accept="image/*" multiple style="display:none;" />
+        <div id="kdKontFotoPreview" class="thumb-wrap"></div>
+      </div>
+      <div class="form-group">
+        <label>Dolum Fotoğrafları (Çoklu) <span class="req">*</span></label>
+        <div class="photo-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnKdDolumFile">📁 Yükle</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnKdDolumCam">📷 Çek</button>
+        </div>
+        <input type="file" id="kdDolumFotoInput" accept="image/*" multiple style="display:none;" />
+        <div id="kdDolumFotoPreview" class="thumb-wrap"></div>
+      </div>
+    </div>
+    <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">
+      <button type="button" class="btn btn-secondary" id="btnCancelKdWfModal">İptal</button>
+      <button type="button" class="btn btn-success" id="btnSaveKdWfModal">💾 Konteyner Dolumunu Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- SIRADAKİ İŞLEM SEÇİM Modalı -->
+<div id="nextStepModal" class="modal-backdrop">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3>🧭 Sıradaki İşlemi Seçin</h3>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnCloseNextStepModal">Kapat</button>
+    </div>
+    <div id="nextStepInfo" style="font-size:0.84rem;color:var(--muted);margin-bottom:12px;"></div>
+    <div id="nextStepButtons" style="display:flex;flex-direction:column;gap:8px;"></div>
+    <div id="nextStepSubPanel" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);gap:8px;flex-direction:column;"></div>
+  </div>
+</div>
+
 <div id="adminApprovalModal" class="modal-backdrop">
   <div class="modal-card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -1169,6 +1274,56 @@
   const altTipGroup = document.getElementById('altTipGroup');
   const altTipSelect = document.getElementById('urunAltTip');
 
+  const ALT_TIP_OPTIONS = {
+    'Konteyner': [
+      'BOŞALTMA İÇİN GELEN ÜRÜN',
+      'DİĞER'
+    ],
+    'Mermer': [
+      'KONTEYNER DOLUMU',
+      'PARK',
+      'DİĞER'
+    ],
+    'Tank': [
+      'PARK',
+      'DİĞER'
+    ],
+    'Diğer': [
+      'DİĞER',
+      'DOLUM İÇİN GELEN ÜRÜN'
+    ]
+  };
+
+  function getNextStepOptions(nevi, altTip, workflowState = {}) {
+    const n = nevi || 'Diğer';
+    const a = toTrUpper(altTip || 'DİĞER');
+    if (n === 'Konteyner') {
+      if (a === 'BOŞALTMA İÇİN GELEN ÜRÜN' || a === 'KONTEYNER İLE BOŞALTMA İÇİN GELEN ÜRÜN') {
+        if (workflowState.parked) {
+          return ['KONTEYNER BOŞALTMA', 'YENİ ARAÇLA ÇIKIŞ'];
+        }
+        return ['KONTEYNER BOŞALTMA', 'DİĞER'];
+      }
+      return ['KONTEYNER BOŞALTMA', 'YENİ ARAÇLA ÇIKIŞ', 'DİĞER'];
+    }
+    if (n === 'Mermer') {
+      if (workflowState.dolumCompleted) {
+        return ['KONTEYNER BOŞALTMA', 'YENİ ARAÇLA ÇIKIŞ'];
+      }
+      return ['KONTEYNER DOLUMU', 'PARK', 'DİĞER'];
+    }
+    if (n === 'Tank') {
+      return ['YENİ ARAÇLA ÇIKIŞ'];
+    }
+    if (n === 'Diğer') {
+      if (a === 'DOLUM İÇİN GELEN ÜRÜN') {
+        return ['KONTEYNER DOLUMU', 'AYNI ARAÇ İLE GÖNDERİLDİ', 'YENİ ARAÇLA ÇIKIŞ'];
+      }
+      return ['YENİ ARAÇLA ÇIKIŞ'];
+    }
+    return ['YENİ ARAÇLA ÇIKIŞ'];
+  }
+
   function updateNeviAndAltTip() {
     const val = neviSelect.value;
     document.querySelectorAll('.nevi-section').forEach(el => el.classList.remove('visible'));
@@ -1180,12 +1335,10 @@
       panel.style.display = 'none';
     }
 
-    if (val === 'Diğer') {
+    const opts = ALT_TIP_OPTIONS[val];
+    if (opts && opts.length) {
       altTipGroup.style.display = 'flex';
-      altTipSelect.innerHTML = '<option value="DİĞER">DİĞER</option><option value="DOLUM İÇİN GELEN ÜRÜN">DOLUM İÇİN GELEN ÜRÜN</option>';
-    } else if (val === 'Konteyner') {
-      altTipGroup.style.display = 'flex';
-      altTipSelect.innerHTML = '<option value="DİĞER">DİĞER</option><option value="BOŞALTMA İÇİN GELEN ÜRÜN">BOŞALTMA İÇİN GELEN ÜRÜN</option>';
+      altTipSelect.innerHTML = opts.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('');
     } else {
       altTipGroup.style.display = 'none';
       altTipSelect.innerHTML = '';
@@ -1827,6 +1980,7 @@
         <td style="white-space:nowrap;">
           ${hasDolum ? `<button class="btn btn-success btn-sm" data-dolum="${r.id}" style="margin-right:4px;">🧪 Dolum</button>` : ''}
           ${hasBosaltma ? `<button class="btn btn-success btn-sm" data-sevk="${r.id}" style="margin-right:4px;">🚚 Sevk Araç</button>` : ''}
+          <button class="btn btn-primary btn-sm" data-wf="${r.id}" style="margin-right:4px;">🧭 Sıradaki İşlem</button>
           <button class="btn btn-secondary btn-sm" data-e="${r.id}">Düzenle</button>${currentSession?.rol === 'ADMİN' ? ` <button class="btn btn-danger btn-sm" data-del="${r.id}">Sil</button>` : ''}
         </td>
       `;
@@ -1842,6 +1996,7 @@
       };
       tr.querySelector('[data-dolum]')?.addEventListener('click', () => openDolumModal(r.id));
       tr.querySelector('[data-sevk]')?.addEventListener('click', () => openSevkAracModal(r.id));
+      tr.querySelector('[data-wf]')?.addEventListener('click', () => openNextStepModal(r.id));
       tr.querySelector('[data-e]').onclick = () => openEditRecordModal(r.id);
       tr.querySelector('[data-del]')?.addEventListener('click', () => deleteRecordById(r.id));
       tbody.appendChild(tr);
@@ -2450,6 +2605,219 @@
     renderAll();
     showToast(`✅ ${firma} için ${uploadedProducts.length} ürünle GİDEN kaydı oluşturuldu.`);
   };
+
+
+  // --- NEVİ / ALT TİP SIRADAKİ İŞLEM WORKFLOW ---
+  let wfCurrentRecordId = null;
+  let kbPhotos = [];
+  let kdKontPhotos = [];
+  let kdDolumPhotos = [];
+
+  function renderKbPhotos() {
+    renderPhotoGallery(document.getElementById('kbFotoPreview'), kbPhotos, 'Boşaltma Ürün', i => { kbPhotos.splice(i, 1); renderKbPhotos(); });
+  }
+  function renderKdWfPhotos() {
+    renderPhotoGallery(document.getElementById('kdKontFotoPreview'), kdKontPhotos, 'Konteyner', i => { kdKontPhotos.splice(i, 1); renderKdWfPhotos(); });
+    renderPhotoGallery(document.getElementById('kdDolumFotoPreview'), kdDolumPhotos, 'Dolum', i => { kdDolumPhotos.splice(i, 1); renderKdWfPhotos(); });
+  }
+
+  function openKonteynerBosaltmaModal(recId) {
+    const rec = records.find(r => String(r.id) === String(recId));
+    if (!rec) return;
+    wfCurrentRecordId = rec.id;
+    document.getElementById('kbRecId').value = rec.id;
+    document.getElementById('kbRecInfo').textContent = `${rec.firma} — ${rec.aracPlaka}`;
+    document.getElementById('kbUrunSayisi').value = rec.wf?.bosaltma?.urunSayisi || '';
+    document.getElementById('kbAciklama').value = rec.wf?.bosaltma?.aciklama || '';
+    kbPhotos = [...(rec.wf?.bosaltma?.fotolar || [])];
+    renderKbPhotos();
+    document.getElementById('kontBosaltmaModal').classList.add('open');
+  }
+
+  document.getElementById('btnCloseKbModal').onclick = () => document.getElementById('kontBosaltmaModal').classList.remove('open');
+  document.getElementById('btnCancelKbModal').onclick = () => document.getElementById('kontBosaltmaModal').classList.remove('open');
+  document.getElementById('btnKbFile').onclick = () => triggerPhotoPicker(document.getElementById('kbFotoInput'), false);
+  document.getElementById('btnKbCam').onclick = () => triggerPhotoPicker(document.getElementById('kbFotoInput'), true);
+  document.getElementById('kbFotoInput').onchange = async e => { kbPhotos.push(...await readFilesAsDataUrls(e.target.files)); renderKbPhotos(); };
+  document.getElementById('btnSaveKbModal').onclick = async () => {
+    const recId = document.getElementById('kbRecId').value;
+    const idx = records.findIndex(r => String(r.id) === String(recId));
+    if (idx === -1) return;
+    const urunSayisi = parseInt(document.getElementById('kbUrunSayisi').value, 10);
+    if (!urunSayisi || urunSayisi < 1) return showToast('⚠️ Ürün sayısı zorunludur!');
+    if (!kbPhotos.length) return showToast('⚠️ En az 1 ürün fotoğrafı zorunludur!');
+    showToast('⏳ Konteyner boşaltma fotoğrafları yükleniyor...');
+    const uploaded = await uploadPhotoArray(kbPhotos, `${recId}/bosaltma_urun`);
+    records[idx].wf = {
+      ...(records[idx].wf || {}),
+      bosaltmaCompleted: true,
+      bosaltma: {
+        urunSayisi,
+        aciklama: toTrUpper(document.getElementById('kbAciklama').value.trim()),
+        fotolar: uploaded,
+        tarih: new Date().toISOString()
+      }
+    };
+    records[idx].durum = 'TAMAMLANDI';
+    records[idx].updated_at = new Date().toISOString();
+    safeSetStorage(STORAGE_KEY, JSON.stringify(records));
+    await syncSingleRecordToSupabase(records[idx]);
+    addLog('KONTEYNER BOŞALTMA', `${records[idx].aracPlaka} — ${urunSayisi} ürün`);
+    document.getElementById('kontBosaltmaModal').classList.remove('open');
+    renderAll();
+    showToast('✅ Konteyner boşaltma kaydedildi.');
+  };
+
+  function openKonteynerDolumWfModal(recId) {
+    const rec = records.find(r => String(r.id) === String(recId));
+    if (!rec) return;
+    const firstKont = (rec.urunler || []).find(u => u.nevi === 'Konteyner');
+    wfCurrentRecordId = rec.id;
+    document.getElementById('kdWfRecId').value = rec.id;
+    document.getElementById('kdWfRecInfo').textContent = `${rec.firma} — ${rec.aracPlaka}`;
+    document.getElementById('kdWfKontNo').value = rec.wf?.dolum?.konteynerNo || firstKont?.detayNo || '';
+    document.getElementById('kdWfMuhurNo').value = rec.wf?.dolum?.muhurNo || firstKont?.muhurNo || '';
+    document.getElementById('kdWfUrunAdeti').value = rec.wf?.dolum?.urunAdeti || '';
+    document.getElementById('kdWfAciklama').value = rec.wf?.dolum?.aciklama || '';
+    kdKontPhotos = [...(rec.wf?.dolum?.konteynerFotolar || [])];
+    kdDolumPhotos = [...(rec.wf?.dolum?.dolumFotolar || [])];
+    renderKdWfPhotos();
+    document.getElementById('kontDolumWfModal').classList.add('open');
+  }
+
+  document.getElementById('btnCloseKdWfModal').onclick = () => document.getElementById('kontDolumWfModal').classList.remove('open');
+  document.getElementById('btnCancelKdWfModal').onclick = () => document.getElementById('kontDolumWfModal').classList.remove('open');
+  document.getElementById('btnKdKontFile').onclick = () => triggerPhotoPicker(document.getElementById('kdKontFotoInput'), false);
+  document.getElementById('btnKdKontCam').onclick = () => triggerPhotoPicker(document.getElementById('kdKontFotoInput'), true);
+  document.getElementById('btnKdDolumFile').onclick = () => triggerPhotoPicker(document.getElementById('kdDolumFotoInput'), false);
+  document.getElementById('btnKdDolumCam').onclick = () => triggerPhotoPicker(document.getElementById('kdDolumFotoInput'), true);
+  document.getElementById('kdKontFotoInput').onchange = async e => { kdKontPhotos.push(...await readFilesAsDataUrls(e.target.files)); renderKdWfPhotos(); };
+  document.getElementById('kdDolumFotoInput').onchange = async e => { kdDolumPhotos.push(...await readFilesAsDataUrls(e.target.files)); renderKdWfPhotos(); };
+  document.getElementById('btnSaveKdWfModal').onclick = async () => {
+    const recId = document.getElementById('kdWfRecId').value;
+    const idx = records.findIndex(r => String(r.id) === String(recId));
+    if (idx === -1) return;
+    const konteynerNo = normalizePlate(document.getElementById('kdWfKontNo').value.trim());
+    const muhurNo = toTrUpper(document.getElementById('kdWfMuhurNo').value.trim());
+    const urunAdeti = parseInt(document.getElementById('kdWfUrunAdeti').value, 10);
+    if (!konteynerNo || !muhurNo || !urunAdeti || urunAdeti < 1) {
+      return showToast('⚠️ Konteyner No, Mühür No ve Ürün Adeti zorunludur!');
+    }
+    if (!kdKontPhotos.length || !kdDolumPhotos.length) {
+      return showToast('⚠️ Konteyner ve dolum fotoğrafları zorunludur!');
+    }
+    showToast('⏳ Konteyner dolum fotoğrafları yükleniyor...');
+    const kontUrls = await uploadPhotoArray(kdKontPhotos, `${recId}/wf_konteyner`);
+    const dolumUrls = await uploadPhotoArray(kdDolumPhotos, `${recId}/wf_dolum`);
+    records[idx].wf = {
+      ...(records[idx].wf || {}),
+      dolumCompleted: true,
+      dolum: {
+        konteynerNo,
+        muhurNo,
+        urunAdeti,
+        aciklama: toTrUpper(document.getElementById('kdWfAciklama').value.trim()),
+        konteynerFotolar: kontUrls,
+        dolumFotolar: dolumUrls,
+        tarih: new Date().toISOString()
+      }
+    };
+    records[idx].durum = 'İŞLEMDE';
+    records[idx].updated_at = new Date().toISOString();
+    safeSetStorage(STORAGE_KEY, JSON.stringify(records));
+    await syncSingleRecordToSupabase(records[idx]);
+    addLog('KONTEYNER DOLUM', `${records[idx].aracPlaka} — ${konteynerNo} (${urunAdeti} adet)`);
+    document.getElementById('kontDolumWfModal').classList.remove('open');
+    renderAll();
+    openNextStepModal(records[idx].id);
+  };
+
+  function openSameVehicleExitForm(rec) {
+    if (!rec) return;
+    openExitOutboundForm(rec);
+    document.getElementById('notlar').value = toTrUpper(`AYNI ARAÇ İLE GÖNDERİLDİ (${rec.aracPlaka || rec.id})`);
+    showToast('🚛 Aynı araç ile gönderildi: Gelen araç bilgileriyle çıkış formu dolduruldu.');
+  }
+
+  async function saveContainerPark(recId) {
+    const idx = records.findIndex(r => String(r.id) === String(recId));
+    if (idx === -1) return;
+    records[idx].wf = {
+      ...(records[idx].wf || {}),
+      parked: true,
+      parkTarih: new Date().toISOString()
+    };
+    records[idx].durum = 'İŞLEMDE';
+    records[idx].updated_at = new Date().toISOString();
+    safeSetStorage(STORAGE_KEY, JSON.stringify(records));
+    await syncSingleRecordToSupabase(records[idx]);
+    addLog('KONTEYNER PARK', `${records[idx].aracPlaka} — PARKA ALINDI`);
+    renderAll();
+    showToast('✅ Konteyner park kaydedildi.');
+    openNextStepModal(records[idx].id);
+  }
+
+  function openNextStepModal(recId) {
+    const rec = records.find(r => String(r.id) === String(recId));
+    if (!rec) return;
+    const firstU = (rec.urunler || [])[0] || {};
+    const nevi = firstU.nevi || 'Diğer';
+    const altTip = firstU.altTip || 'DİĞER';
+    const wf = rec.wf || {};
+    const options = getNextStepOptions(nevi, altTip, wf);
+
+    document.getElementById('nextStepInfo').textContent = `${rec.firma} — ${rec.aracPlaka} • Nevi: ${toTrUpper(nevi)} • Alt Tip: ${toTrUpper(altTip)}`;
+    const btnsBox = document.getElementById('nextStepButtons');
+    const subPanel = document.getElementById('nextStepSubPanel');
+    btnsBox.innerHTML = '';
+    subPanel.style.display = 'none';
+    subPanel.innerHTML = '';
+
+    const triggerAction = (actionName) => {
+      document.getElementById('nextStepModal').classList.remove('open');
+      if (actionName === 'KONTEYNER BOŞALTMA') {
+        openKonteynerBosaltmaModal(rec.id);
+      } else if (actionName === 'KONTEYNER DOLUMU') {
+        openKonteynerDolumWfModal(rec.id);
+      } else if (actionName === 'AYNI ARAÇ İLE GÖNDERİLDİ') {
+        openSameVehicleExitForm(rec);
+      } else if (actionName === 'YENİ ARAÇLA ÇIKIŞ') {
+        openCompanyExitModal(rec.firma);
+      } else if (actionName === 'PARK') {
+        saveContainerPark(rec.id);
+      } else if (actionName === 'DİĞER') {
+        if (nevi === 'Konteyner' && !wf.parked) {
+          subPanel.style.display = 'flex';
+          subPanel.innerHTML = '<div style="font-size:0.84rem;font-weight:700;">Diğer Seçeneği:</div>';
+          const bSame = document.createElement('button');
+          bSame.type = 'button'; bSame.className = 'btn btn-primary';
+          bSame.textContent = '🚛 Aynı Araç ile Gönderildi';
+          bSame.onclick = () => { document.getElementById('nextStepModal').classList.remove('open'); openSameVehicleExitForm(rec); };
+          const bOther = document.createElement('button');
+          bOther.type = 'button'; bOther.className = 'btn btn-secondary';
+          bOther.textContent = '🅿️ Diğer → Konteyner Park';
+          bOther.onclick = () => { document.getElementById('nextStepModal').classList.remove('open'); saveContainerPark(rec.id); };
+          subPanel.appendChild(bSame);
+          subPanel.appendChild(bOther);
+        } else {
+          openCompanyExitModal(rec.firma);
+        }
+      }
+    };
+
+    options.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = opt.includes('ÇIKIŞ') || opt.includes('GÖNDERİLDİ') ? 'btn btn-success' : 'btn btn-primary';
+      btn.textContent = opt;
+      btn.onclick = () => triggerAction(opt);
+      btnsBox.appendChild(btn);
+    });
+
+    document.getElementById('nextStepModal').classList.add('open');
+  }
+
+  document.getElementById('btnCloseNextStepModal').onclick = () => document.getElementById('nextStepModal').classList.remove('open');
 
   function renderAll() { populateDatalists(); renderStats(); renderRecords(); renderIsEmirleri(); renderPersonel(); renderLogs(); renderReports(); }
 
