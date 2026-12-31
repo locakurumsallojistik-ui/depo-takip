@@ -4,50 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LOCA KURUMSAL — Depo & Kapı Hareketleri</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
-  function syncStickyNavOffset() {
-    const hdr = document.querySelector('header');
-    const nav = document.querySelector('nav.tabs');
-    if (!hdr || !nav) return;
-    nav.style.top = `${Math.ceil(hdr.getBoundingClientRect().height)}px`;
-  }
-  window.addEventListener('load', syncStickyNavOffset);
-  window.addEventListener('resize', syncStickyNavOffset);
-
-  const TARIFF_INPUT_IDS = [
-    'cariFiyatKontParkUsd', 'cariFiyatKontParkTl',
-    'cariFiyatKontIndirmeUsd', 'cariFiyatKontIndirmeTl',
-    'cariFiyatKontYuklemeUsd', 'cariFiyatKontYuklemeTl',
-    'cariFiyatTonajParkUsd', 'cariFiyatTonajParkTl',
-    'cariFiyatPaletParkUsd', 'cariFiyatPaletParkTl'
-  ];
-  function validateTariffInputs() {
-    let ok = true;
-    TARIFF_INPUT_IDS.forEach(id => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      const raw = String(el.value ?? '').trim();
-      const val = raw === '' ? 0 : Number(raw);
-      const invalid = !Number.isFinite(val) || val < 0;
-      el.classList.toggle('input-error', invalid);
-      if (invalid) ok = false;
-    });
-    return ok;
-  }
-  TARIFF_INPUT_IDS.forEach(id => {
-    document.getElementById(id)?.addEventListener('input', validateTariffInputs);
-  });
-  const origSaveCariCardBtn = document.getElementById('btnSaveCariCard');
-  if (origSaveCariCardBtn) {
-    origSaveCariCardBtn.addEventListener('click', e => {
-      if (!validateTariffInputs()) {
-        e.stopImmediatePropagation();
-        showToast('❌ Tarife alanlarında negatif veya geçersiz sayı olamaz!');
-      }
-    }, true);
-  }
-
-</script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --primary: #0f172a;
@@ -382,7 +339,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.30 • Gelişmiş Cari Kartlar (Çift Döviz USD/TL & Birim Fiyat Tarifesi)</span>
+    <span class="badge">v3.30 • Sabit Menü & Cari Kartlar (Çift Döviz USD/TL & Birim Fiyat Tarifesi)</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -4097,6 +4054,48 @@ function calcQuickCariAmount() {
     renderCariKartlar();
     showToast('✅ Cari hareket kilitli olarak eklendi.');
   });
+
+function syncStickyNavOffset() {
+    const hdr = document.querySelector('header');
+    const nav = document.querySelector('nav.tabs');
+    if (!hdr || !nav) return;
+    nav.style.top = `${Math.ceil(hdr.getBoundingClientRect().height)}px`;
+  }
+  window.addEventListener('load', syncStickyNavOffset);
+  window.addEventListener('resize', syncStickyNavOffset);
+
+  const TARIFF_INPUT_IDS = [
+    'cariFiyatKontParkUsd', 'cariFiyatKontParkTl',
+    'cariFiyatKontIndirmeUsd', 'cariFiyatKontIndirmeTl',
+    'cariFiyatKontYuklemeUsd', 'cariFiyatKontYuklemeTl',
+    'cariFiyatTonajParkUsd', 'cariFiyatTonajParkTl',
+    'cariFiyatPaletParkUsd', 'cariFiyatPaletParkTl'
+  ];
+  function validateTariffInputs() {
+    let ok = true;
+    TARIFF_INPUT_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const raw = String(el.value ?? '').trim();
+      const val = raw === '' ? 0 : Number(raw);
+      const invalid = !Number.isFinite(val) || val < 0;
+      el.classList.toggle('input-error', invalid);
+      if (invalid) ok = false;
+    });
+    return ok;
+  }
+  TARIFF_INPUT_IDS.forEach(id => {
+    document.getElementById(id)?.addEventListener('input', validateTariffInputs);
+  });
+  const origSaveCariCardBtn = document.getElementById('btnSaveCariCard');
+  if (origSaveCariCardBtn) {
+    origSaveCariCardBtn.addEventListener('click', e => {
+      if (!validateTariffInputs()) {
+        e.stopImmediatePropagation();
+        showToast('❌ Tarife alanlarında negatif veya geçersiz sayı olamaz!');
+      }
+    }, true);
+  }
 </script>
 </body>
 </html>
