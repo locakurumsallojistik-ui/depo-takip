@@ -4,7 +4,50 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LOCA KURUMSAL — Depo & Kapı Hareketleri</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+  function syncStickyNavOffset() {
+    const hdr = document.querySelector('header');
+    const nav = document.querySelector('nav.tabs');
+    if (!hdr || !nav) return;
+    nav.style.top = `${Math.ceil(hdr.getBoundingClientRect().height)}px`;
+  }
+  window.addEventListener('load', syncStickyNavOffset);
+  window.addEventListener('resize', syncStickyNavOffset);
+
+  const TARIFF_INPUT_IDS = [
+    'cariFiyatKontParkUsd', 'cariFiyatKontParkTl',
+    'cariFiyatKontIndirmeUsd', 'cariFiyatKontIndirmeTl',
+    'cariFiyatKontYuklemeUsd', 'cariFiyatKontYuklemeTl',
+    'cariFiyatTonajParkUsd', 'cariFiyatTonajParkTl',
+    'cariFiyatPaletParkUsd', 'cariFiyatPaletParkTl'
+  ];
+  function validateTariffInputs() {
+    let ok = true;
+    TARIFF_INPUT_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const raw = String(el.value ?? '').trim();
+      const val = raw === '' ? 0 : Number(raw);
+      const invalid = !Number.isFinite(val) || val < 0;
+      el.classList.toggle('input-error', invalid);
+      if (invalid) ok = false;
+    });
+    return ok;
+  }
+  TARIFF_INPUT_IDS.forEach(id => {
+    document.getElementById(id)?.addEventListener('input', validateTariffInputs);
+  });
+  const origSaveCariCardBtn = document.getElementById('btnSaveCariCard');
+  if (origSaveCariCardBtn) {
+    origSaveCariCardBtn.addEventListener('click', e => {
+      if (!validateTariffInputs()) {
+        e.stopImmediatePropagation();
+        showToast('❌ Tarife alanlarında negatif veya geçersiz sayı olamaz!');
+      }
+    }, true);
+  }
+
+</script>
   <style>
     :root {
       --primary: #0f172a;
@@ -27,7 +70,7 @@
       color: var(--text);
       line-height: 1.45;
     }
-    header {
+        header {
       background: var(--primary);
       color: #fff;
       padding: 12px 20px;
@@ -38,7 +81,7 @@
       gap: 12px;
       position: sticky;
       top: 0;
-      z-index: 100;
+      z-index: 120;
     }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.05rem; }
     .brand-logo { width: 36px; height: 36px; border-radius: 50%; cursor: zoom-in; object-fit: cover; overflow: hidden; flex-shrink: 0; font-size: 0; }
@@ -49,13 +92,17 @@
     .dot.online { background: #22c55e; }
     .user-chip { font-size: 0.82rem; font-weight: 600; background: rgba(255,255,255,0.14); padding: 5px 10px; border-radius: 7px; }
 
-    nav.tabs {
+        nav.tabs {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
       background: #fff;
       border-bottom: 1px solid var(--border);
       padding: 10px 20px;
+      position: sticky;
+      top: 62px;
+      z-index: 110;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
     }
     nav.tabs button {
       border: 1px solid var(--border);
@@ -271,6 +318,14 @@
       .tab-panel { display: none !important; }
       .tab-panel.active { display: block !important; }
     }
+
+    .curr-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .curr-field { position: relative; display: flex; align-items: center; }
+    .curr-tag { position: absolute; left: 8px; font-size: 0.72rem; font-weight: 800; padding: 1px 6px; border-radius: 5px; pointer-events: none; line-height: 1.2; }
+    .curr-tag.usd { background: #dbeafe; color: #1d4ed8; }
+    .curr-tag.tl { background: #fef3c7; color: #92400e; }
+    .curr-field input { padding-left: 52px; }
+    .curr-field input.input-error { border-color: var(--danger); background: #fef2f2; }
   </style>
 </head>
 <body>
@@ -659,37 +714,37 @@
         <div class="form-grid" style="margin-bottom:12px;">
           <div class="form-group">
             <label>Konteyner Günlük Park Ücreti</label>
-            <div style="display:flex;gap:6px;">
-              <input type="number" id="cariFiyatKontParkUsd" step="0.01" min="0" value="0" placeholder="USD" title="USD" />
-              <input type="number" id="cariFiyatKontParkTl" step="0.01" min="0" value="0" placeholder="TL" title="TL" />
+            <div class="curr-pair">
+              <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariFiyatKontParkUsd" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+              <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariFiyatKontParkTl" step="0.01" min="0" value="0" placeholder="0.00" /></div>
             </div>
           </div>
           <div class="form-group">
             <label>Konteyner İndirme Ücreti</label>
-            <div style="display:flex;gap:6px;">
-              <input type="number" id="cariFiyatKontIndirmeUsd" step="0.01" min="0" value="0" placeholder="USD" title="USD" />
-              <input type="number" id="cariFiyatKontIndirmeTl" step="0.01" min="0" value="0" placeholder="TL" title="TL" />
+            <div class="curr-pair">
+              <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariFiyatKontIndirmeUsd" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+              <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariFiyatKontIndirmeTl" step="0.01" min="0" value="0" placeholder="0.00" /></div>
             </div>
           </div>
           <div class="form-group">
             <label>Konteyner Yükleme Ücreti</label>
-            <div style="display:flex;gap:6px;">
-              <input type="number" id="cariFiyatKontYuklemeUsd" step="0.01" min="0" value="0" placeholder="USD" title="USD" />
-              <input type="number" id="cariFiyatKontYuklemeTl" step="0.01" min="0" value="0" placeholder="TL" title="TL" />
+            <div class="curr-pair">
+              <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariFiyatKontYuklemeUsd" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+              <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariFiyatKontYuklemeTl" step="0.01" min="0" value="0" placeholder="0.00" /></div>
             </div>
           </div>
           <div class="form-group">
             <label>Tonaj Başına Park Ücreti</label>
-            <div style="display:flex;gap:6px;">
-              <input type="number" id="cariFiyatTonajParkUsd" step="0.01" min="0" value="0" placeholder="USD" title="USD" />
-              <input type="number" id="cariFiyatTonajParkTl" step="0.01" min="0" value="0" placeholder="TL" title="TL" />
+            <div class="curr-pair">
+              <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariFiyatTonajParkUsd" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+              <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariFiyatTonajParkTl" step="0.01" min="0" value="0" placeholder="0.00" /></div>
             </div>
           </div>
           <div class="form-group">
             <label>Palet Başına Park Ücreti</label>
-            <div style="display:flex;gap:6px;">
-              <input type="number" id="cariFiyatPaletParkUsd" step="0.01" min="0" value="0" placeholder="USD" title="USD" />
-              <input type="number" id="cariFiyatPaletParkTl" step="0.01" min="0" value="0" placeholder="TL" title="TL" />
+            <div class="curr-pair">
+              <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariFiyatPaletParkUsd" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+              <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariFiyatPaletParkTl" step="0.01" min="0" value="0" placeholder="0.00" /></div>
             </div>
           </div>
           <div class="form-group" style="justify-content:flex-end;">
@@ -1325,6 +1380,9 @@
       <h3>🔔 Şifre Sıfırlama Talepleri</h3>
       <button type="button" class="btn btn-secondary btn-sm" id="btnCloseApprovalModal">Kapat</button>
     </div>
+    <div id="approvalListContainer"></div>
+  </div>
+</div>
 <div id="quickCariModal" class="modal-backdrop">
   <div class="modal-card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -1372,9 +1430,6 @@
       <button type="button" class="btn btn-secondary" id="btnCancelQuickCari">İptal</button>
       <button type="button" class="btn btn-success" id="btnSaveQuickCari">🔒 Kilitle &amp; Cariye İşle</button>
     </div>
-  </div>
-</div>
-    <div id="approvalListContainer"></div>
   </div>
 </div>
 
