@@ -324,7 +324,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.12 • Ürün Düzenleme &amp; Türkçe Büyük Harf</span>
+    <span class="badge">v3.13 • ÇIKIŞ YAPILDI GİDEN Kayıt &amp; Ürün Düzenleme</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -1202,6 +1202,10 @@
     records.unshift(record);
     safeSetStorage(STORAGE_KEY, JSON.stringify(records));
     await syncSingleRecordToSupabase(record);
+    if (yon === 'GİDEN' && exitSourceRecordId) {
+      record.cikisKaynakId = exitSourceRecordId;
+      exitSourceRecordId = '';
+    }
     addLog(`${yon} KAYIT`, `${record.aracPlaka} (${record.urunler.length} ürün)`);
     draftProducts = []; currentKapiPhotos = []; renderDraftProducts(); renderDraftKapiPhotos();
     document.getElementById('kapiForm').reset(); setDefaultDate();
@@ -1463,6 +1467,7 @@
     await syncSingleRecordToSupabase(updated);
     document.getElementById('editRecordModal').classList.remove('open');
     renderAll(); showToast('✅ Güncellendi.');
+    if (updated.durum === 'ÇIKIŞ YAPILDI') handleStatusExitTransition(updated, updated.durum);
   };
 
 
@@ -1622,6 +1627,7 @@
         addLog('DURUM GÜNCELLENDİ', `${r.aracPlaka} -> ${yeniDurum}`);
         if (yeniDurum === 'İŞLEMDE' && hasDolum) openDolumModal(r.id);
         else if (yeniDurum === 'İŞLEMDE' && hasBosaltma) openSevkAracModal(r.id);
+        else if (yeniDurum === 'ÇIKIŞ YAPILDI') handleStatusExitTransition(r, yeniDurum);
       };
       tr.querySelector('[data-dolum]')?.addEventListener('click', () => openDolumModal(r.id));
       tr.querySelector('[data-sevk]')?.addEventListener('click', () => openSevkAracModal(r.id));
@@ -1991,6 +1997,57 @@
     downloadCsv('loca_hareket_kayitlari.csv', ['Tarih','Yon','Firma','Arac Plaka','Durum','Urun Sayisi'],
       records.map(r => [r.tarih, r.yon, r.firma, r.aracPlaka, r.durum, (r.urunler || []).length]));
   };
+  let exitSourceRecordId = '';
+  function setHareketYonu(yon) {
+    const val = yon === 'GİDEN' ? 'GİDEN' : 'GELEN';
+    const radio = document.querySelector(`input[name="hareketYonu"][value="${val}"]`);
+    if (radio) radio.checked = true;
+    const pillGelen = document.getElementById('pillGelen');
+    const pillGiden = document.getElementById('pillGiden');
+    if (pillGelen && pillGiden) {
+      pillGelen.classList.toggle('selected-gelen', val === 'GELEN');
+      pillGiden.classList.toggle('selected-giden', val === 'GİDEN');
+    }
+  }
+  document.querySelectorAll('input[name="hareketYonu"]').forEach(r => {
+    r.addEventListener('change', () => setHareketYonu(r.value));
+  });
+
+  function openExitOutboundForm(rec) {
+    if (!rec) return;
+    exitSourceRecordId = rec.id;
+    document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelector('nav.tabs button[data-tab="kapi"]')?.classList.add('active');
+    document.getElementById('tab-kapi')?.classList.add('active');
+
+    setHareketYonu('GİDEN');
+    const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    document.getElementById('tarih').value = d.toISOString().slice(0, 16);
+    document.getElementById('firma').value = toTrUpper(rec.firma || '');
+    document.getElementById('aracPlaka').value = normalizePlate(rec.aracPlaka || '');
+    document.getElementById('dorsePlaka').value = normalizePlate(rec.dorsePlaka || '');
+    document.getElementById('surucu').value = toTrUpper(rec.surucu || '');
+    document.getElementById('notlar').value = toTrUpper(`ÇIKIŞ KAYDI (${rec.aracPlaka || rec.id})${rec.notlar ? ' — ' + rec.notlar : ''}`);
+
+    draftProducts = JSON.parse(JSON.stringify(rec.urunler || [])).map(u => ({
+      ...u,
+      fotolar: [...getProductPhotos(u)],
+      irsaliyeFoto: getProductPhotos(u)[0] || ''
+    }));
+    currentKapiPhotos = [...getRecordPhotos(rec)];
+    renderDraftProducts();
+    renderDraftKapiPhotos();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast('⬆️ ÇIKIŞ YAPILDI: GİDEN araç kayıt formu hazırlandı. Yeni bilgileri güncelleyip kaydedin.');
+  }
+
+  function handleStatusExitTransition(rec, yeniDurum) {
+    if (yeniDurum !== 'ÇIKIŞ YAPILDI' || !rec) return;
+    const ok = confirm(`${rec.firma || ''} — ${rec.aracPlaka || ''} için ÇIKIŞ YAPILDI seçildi. Yeni GİDEN araç kaydı formu açılsın mı?`);
+    if (ok) openExitOutboundForm(rec);
+  }
+
   function renderAll() { populateDatalists(); renderStats(); renderRecords(); renderIsEmirleri(); renderPersonel(); renderLogs(); renderReports(); }
 
   document.getElementById('loginForm').onsubmit = e => {
