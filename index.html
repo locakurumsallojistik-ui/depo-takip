@@ -339,7 +339,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.34 • Tank (DOLU/BOŞ) İndirme & Yükleme Tarifeleri, DD-MM-YYYY</span>
+    <span class="badge">v3.35 • Mermer İndirme & Yükleme Sabit Tarifeleri, DD-MM-YYYY</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -821,6 +821,20 @@
             <div class="curr-pair">
               <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariTankBosYuklemeUsd" step="0.01" min="0" value="0" placeholder="0.00" /></div>
               <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariTankBosYuklemeTl" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Mermer İndirme Ücreti</label>
+            <div class="curr-pair">
+              <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariMermerIndirmeUsd" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+              <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariMermerIndirmeTl" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Mermer Yükleme Sabit Ücreti</label>
+            <div class="curr-pair">
+              <div class="curr-field"><span class="curr-tag usd">USD $</span><input type="number" id="cariMermerYuklemeUsd" step="0.01" min="0" value="0" placeholder="0.00" /></div>
+              <div class="curr-field"><span class="curr-tag tl">TL ₺</span><input type="number" id="cariMermerYuklemeTl" step="0.01" min="0" value="0" placeholder="0.00" /></div>
             </div>
           </div>
           <div class="form-group" style="justify-content:flex-end;">
@@ -4705,8 +4719,84 @@ function syncStickyNavOffset() {
       });
       res.toplamTutar = Number(res.kalemler.reduce((s, k) => s + (parseFloat(k.tutar) || 0), 0).toFixed(2));
     }
+    const mermerItems = (opts.urunler || []).filter(u => toTrUpper(u?.nevi || '') === 'MERMER');
+    if (mermerItems.length) {
+      const yon = toTrUpper(opts.yon || (opts.includeBindirme ? 'GİDEN' : 'GELEN'));
+      const isExit = yon === 'GİDEN' || yon === 'YUKLEME' || yon === 'YÜKLEME';
+      const key = isExit ? 'MERMER_YUKLEME_SABIT' : 'MERMER_INDIRME';
+      const unit = kart.tariffs[key]?.[currKey] || 0;
+      mermerItems.forEach((u, i) => {
+        res.kalemler.push({
+          tip: key,
+          ad: `${CARI_TARIFF_LABELS[key]} (${u.detayNo || i + 1})`,
+          miktar: 1,
+          birimFiyat: unit,
+          tutar: Number(unit.toFixed(2)),
+          currency: curr,
+          locked: true
+        });
+      });
+      res.toplamTutar = Number(res.kalemler.reduce((s, k) => s + (parseFloat(k.tutar) || 0), 0).toFixed(2));
+    }
     return res;
   };
+
+  // =========================================================================
+  // v3.35: MERMER İNDİRME & YÜKLEME SABİT ÜCRET TARİFELERİ
+  // =========================================================================
+  const MERMER_TARIFF_KEYS = [
+    ['MERMER_INDIRME', 'cariMermerIndirmeUsd', 'cariMermerIndirmeTl', 'Mermer İndirme'],
+    ['MERMER_YUKLEME_SABIT', 'cariMermerYuklemeUsd', 'cariMermerYuklemeTl', 'Mermer Yükleme Sabit']
+  ];
+
+  Object.assign(CARI_TARIFF_LABELS, {
+    MERMER_INDIRME: 'Mermer İndirme',
+    MERMER_YUKLEME_SABIT: 'Mermer Yükleme Sabit'
+  });
+
+  const _origNormalizeCariKart335 = normalizeCariKart;
+  normalizeCariKart = function(raw) {
+    const kart = _origNormalizeCariKart335(raw);
+    MERMER_TARIFF_KEYS.forEach(([key]) => {
+      const v = raw?.tariffs?.[key];
+      kart.tariffs[key] = {
+        usd: Math.max(0, parseFloat(v?.usd) || 0),
+        tl: Math.max(0, parseFloat(v?.tl) || 0)
+      };
+    });
+    return kart;
+  };
+
+  const _origFillCariCardForm335 = fillCariCardForm;
+  fillCariCardForm = function(firmaName) {
+    _origFillCariCardForm335(firmaName);
+    const k = getCariKartByFirma(firmaName);
+    MERMER_TARIFF_KEYS.forEach(([key, uId, tId]) => {
+      const uEl = document.getElementById(uId);
+      const tEl = document.getElementById(tId);
+      if (uEl) uEl.value = String(k.tariffs[key]?.usd ?? 0);
+      if (tEl) tEl.value = String(k.tariffs[key]?.tl ?? 0);
+    });
+  };
+
+  document.getElementById('btnSaveCariCard')?.addEventListener('click', () => {
+    if (!isAdminRole()) return;
+    const firma = toTrUpper(document.getElementById('cariFirmaSelect')?.value || '').trim();
+    if (!firma) return;
+    const idx = cariCards.findIndex(c => toTrUpper(c.firma) === firma);
+    if (idx === -1) return;
+    const tariffs = { ...(cariCards[idx].tariffs || {}) };
+    MERMER_TARIFF_KEYS.forEach(([key, uId, tId]) => {
+      tariffs[key] = {
+        usd: Math.max(0, parseFloat(document.getElementById(uId)?.value || '0') || 0),
+        tl: Math.max(0, parseFloat(document.getElementById(tId)?.value || '0') || 0)
+      };
+    });
+    cariCards[idx] = normalizeCariKart({ ...cariCards[idx], tariffs, updated_at: new Date().toISOString() });
+    safeSetStorage(CARI_KARTLAR_V332_KEY, JSON.stringify(cariCards));
+    saveCariData();
+    renderCariKartlar();
+  }, false);
 
 </script>
 </body>
