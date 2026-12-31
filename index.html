@@ -324,7 +324,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.11 • Türkçe Büyük Harf &amp; Datalist &amp; İş Emri Sorgu</span>
+    <span class="badge">v3.12 • Ürün Düzenleme &amp; Türkçe Büyük Harf</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -723,6 +723,57 @@
       </div>
       <div class="product-builder" style="margin-top:14px;">
         <div class="product-builder-title"><span>📦 Ürünler</span><button type="button" class="btn btn-success btn-sm" id="btnEditAddProductRow">➕ Satır Ekle</button></div>
+        <div id="editProductEditorBox" style="display:none;background:#fff;border:1px solid var(--accent);border-radius:8px;padding:12px;margin-bottom:10px;">
+          <div style="font-weight:700;font-size:0.86rem;margin-bottom:8px;color:var(--primary);" id="editProdEditorTitle">Ürün Düzenle</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="editProdNevi">Nevi</label>
+              <select id="editProdNevi">
+                <option value="Konteyner">KONTEYNER</option>
+                <option value="Mermer">MERMER</option>
+                <option value="Tank">TANK</option>
+                <option value="Diğer">DİĞER</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="editProdAltTip">İşlem Alt Tipi</label>
+              <select id="editProdAltTip">
+                <option value="DİĞER">DİĞER</option>
+                <option value="DOLUM İÇİN GELEN ÜRÜN">DOLUM İÇİN GELEN ÜRÜN</option>
+                <option value="BOŞALTMA İÇİN GELEN ÜRÜN">BOŞALTMA İÇİN GELEN ÜRÜN</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="editProdDetayNo">Ürün / Konteyner / Mermer / Tank No</label>
+              <input type="text" id="editProdDetayNo" list="dlUrunDetay" />
+            </div>
+            <div class="form-group">
+              <label for="editProdMuhurNo">Mühür No</label>
+              <input type="text" id="editProdMuhurNo" list="dlMuhur" />
+            </div>
+            <div class="form-group">
+              <label for="editProdAciklama">Açıklama / Blok Detayı</label>
+              <input type="text" id="editProdAciklama" list="dlAciklama" />
+            </div>
+            <div class="form-group">
+              <label for="editProdKantar">Kantar Ağırlığı (kg)</label>
+              <input type="number" step="0.01" min="0" id="editProdKantar" />
+            </div>
+            <div class="form-group full">
+              <label>Ürün Fotoğrafları</label>
+              <div class="photo-actions">
+                <button type="button" class="btn btn-secondary btn-sm" id="btnEditProdFile">📁 Yükle</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnEditProdCam">📷 Çek</button>
+              </div>
+              <input type="file" id="editProdFotoInput" accept="image/*" multiple style="display:none;" />
+              <div id="editProdFotoPreview" class="thumb-wrap"></div>
+            </div>
+          </div>
+          <div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnCancelEditProd">Vazgeç</button>
+            <button type="button" class="btn btn-success btn-sm" id="btnApplyEditProd">✔ Ürünü Güncelle</button>
+          </div>
+        </div>
         <div id="editProductsList" class="added-products-list"></div>
       </div>
       <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">
@@ -1298,14 +1349,69 @@
   // Kayıt Düzenleme
   let editDraftProducts = [], editKapiPhotos = [];
   function renderEditKapiPreview() { renderPhotoGallery(document.getElementById('editKapiFotoPreview'), editKapiPhotos, 'Kapı', i => { editKapiPhotos.splice(i, 1); renderEditKapiPreview(); }); }
+  let editingProdIdx = -1;
+  let editProdPhotos = [];
+  function renderEditProdPhotos() {
+    renderPhotoGallery(document.getElementById('editProdFotoPreview'), editProdPhotos, 'Ürün', i => { editProdPhotos.splice(i, 1); renderEditProdPhotos(); });
+  }
+  function openEditProductRow(idx) {
+    const isNew = idx < 0 || idx >= editDraftProducts.length;
+    editingProdIdx = isNew ? -1 : idx;
+    const u = isNew ? { nevi: 'Konteyner', altTip: 'DİĞER', detayNo: '', muhurNo: '', mermerAciklama: '', kantarAgirlik: '', fotolar: [] } : editDraftProducts[idx];
+    document.getElementById('editProdEditorTitle').textContent = isNew ? '➕ Yeni Ürün Satırı Ekle' : `✏️ ${idx + 1}. Ürünü Düzenle`;
+    document.getElementById('editProdNevi').value = u.nevi || 'Konteyner';
+    document.getElementById('editProdAltTip').value = u.altTip || 'DİĞER';
+    document.getElementById('editProdDetayNo').value = u.detayNo || '';
+    document.getElementById('editProdMuhurNo').value = u.muhurNo || '';
+    document.getElementById('editProdAciklama').value = u.mermerAciklama || '';
+    document.getElementById('editProdKantar').value = u.kantarAgirlik || '';
+    editProdPhotos = [...getProductPhotos(u)];
+    renderEditProdPhotos();
+    document.getElementById('editProductEditorBox').style.display = 'block';
+  }
+  document.getElementById('btnEditAddProductRow').onclick = () => openEditProductRow(-1);
+  document.getElementById('btnCancelEditProd').onclick = () => {
+    editingProdIdx = -1;
+    editProdPhotos = [];
+    document.getElementById('editProductEditorBox').style.display = 'none';
+  };
+  document.getElementById('btnEditProdFile').onclick = () => triggerPhotoPicker(document.getElementById('editProdFotoInput'), false);
+  document.getElementById('btnEditProdCam').onclick = () => triggerPhotoPicker(document.getElementById('editProdFotoInput'), true);
+  document.getElementById('editProdFotoInput').onchange = async e => { editProdPhotos.push(...await readFilesAsDataUrls(e.target.files)); renderEditProdPhotos(); };
+  document.getElementById('btnApplyEditProd').onclick = () => {
+    const detayNo = toTrUpper(document.getElementById('editProdDetayNo').value.trim());
+    if (!detayNo) return showToast('Ürün No / Açıklama zorunludur!');
+    const base = editingProdIdx >= 0 ? { ...editDraftProducts[editingProdIdx] } : {};
+    const updatedItem = {
+      ...base,
+      nevi: document.getElementById('editProdNevi').value,
+      altTip: document.getElementById('editProdAltTip').value || 'DİĞER',
+      detayNo,
+      muhurNo: toTrUpper(document.getElementById('editProdMuhurNo').value.trim()),
+      mermerAciklama: toTrUpper(document.getElementById('editProdAciklama').value.trim()),
+      kantarAgirlik: document.getElementById('editProdKantar').value.trim(),
+      fotolar: [...editProdPhotos],
+      irsaliyeFoto: editProdPhotos[0] || ''
+    };
+    if (editingProdIdx >= 0) editDraftProducts[editingProdIdx] = updatedItem;
+    else editDraftProducts.push(updatedItem);
+    editingProdIdx = -1;
+    editProdPhotos = [];
+    document.getElementById('editProductEditorBox').style.display = 'none';
+    renderEditProductsList();
+    showToast('✅ Ürün satırı güncellendi.');
+  };
   function renderEditProductsList() {
     const list = document.getElementById('editProductsList'); list.innerHTML = '';
     editDraftProducts.forEach((u, idx) => {
       const div = document.createElement('div'); div.className = 'added-item';
       div.innerHTML = `<strong>${idx + 1}. ${escapeHtml(u.nevi)}</strong> (${escapeHtml(u.altTip || 'DİĞER')}) — ${escapeHtml(u.detayNo)} [${getProductPhotos(u).length} foto]`;
+      const btns = document.createElement('div'); btns.style.display = 'flex'; btns.style.gap = '6px';
+      const editBtn = document.createElement('button'); editBtn.type = 'button'; editBtn.className = 'btn btn-primary btn-sm'; editBtn.textContent = 'Düzenle';
+      editBtn.onclick = () => openEditProductRow(idx);
       const del = document.createElement('button'); del.type = 'button'; del.className = 'btn btn-danger btn-sm'; del.textContent = 'Sil';
       del.onclick = () => { editDraftProducts.splice(idx, 1); renderEditProductsList(); };
-      div.appendChild(del); list.appendChild(div);
+      btns.appendChild(editBtn); btns.appendChild(del); div.appendChild(btns); list.appendChild(div);
     });
   }
   function openEditRecordModal(recId) {
