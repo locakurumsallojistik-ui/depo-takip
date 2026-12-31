@@ -1325,6 +1325,55 @@
       <h3>🔔 Şifre Sıfırlama Talepleri</h3>
       <button type="button" class="btn btn-secondary btn-sm" id="btnCloseApprovalModal">Kapat</button>
     </div>
+<div id="quickCariModal" class="modal-backdrop">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3>💳 İş Emrinden Cari Hareket Oluştur</h3>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnCloseQuickCari">Kapat</button>
+    </div>
+    <input type="hidden" id="qcRecId" />
+    <div id="qcInfo" style="font-size:0.82rem;color:var(--muted);margin-bottom:12px;"></div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="qcFirma">Firma</label>
+        <input type="text" id="qcFirma" readonly />
+      </div>
+      <div class="form-group">
+        <label for="qcKalem">Tarife Kalemi</label>
+        <select id="qcKalem">
+          <option value="KONT_PARK">Konteyner Günlük Park Ücreti</option>
+          <option value="KONT_INDIRME">Konteyner İndirme Ücreti</option>
+          <option value="KONT_YUKLEME">Konteyner Yükleme Ücreti</option>
+          <option value="TONAJ_PARK">Tonaj Başına Park Ücreti</option>
+          <option value="PALET_PARK">Palet Başına Park Ücreti</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="qcCurr">Döviz</label>
+        <select id="qcCurr">
+          <option value="USD">USD</option>
+          <option value="TL">TL</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="qcMiktar">Miktar / Gün / Ton</label>
+        <input type="number" id="qcMiktar" step="0.01" min="0.01" value="1" />
+      </div>
+      <div class="form-group">
+        <label for="qcTutar">Toplam Tutar (Sabitlenir)</label>
+        <input type="number" id="qcTutar" step="0.01" min="0" />
+      </div>
+      <div class="form-group">
+        <label for="qcAciklama">Açıklama</label>
+        <input type="text" id="qcAciklama" />
+      </div>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end;">
+      <button type="button" class="btn btn-secondary" id="btnCancelQuickCari">İptal</button>
+      <button type="button" class="btn btn-success" id="btnSaveQuickCari">🔒 Kilitle &amp; Cariye İşle</button>
+    </div>
+  </div>
+</div>
     <div id="approvalListContainer"></div>
   </div>
 </div>
@@ -2259,7 +2308,7 @@
           <td>${escapeHtml(Array.from(g.plakalar).join(', ') || '-')}</td>
           <td>${listHtml}</td>
           <td><span class="badge-type badge-in">${escapeHtml(getLastOperationStatus(records.find(x => String(x.id) === String(g.items[0]?.recordId))))}</span><br><span style="font-size:0.74rem;color:var(--muted);">${g.items.length} BEKLEYEN ÜRÜN</span></td>
-          <td class="action-cell"><button class="btn btn-secondary btn-sm" data-det-firma="${escapeHtml(g.firma)}" >Detay</button><button class="btn btn-primary btn-sm" data-wf-firma="${escapeHtml(g.firma)}" >🧭 Sıradaki İşlem</button><button class="btn btn-success btn-sm" data-exit-firma="${escapeHtml(g.firma)}">⬆️ Yeni Araçla Çıkış</button></td>
+          <td class="action-cell"><button class="btn btn-secondary btn-sm" data-det-firma="${escapeHtml(g.firma)}" >Detay</button><button class="btn btn-primary btn-sm" data-wf-firma="${escapeHtml(g.firma)}" >🧭 Sıradaki İşlem</button><button class="btn btn-success btn-sm" data-exit-firma="${escapeHtml(g.firma)}">⬆️ Yeni Araçla Çıkış</button></td><button class="btn btn-success btn-sm" data-cari-firma="1">💳 Cari</button>
         `;
         const wfTargetId = g.items[0]?.recordId;
         tr.querySelector('[data-wf-firma]')?.addEventListener('click', () => {
@@ -3878,6 +3927,111 @@
   });
 
   bindAutoUppercase(); setDefaultDate(); setDefaultReportWeek(); initSupabase(); updateAuthUI(); renderAll();
+function calcQuickCariAmount() {
+    const firma = toTrUpper(document.getElementById('qcFirma')?.value || '');
+    const kalem = document.getElementById('qcKalem')?.value || 'KONT_PARK';
+    const curr = document.getElementById('qcCurr')?.value || 'USD';
+    const qty = parseFloat(document.getElementById('qcMiktar')?.value || '1') || 1;
+    const card = cariCards.find(c => toTrUpper(c.firma) === firma);
+    const tariff = card?.tariffs?.[kalem];
+    const unit = tariff ? (curr === 'TL' ? (parseFloat(tariff.tl) || 0) : (parseFloat(tariff.usd) || 0)) : 0;
+    document.getElementById('qcTutar').value = (unit * qty).toFixed(2);
+  }
+
+  function openQuickCariModal(recId) {
+    if (!isAdminRole()) return showToast('❌ Cari hareket için ADMİN yetkisi gerekir!');
+    const rec = records.find(r => String(r.id) === String(recId));
+    if (!rec) return;
+    const days = calcDaysBetween(parseRecTime(rec), Date.now());
+    const totalKg = (rec.urunler || []).reduce((s, u) => s + (parseFloat(u.kantarAgirlik || '0') || 0), 0);
+    document.getElementById('qcRecId').value = rec.id;
+    document.getElementById('qcFirma').value = toTrUpper(rec.firma || '');
+    document.getElementById('qcInfo').textContent = `Araç: ${rec.aracPlaka || '-'} • Süre: ${days} Gün • Toplam Kantar: ${totalKg.toLocaleString('tr-TR')} KG`;
+    document.getElementById('qcKalem').value = 'KONT_PARK';
+    document.getElementById('qcCurr').value = 'USD';
+    document.getElementById('qcMiktar').value = String(days || 1);
+    document.getElementById('qcAciklama').value = toTrUpper(`${rec.aracPlaka || ''} • ${rec.yon || ''} İŞ EMRİ (${rec.id})`);
+    calcQuickCariAmount();
+    document.getElementById('quickCariModal').classList.add('open');
+  }
+
+  function openCompanyQuickCariModal(firmaName, groupItems = []) {
+    if (!isAdminRole()) return showToast('❌ Cari hareket için ADMİN yetkisi gerekir!');
+    const firma = toTrUpper(firmaName || '');
+    const items = Array.isArray(groupItems) && groupItems.length
+      ? groupItems
+      : (getCompanyPendingGroups().find(g => g.firma === firma)?.items || []);
+
+    const timestamps = items
+      .map(it => parseRecTime(records.find(r => String(r.id) === String(it.recordId))))
+      .filter(t => t > 0);
+
+    const oldestMs = timestamps.length ? Math.min(...timestamps) : Date.now();
+    const days = calcDaysBetween(oldestMs, Date.now());
+    const totalKg = items.reduce((s, it) => s + (parseFloat(it.urun?.kantarAgirlik || '0') || 0), 0);
+    const totalTon = Number((totalKg / 1000).toFixed(2));
+    const uniquePlates = Array.from(new Set(items.map(it => it.aracPlaka).filter(Boolean)));
+
+    document.getElementById('qcRecId').value = items[0]?.recordId || '';
+    document.getElementById('qcFirma').value = firma;
+    document.getElementById('qcInfo').textContent =
+      `Firma Bekleyen: ${items.length} Ürün • En Eski Giriş: ${days} Gün • Toplam Kantar: ${totalKg.toLocaleString('tr-TR')} KG (${totalTon} Ton) • Plaka: ${uniquePlates.join(', ') || '-'}`;
+
+    const kalemEl = document.getElementById('qcKalem');
+    kalemEl.value = 'KONT_PARK';
+    document.getElementById('qcCurr').value = 'USD';
+    document.getElementById('qcMiktar').value = String(days || 1);
+    document.getElementById('qcAciklama').value = toTrUpper(
+      `${firma} • ${items.length} BEKLEYEN ÜRÜN (${uniquePlates.slice(0, 2).join(', ') || 'GRUP'})`
+    );
+
+    kalemEl.onchange = () => {
+      if (kalemEl.value === 'KONT_PARK') document.getElementById('qcMiktar').value = String(days || 1);
+      else if (kalemEl.value === 'KONT_INDIRME' || kalemEl.value === 'KONT_YUKLEME') document.getElementById('qcMiktar').value = String(items.length || 1);
+      else if (kalemEl.value === 'TONAJ_PARK') document.getElementById('qcMiktar').value = String(totalTon || 1);
+      calcQuickCariAmount();
+    };
+
+    calcQuickCariAmount();
+    document.getElementById('quickCariModal').classList.add('open');
+  }
+
+  ['qcKalem', 'qcCurr', 'qcMiktar'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', calcQuickCariAmount);
+    document.getElementById(id)?.addEventListener('input', calcQuickCariAmount);
+  });
+  document.getElementById('btnCloseQuickCari')?.addEventListener('click', () => document.getElementById('quickCariModal').classList.remove('open'));
+  document.getElementById('btnCancelQuickCari')?.addEventListener('click', () => document.getElementById('quickCariModal').classList.remove('open'));
+
+  document.getElementById('btnSaveQuickCari')?.addEventListener('click', () => {
+    if (!isAdminRole()) return showToast('❌ Cari hareket için ADMİN yetkisi gerekir!');
+    const firma = toTrUpper(document.getElementById('qcFirma').value || '');
+    const kalem = document.getElementById('qcKalem').value;
+    const currency = document.getElementById('qcCurr').value || 'USD';
+    const miktar = parseFloat(document.getElementById('qcMiktar').value || '1') || 1;
+    const tutar = parseFloat(document.getElementById('qcTutar').value || '0') || 0;
+    if (!firma || tutar <= 0) return showToast('Geçerli bir tutar girin (tarife 0 ise manuel yazabilirsiniz).');
+
+    cariMovs.unshift({
+      id: 'CM-' + Date.now(),
+      firma,
+      tarih: new Date().toISOString().slice(0, 10),
+      tip: 'BORÇ',
+      kalem,
+      miktar,
+      birimFiyat: miktar > 0 ? tutar / miktar : tutar,
+      tutar,
+      currency,
+      locked: true,
+      aciklama: toTrUpper(document.getElementById('qcAciklama').value.trim()),
+      ekleyen: currentSession?.adSoyad || currentSession?.kullaniciAdi || 'SİSTEM'
+    });
+    saveCariData();
+    addLog('İŞ EMRİ CARİ HAREKET', `${firma} • ${tutar.toFixed(2)} ${currency} (KİLİTLİ)`);
+    document.getElementById('quickCariModal').classList.remove('open');
+    renderCariKartlar();
+    showToast('✅ Cari hareket kilitli olarak eklendi.');
+  });
 </script>
 </body>
 </html>
