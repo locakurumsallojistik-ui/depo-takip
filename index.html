@@ -394,7 +394,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.82 • Güvenli Event Delegation</span>
+    <span class="badge">v3.87 • Realtime Abonelik Kontrolü & Otomatik Toparlanma</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -682,7 +682,7 @@
         <span>📊 Operasyonel &amp; Finansal Raporlar</span>
         <div style="display:flex;gap:8px;" class="no-print">
           <button type="button" class="btn btn-secondary btn-sm" id="btnRepResetWeek">📅 Son 7 Gün</button>
-          <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">🖨️ Yazdır</button>
+          <button type="button" class="btn btn-primary btn-sm" data-action="print">🖨️ Yazdır</button>
         </div>
       </div>
       <div class="form-grid" style="margin-bottom:14px;">
@@ -1214,6 +1214,7 @@
   function showToast(msg) {
     const el = document.getElementById('toast');
     if (!el) return;
+    if (el.dataset?.action === 'print') { window.print(); return; }
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(toastTimer);
@@ -1605,7 +1606,7 @@
         <div class="form-group"><label>Konteyner Foto</label><input type="file" class="op-load-cphoto" accept="image/*" multiple /></div>
         <div class="form-group"><label>Dolum Foto</label><input type="file" class="op-load-lphoto" accept="image/*" multiple /></div>
       </div>
-      <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">✕</button>
+      <button type="button" class="btn btn-danger btn-sm js-remove-parent">✕</button>
     `;
     wrap.appendChild(div);
   }
@@ -2158,6 +2159,11 @@
     safeSetStorage(DELETE_QUEUE_KEY, JSON.stringify(deleteQueue));
   }
 
+  let realtimeChannel = null;
+  let realtimeReconnectTimer = null;
+  let realtimeReconnectAttempt = 0;
+  let realtimeStatus = 'IDLE'; // IDLE | CONNECTING | SUBSCRIBED | DEGRADED
+
   function updateSyncStatusBadge() {
     const dot = document.getElementById('syncDot');
     const st = document.getElementById('syncText');
@@ -2167,8 +2173,19 @@
       if (st) st.textContent = pendingTotal ? `Kuyrukta (${pendingTotal})` : 'Yerel Mod (localStorage)';
       return;
     }
-    dot?.classList.add('online');
-    if (st) st.textContent = pendingTotal ? `Bağlı • Kuyruk (${pendingTotal})` : 'Supabase Bağlı';
+    if (realtimeStatus === 'SUBSCRIBED') {
+      dot?.classList.add('online');
+      if (st) st.textContent = pendingTotal ? `Canlı • Kuyruk (${pendingTotal})` : 'Canlı (Realtime)';
+    } else if (realtimeStatus === 'CONNECTING') {
+      dot?.classList.remove('online');
+      if (st) st.textContent = pendingTotal ? `Bağlanıyor • Kuyruk (${pendingTotal})` : 'Bağlanıyor...';
+    } else if (realtimeStatus === 'DEGRADED') {
+      dot?.classList.remove('online');
+      if (st) st.textContent = pendingTotal ? `Yeniden Bağlanıyor • Kuyruk (${pendingTotal})` : 'Yeniden Bağlanıyor...';
+    } else {
+      dot?.classList.add('online');
+      if (st) st.textContent = pendingTotal ? `Bağlı • Kuyruk (${pendingTotal})` : 'Supabase Bağlı';
+    }
   }
 
   async function flushDeleteQueue() {
@@ -2240,7 +2257,7 @@
     document.getElementById('detailModalBody').innerHTML = companyMode ? '' : `
       <div><strong>Dorse / Sürücü:</strong> ${escapeHtml(rec.dorsePlaka || '-')} / ${escapeHtml(rec.surucu || '-')}</div>
       <div><strong>Ürünler:</strong><br>${urunler.map(u => `• ${escapeHtml(u.nevi || '')}: ${escapeHtml(u.detayNo || '')} (${escapeHtml(u.durum || rec.durum || '')})`).join('<br>') || '-'}</div>
-      <div class="row-thumbs">${photos.map((p, idx) => `<img class="row-thumb" style="width:72px;height:72px;" src="${escapeHtml(p.url)}" onclick="openLightboxByRecord('${escapeHtml(rec.id)}', ${idx})" />`).join('')}</div>
+      <div class="row-thumbs">${photos.map((p, idx) => `<img class="row-thumb js-lightbox-rec" style="width:72px;height:72px;" src="${escapeHtml(p.url)}" data-id="${escapeHtml(rec.id)}" data-idx="${idx}" />`).join('')}</div>
     `;
 
     const listEl = document.getElementById('detailCompanyRecordsList');
@@ -2252,11 +2269,11 @@
           <div style="flex:1;min-width:0;">
             <div style="font-weight:800;color:var(--primary);">${escapeHtml(r.yon || 'GELEN')} • ${escapeHtml(formatDateTimeDDMMYYYY(r.tarih || ''))} • ${escapeHtml(r.aracPlaka || '-')}</div>
             <div style="font-size:0.82rem;color:var(--muted);margin:4px 0;">Durum: ${escapeHtml(r.durum || '-')} | Ürünler: ${rItems} | Yapan: ${escapeHtml(r.surucu || firma)}</div>
-            <div class="row-thumbs" style="margin-top:6px;">${rPhotos.map((p, idx) => `<img class="row-thumb" style="width:58px;height:58px;" src="${escapeHtml(p.url)}" onclick="openLightboxByRecord('${escapeHtml(r.id)}', ${idx})" />`).join('')}</div>
+            <div class="row-thumbs" style="margin-top:6px;">${rPhotos.map((p, idx) => `<img class="row-thumb js-lightbox-rec" style="width:58px;height:58px;" src="${escapeHtml(p.url)}" data-id="${escapeHtml(r.id)}" data-idx="${idx}" />`).join('')}</div>
           </div>
           <div style="display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;flex-shrink:0;align-items:center;">
-            ${rPhotos.length ? `<button type="button" class="btn btn-secondary btn-sm" onclick="openLightboxByRecord('${escapeHtml(r.id)}', 0)">🖼️ Galeri (${rPhotos.length})</button>` : ''}${canEditRecord() ? `<button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('detailModal').classList.remove('open');openEditRecordModal('${escapeHtml(r.id)}')">✏️ Düzenle</button>` : ''}
-            ${canDeleteRecord() ? `<button type="button" class="btn btn-danger btn-sm" onclick="document.getElementById('detailModal').classList.remove('open');deleteRecordById('${escapeHtml(r.id)}')">🗑️ Sil</button>` : ''}
+            ${rPhotos.length ? `<button type="button" class="btn btn-secondary btn-sm js-lightbox-rec" data-id="${escapeHtml(r.id)}" data-idx="0">🖼️ Galeri (${rPhotos.length})</button>` : ''}${canEditRecord() ? `<button type="button" class="btn btn-primary btn-sm js-detail-edit-rec" data-id="${escapeHtml(r.id)}">✏️ Düzenle</button>` : ''}
+            ${canDeleteRecord() ? `<button type="button" class="btn btn-danger btn-sm js-detail-del-rec" data-id="${escapeHtml(r.id)}">🗑️ Sil</button>` : ''}
           </div>
         </div>`;
       }).join('');
@@ -2436,11 +2453,12 @@
       document.getElementById('sbUrl').value = saved.url;
       document.getElementById('sbKey').value = saved.key;
       supabaseClient = window.supabase.createClient(saved.url, saved.key);
-      document.getElementById('syncDot').classList.add('online');
-      document.getElementById('syncText').textContent = 'Supabase Bağlı';
+      realtimeStatus = 'CONNECTING';
+      updateSyncStatusBadge();
       flushRetryQueue();
       flushDeleteQueue();
       pullRecordsFromSupabase();
+      subscribeDepoRealtime();
     }
   }
   const DEFAULT_LOGO = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxMjAgMTIwJz48Y2lyY2xlIGN4PSc2MCcgY3k9JzYwJyByPSc1OCcgZmlsbD0nIzBmMTcyYScvPjx0ZXh0IHg9JzYwJyB5PSc2OCcgdGV4dC1hbmNob3I9J21pZGRsZScgZm9udC1mYW1pbHk9J0FyaWFsLHNhbnMtc2VyaWYnIGZvbnQtd2VpZ2h0PSc4MDAnIGZvbnQtc2l6ZT0nMjYnIGZpbGw9JyNmNTllMGInPkxPQ0E8L3RleHQ+PC9zdmc+";
@@ -2725,7 +2743,7 @@
     list.innerHTML = cfDraftList.map((item, i) => `
       <div class="fill-item-chip">
         <div><strong>${i + 1}. ${escapeHtml(item.konteynerNo)}</strong> • Mühür: ${escapeHtml(item.muhurNo)} • Adet: ${escapeHtml(String(item.adet))} ${item.aciklama ? '• ' + escapeHtml(item.aciklama) : ''}</div>
-        <button type="button" class="btn btn-danger btn-sm" onclick="removeCfDraft(${i})">✕</button>
+        <button type="button" class="btn btn-danger btn-sm js-rm-cf-draft" data-idx="${i}">✕</button>
       </div>
     `).join('');
   }
@@ -2905,8 +2923,8 @@
     if (!wrap) return;
     wrap.innerHTML = currentKapiPhotos.map((p, i) => `
       <div style="position:relative;display:inline-block;">
-        <img class="thumb-img" src="${escapeHtml(p.url)}" alt="${escapeHtml(p.name || 'Kapı Foto')}" onclick="openLightboxGallery(currentKapiPhotos, ${i})" />
-        <button type="button" class="thumb-del" title="Kaldır" onclick="removeKapiPhoto(${i})">&times;</button>
+        <img class="thumb-img js-lb-kapi" src="${escapeHtml(p.url)}" alt="${escapeHtml(p.name || 'Kapı Foto')}" data-idx="${i}" />
+        <button type="button" class="thumb-del js-rm-kapi-photo" title="Kaldır" data-idx="${i}">&times;</button>
       </div>
     `).join('');
   }
@@ -2920,8 +2938,8 @@
     if (!wrap) return;
     wrap.innerHTML = currentProductPhotos.map((p, i) => `
       <div style="position:relative;display:inline-block;">
-        <img class="thumb-img" src="${escapeHtml(p.url)}" alt="${escapeHtml(p.name || 'Ürün Foto')}" onclick="openLightboxGallery(currentProductPhotos, ${i})" />
-        <button type="button" class="thumb-del" title="Kaldır" onclick="removeProductPhoto(${i})">&times;</button>
+        <img class="thumb-img js-lb-urun" src="${escapeHtml(p.url)}" alt="${escapeHtml(p.name || 'Ürün Foto')}" data-idx="${i}" />
+        <button type="button" class="thumb-del js-rm-urun-photo" title="Kaldır" data-idx="${i}">&times;</button>
       </div>
     `).join('');
   }
@@ -2984,17 +3002,25 @@
     document.getElementById(id)?.addEventListener('change', renderIsEmirleri);
   });
 
-  // --- SUPABASE AYARLARI KAYDET ---
+// --- SUPABASE AYARLARI KAYDET ---
   document.getElementById('btnSaveSb')?.addEventListener('click', () => {
     const url = (document.getElementById('sbUrl')?.value || '').trim();
     const key = (document.getElementById('sbKey')?.value || '').trim();
     if (!url || !key) return showToast('❌ Project URL ve Anon Key zorunludur!');
     safeSetStorage(SB_CFG_KEY, JSON.stringify({ url, key }));
     if (window.supabase) {
+      if (typeof unsubscribeDepoRealtime === 'function') unsubscribeDepoRealtime();
       supabaseClient = window.supabase.createClient(url, key);
-      document.getElementById('syncDot')?.classList.add('online');
-      document.getElementById('syncText')?.textContent = 'Supabase Bağlı';
+      const syncDotEl = document.getElementById('syncDot');
+      if (syncDotEl) syncDotEl.classList.add('online');
+      const syncTextEl = document.getElementById('syncText');
+      if (syncTextEl) syncTextEl.textContent = 'Supabase Bağlı';
+      realtimeStatus = 'CONNECTING';
+      updateSyncStatusBadge();
+      flushRetryQueue();
+      flushDeleteQueue();
       pullRecordsFromSupabase();
+      if (typeof subscribeDepoRealtime === 'function') subscribeDepoRealtime();
     }
     addLog('SUPABASE AYARI GÜNCELLENDİ', url);
     showToast('✅ Supabase ayarları kaydedildi ve bağlanıldı.');
@@ -3183,10 +3209,229 @@
       window.exitWithNewVehicle?.(el.dataset.id, el.dataset.firma || '');
     } else if (el.classList.contains('js-detail-rec')) {
       window.openRecordDetailModal?.(el.dataset.id, true);
+    } else if (el.classList.contains('js-detail-edit-rec')) {
+      document.getElementById('detailModal')?.classList.remove('open');
+      window.openEditRecordModal?.(el.dataset.id);
+    } else if (el.classList.contains('js-detail-del-rec')) {
+      document.getElementById('detailModal')?.classList.remove('open');
+      window.deleteRecordById?.(el.dataset.id);
     } else if (el.classList.contains('js-del-rec')) {
       window.deleteRecordById?.(el.dataset.id);
     } else if (el.classList.contains('js-lightbox-rec')) {
       window.openLightboxByRecord?.(el.dataset.id, Number(el.dataset.idx) || 0);
+    } else if (el.classList.contains('js-remove-parent')) {
+      el.parentElement?.remove();
+    } else if (el.classList.contains('js-rm-cf-draft')) {
+      window.removeCfDraft?.(Number(el.dataset.idx) || 0);
+    } else if (el.classList.contains('js-lb-kapi')) {
+      window.openLightboxGallery?.(currentKapiPhotos, Number(el.dataset.idx) || 0);
+    } else if (el.classList.contains('js-rm-kapi-photo')) {
+      window.removeKapiPhoto?.(Number(el.dataset.idx) || 0);
+    } else if (el.classList.contains('js-lb-urun')) {
+      window.openLightboxGallery?.(currentProductPhotos, Number(el.dataset.idx) || 0);
+    } else if (el.classList.contains('js-rm-urun-photo')) {
+      window.removeProductPhoto?.(Number(el.dataset.idx) || 0);
+    }
+  });
+
+  // --- ÇOKLU SEKME SENKRONU & ÇEVRİMİÇİ KUYRUK BOŞALTMA ---
+  function mergeDeleteQueueItems(existing, incoming) {
+    const map = new Map();
+    [...(existing || []), ...(incoming || [])].forEach(item => {
+      const idStr = String(item?.id || item || '').trim();
+      if (!idStr) return;
+      const prev = map.get(idStr);
+      const nextAt = item?.enqueued_at || prev?.enqueued_at || new Date().toISOString();
+      map.set(idStr, { id: idStr, enqueued_at: nextAt });
+    });
+    return Array.from(map.values()).slice(-200);
+  }
+
+  function mergeRetryQueueItems(existing, incoming) {
+    const map = new Map();
+    [...(existing || []), ...(incoming || [])].forEach(item => {
+      const rec = item?.payload || item;
+      const idStr = String(rec?.id || item?.id || '').trim();
+      if (!idStr || !rec) return;
+      map.set(idStr, { id: idStr, payload: rec, enqueued_at: item?.enqueued_at || new Date().toISOString() });
+    });
+    return Array.from(map.values()).slice(-100);
+  }
+
+  function mergeRecordsById(localList, incomingList, deletedIdsSet) {
+    const map = new Map();
+    const put = rec => {
+      if (!rec || !rec.id) return;
+      const idStr = String(rec.id);
+      if (deletedIdsSet && deletedIdsSet.has(idStr)) return;
+      const norm = ensureProductIds({ ...rec, id: idStr });
+      const prev = map.get(idStr);
+      if (!prev) {
+        map.set(idStr, norm);
+        return;
+      }
+      const prevMs = Date.parse(prev.updated_at || prev.tarih || '') || 0;
+      const nextMs = Date.parse(norm.updated_at || norm.tarih || '') || 0;
+      map.set(idStr, nextMs >= prevMs ? { ...prev, ...norm } : { ...norm, ...prev });
+    };
+    (localList || []).forEach(put);
+    (incomingList || []).forEach(put);
+    return Array.from(map.values()).sort((a, b) => parseRecordTimeMs(b) - parseRecordTimeMs(a));
+  }
+
+  window.addEventListener('storage', e => {
+    if (!e || !e.key) return;
+    if (e.key === DELETE_QUEUE_KEY) {
+      const incomingDel = safeParseJson(DELETE_QUEUE_KEY, []);
+      deleteQueue = mergeDeleteQueueItems(deleteQueue, incomingDel);
+      const delIds = new Set(deleteQueue.map(x => String(x.id)));
+      if (delIds.size) {
+        records = (records || []).filter(r => !delIds.has(String(r.id)));
+        retryQueue = (retryQueue || []).filter(x => !delIds.has(String(x?.id)));
+        safeSetStorage(STORAGE_KEY, JSON.stringify(records));
+        safeSetStorage(QUEUE_KEY, JSON.stringify(retryQueue));
+      }
+      updateSyncStatusBadge();
+      if (typeof renderAll === 'function') renderAll();
+    } else if (e.key === QUEUE_KEY) {
+      const incomingRetry = safeParseJson(QUEUE_KEY, []);
+      const delIds = new Set((deleteQueue || []).map(x => String(x.id)));
+      retryQueue = mergeRetryQueueItems(retryQueue, incomingRetry).filter(x => !delIds.has(String(x?.id)));
+      updateSyncStatusBadge();
+    } else if (e.key === STORAGE_KEY) {
+      const incomingRecords = safeParseJson(STORAGE_KEY, []);
+      if (Array.isArray(incomingRecords)) {
+        const delIds = new Set((deleteQueue || []).map(x => String(x.id)));
+        records = mergeRecordsById(records, incomingRecords, delIds);
+        if (typeof renderAll === 'function') renderAll();
+      }
+    } else if (e.key === LOGS_KEY) {
+      const incomingLogs = safeParseJson(LOGS_KEY, []);
+      if (Array.isArray(incomingLogs)) {
+        logs = incomingLogs;
+        renderLogs();
+      }
+    }
+  });
+
+  window.addEventListener('online', async () => {
+    updateSyncStatusBadge();
+    if (!supabaseClient) return;
+    const beforeDel = deleteQueue.length;
+    const beforeRetry = retryQueue.length;
+    await flushDeleteQueue();
+    await flushRetryQueue();
+    await pullRecordsFromSupabase();
+    updateSyncStatusBadge();
+    const remDel = deleteQueue.length;
+    const remRetry = retryQueue.length;
+    if (realtimeStatus !== 'SUBSCRIBED') subscribeDepoRealtime();
+    if (beforeDel || beforeRetry) {
+      showToast(`🌐 Bağlantı geldi: Silme kuyruğu ${beforeDel - remDel}/${beforeDel}, kayıt kuyruğu ${beforeRetry - remRetry}/${beforeRetry} eşitlendi.`);
+    }
+  });
+
+  function clearRealtimeReconnectTimer() {
+    if (realtimeReconnectTimer) {
+      clearTimeout(realtimeReconnectTimer);
+      realtimeReconnectTimer = null;
+    }
+  }
+
+  function unsubscribeDepoRealtime() {
+    clearRealtimeReconnectTimer();
+    if (realtimeChannel && supabaseClient && typeof supabaseClient.removeChannel === 'function') {
+      try { supabaseClient.removeChannel(realtimeChannel); } catch (_) {}
+    }
+    realtimeChannel = null;
+    realtimeStatus = 'IDLE';
+    updateSyncStatusBadge();
+  }
+
+  function scheduleRealtimeReconnect() {
+    if (!supabaseClient) return;
+    clearRealtimeReconnectTimer();
+    realtimeReconnectAttempt = Math.min((realtimeReconnectAttempt || 0) + 1, 6);
+    const delayMs = Math.min(30000, 2000 * Math.pow(2, realtimeReconnectAttempt - 1));
+    realtimeStatus = 'DEGRADED';
+    updateSyncStatusBadge();
+    realtimeReconnectTimer = setTimeout(() => {
+      if (!supabaseClient) return;
+      subscribeDepoRealtime();
+    }, delayMs);
+  }
+
+  function applyRealtimePayload(payload) {
+    if (!payload || typeof payload !== 'object') return;
+    const eventType = toTrUpper(payload.eventType || '');
+    const delIds = new Set((deleteQueue || []).map(x => String(x?.id || x)));
+
+    if (eventType === 'DELETE') {
+      const deletedId = String(payload.old?.id || '');
+      if (!deletedId) return;
+      records = (records || []).filter(r => String(r.id) !== deletedId);
+      retryQueue = (retryQueue || []).filter(x => String(x?.id) !== deletedId);
+      safeSetStorage(STORAGE_KEY, JSON.stringify(records));
+      safeSetStorage(QUEUE_KEY, JSON.stringify(retryQueue));
+      updateSyncStatusBadge();
+      if (typeof renderAll === 'function') renderAll();
+      return;
+    }
+
+    const row = payload.new || null;
+    const rec = row?.payload && typeof row.payload === 'object' ? row.payload : row;
+    const recId = String(rec?.id || row?.id || '');
+    if (!recId || delIds.has(recId)) return;
+
+    const merged = mergeRecordsById(records, [{ ...rec, id: recId, updated_at: row?.updated_at || rec.updated_at }], delIds);
+    records = merged;
+    safeSetStorage(STORAGE_KEY, JSON.stringify(records));
+    if (typeof renderAll === 'function') renderAll();
+  }
+
+  function subscribeDepoRealtime() {
+    if (!supabaseClient || typeof supabaseClient.channel !== 'function') return;
+    clearRealtimeReconnectTimer();
+    if (realtimeChannel && typeof supabaseClient.removeChannel === 'function') {
+      try { supabaseClient.removeChannel(realtimeChannel); } catch (_) {}
+      realtimeChannel = null;
+    }
+    realtimeStatus = 'CONNECTING';
+    updateSyncStatusBadge();
+
+    const ch = supabaseClient
+      .channel('depo_kayitlari_live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'depo_kayitlari' }, payload => {
+        applyRealtimePayload(payload);
+      })
+      .subscribe(status => {
+        if (ch !== realtimeChannel) return;
+        const st = toTrUpper(status || '');
+        if (st === 'SUBSCRIBED') {
+          realtimeReconnectAttempt = 0;
+          realtimeStatus = 'SUBSCRIBED';
+          updateSyncStatusBadge();
+        } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') {
+          scheduleRealtimeReconnect();
+        } else if (st === 'CLOSED') {
+          if (supabaseClient && navigator.onLine) scheduleRealtimeReconnect();
+          else {
+            realtimeStatus = 'IDLE';
+            updateSyncStatusBadge();
+          }
+        }
+      });
+
+    realtimeChannel = ch;
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !supabaseClient) return;
+    if (realtimeStatus !== 'SUBSCRIBED') {
+      subscribeDepoRealtime();
+    }
+    if (navigator.onLine) {
+      flushDeleteQueue().then(() => flushRetryQueue()).then(() => pullRecordsFromSupabase());
     }
   });
 
