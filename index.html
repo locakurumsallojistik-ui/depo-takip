@@ -237,6 +237,18 @@
       border: 1px solid rgba(255,255,255,0.3); width: 42px; height: 42px; border-radius: 50%;
       font-size: 1.5rem; cursor: pointer;
     }
+    .lightbox-nav {
+      position: fixed; top: 50%; transform: translateY(-50%);
+      background: rgba(255,255,255,0.18); color: #fff;
+      border: 1px solid rgba(255,255,255,0.35); border-radius: 50%;
+      width: 48px; height: 48px; font-size: 1.8rem; line-height: 1;
+      cursor: pointer; display: none; align-items: center; justify-content: center;
+      z-index: 10000; user-select: none;
+    }
+    .lightbox-nav:hover { background: rgba(255,255,255,0.3); }
+    #lightbox-prev { left: 18px; }
+    #lightbox-next { right: 18px; }
+    #lightbox-counter { color: #cbd5e1; margin-top: 4px; font-size: 0.85rem; }
 
     .modal-backdrop {
       display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.75);
@@ -929,7 +941,7 @@
   </section>
 </main>
 
-<div id="lightbox"><button id="lightbox-close" type="button">&times;</button><img id="lightbox-img" src="" alt="" /><div id="lightbox-caption"></div></div>
+<div id="lightbox"><button id="lightbox-close" type="button">&times;</button><button id="lightbox-prev" class="lightbox-nav" type="button" aria-label="Önceki">&lsaquo;</button><img id="lightbox-img" src="" alt="" /><button id="lightbox-next" class="lightbox-nav" type="button" aria-label="Sonraki">&rsaquo;</button><div id="lightbox-caption"></div><div id="lightbox-counter"></div></div>
 <datalist id="dlFirmalar"></datalist><datalist id="dlCariFirmalar"></datalist><datalist id="dlPlakalar"></datalist><datalist id="dlDorseler"></datalist><datalist id="dlSuruculer"></datalist><datalist id="dlUrunDetay"></datalist><datalist id="dlMuhur"></datalist><datalist id="dlAciklama"></datalist><datalist id="dlTelefon"></datalist><datalist id="dlGorev"></datalist><datalist id="dlPersonelKod"></datalist>
 
 <div id="editRecordModal" class="modal-backdrop">
@@ -1049,7 +1061,6 @@
 </div>
 
 <div id="toast"></div>
-
 
 <!-- 3.37'den Aktarılan Operasyon Modalları -->
 <div id="adminApprovalModal" class="modal-backdrop">
@@ -1535,14 +1546,63 @@
   }
   function toLocalYmd(d = new Date()) { return toLocalDateTimeValue(d).slice(0, 10); }
 
-  function openLightbox(src, caption = '') {
-    if (!src) return;
-    document.getElementById('lightbox-img').src = src;
-    document.getElementById('lightbox-caption').textContent = caption;
+  let currentLightboxPhotos = [];
+  let currentLightboxIndex = 0;
+  let currentLightboxTitle = '';
+
+  function updateLightboxView() {
+    const imgEl = document.getElementById('lightbox-img');
+    const capEl = document.getElementById('lightbox-caption');
+    const cntEl = document.getElementById('lightbox-counter');
+    const prevBtn = document.getElementById('lightbox-prev');
+    const nextBtn = document.getElementById('lightbox-next');
+    if (!currentLightboxPhotos.length) return;
+    imgEl.src = currentLightboxPhotos[currentLightboxIndex];
+    capEl.textContent = currentLightboxTitle;
+    const total = currentLightboxPhotos.length;
+    if (total > 1) {
+      cntEl.textContent = `${currentLightboxIndex + 1} / ${total}`;
+      prevBtn.style.display = 'flex';
+      nextBtn.style.display = 'flex';
+    } else {
+      cntEl.textContent = '';
+      prevBtn.style.display = 'none';
+      nextBtn.style.display = 'none';
+    }
+  }
+
+  function openLightbox(srcOrArray, caption = '', startIndex = 0) {
+    if (Array.isArray(srcOrArray)) {
+      currentLightboxPhotos = srcOrArray.filter(Boolean);
+      currentLightboxIndex = Math.max(0, Math.min(startIndex, currentLightboxPhotos.length - 1));
+    } else {
+      if (!srcOrArray) return;
+      currentLightboxPhotos = [srcOrArray];
+      currentLightboxIndex = 0;
+    }
+    if (!currentLightboxPhotos.length) return;
+    currentLightboxTitle = caption || '';
+    updateLightboxView();
     document.getElementById('lightbox').classList.add('open');
   }
+
+  function stepLightbox(dir) {
+    if (currentLightboxPhotos.length <= 1) return;
+    currentLightboxIndex = (currentLightboxIndex + dir + currentLightboxPhotos.length) % currentLightboxPhotos.length;
+    updateLightboxView();
+  }
+
+  document.getElementById('lightbox-prev').onclick = e => { e.stopPropagation(); stepLightbox(-1); };
+  document.getElementById('lightbox-next').onclick = e => { e.stopPropagation(); stepLightbox(1); };
   document.getElementById('lightbox-close').onclick = () => document.getElementById('lightbox').classList.remove('open');
   document.getElementById('lightbox').onclick = e => { if (e.target.id === 'lightbox') e.currentTarget.classList.remove('open'); };
+  document.addEventListener('keydown', e => {
+    const lb = document.getElementById('lightbox');
+    if (!lb || !lb.classList.contains('open')) return;
+    if (e.key === 'ArrowLeft') stepLightbox(-1);
+    else if (e.key === 'ArrowRight') stepLightbox(1);
+    else if (e.key === 'Escape') lb.classList.remove('open');
+  });
 
   function renderPhotoGallery(containerEl, photos, prefix, onRemove) {
     if (!containerEl) return;
@@ -1550,7 +1610,7 @@
     (photos || []).filter(Boolean).forEach((src, i) => {
       const box = document.createElement('div'); box.className = 'thumb-box';
       const img = document.createElement('img'); img.src = src; img.className = 'thumb-img';
-      img.onclick = () => openLightbox(src, `${prefix} (${i + 1})`);
+      img.onclick = () => openLightbox(photos, prefix, i);
       box.appendChild(img);
       if (typeof onRemove === 'function') {
         const del = document.createElement('button'); del.type = 'button'; del.className = 'thumb-del'; del.textContent = '×';
@@ -2565,7 +2625,6 @@
   document.getElementById('btnItemClear').onclick = () => { ['itemSearchNo', 'itemSearchFirma', 'itemSearchNevi', 'itemSearchStatus'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; }); renderItemSearch(true); };
   document.getElementById('btnResetForm').onclick = () => { draftProducts = []; currentKapiPhotos = []; document.getElementById('kapiFotoPreview').innerHTML = ''; renderDraftProducts(); document.getElementById('kapiForm').reset(); initDateTimeDefaults(true); };
 
-
   document.getElementById('btnShowForgot')?.addEventListener('click', () => {
     document.getElementById('loginBox').style.display = 'none';
     document.getElementById('forgotBox').style.display = 'block';
@@ -2656,7 +2715,6 @@
   initSupabase();
   updateAuthUI();
   renderCariKartlar();
-
 
 // --- 3.37'den Aktarılan Eksik Fonksiyonlar (Çakışmasız) ---
 function bindAutoUppercase() {
@@ -3964,7 +4022,6 @@ function mergeLegacyCariKeys(){
   } catch (e) {}
 }
 
-
   // --- İş Emri Durum Değişikliği (DOLUM & SEVK ARAÇ Otomatik Açılış) ---
   window.onWorkOrderStatusChange = async (recId, yeniDurum) => {
     const idx = records.findIndex(r => String(r.id) === String(recId));
@@ -4093,7 +4150,6 @@ function mergeLegacyCariKeys(){
     renderAll();
     showToast('✅ Çoklu sevk araç kayıtları kaydedildi.');
   });
-
 
   // --- v3.51: Gruplu Menü (Muhasebe & Ayarlar), Logo Tanımlama, Eksik Modallar & Takip ---
   function activateTabPanel(tabKey) {
@@ -4288,23 +4344,26 @@ function mergeLegacyCariKeys(){
     rows.sort((a, b) => b.tarihMs - a.tarihMs);
     lastItemSearchRows = rows;
     if (wrap) wrap.style.display = 'block';
-    tbody.innerHTML = rows.length ? rows.map(x => `
+    tbody.innerHTML = rows.length ? rows.map(x => {
+      const lightboxArg = escapeHtml(JSON.stringify(x.photos));
+      const captionArg = escapeHtml(JSON.stringify(String(x.firmaArac || '').replace(/\r?\n/g, ' / ')));
+      return `
       <tr>
         <td style="white-space:nowrap;">${escapeHtml(x.tarihText)}</td>
         <td style="white-space:pre-line;"><strong>${escapeHtml(x.islem)}</strong></td>
         <td style="white-space:pre-line;">${escapeHtml(x.firmaArac)}</td>
-        <td>${x.photos.length ? `<img src="${escapeHtml(x.photos[0])}" class="thumb-sm" onclick="openLightbox('${escapeHtml(x.photos[0])}','${escapeHtml(x.firmaArac.replace(/\n/g,' / '))}')" /> <small>(${x.photos.length})</small>` : '-'}</td>
+        <td>${x.photos.length ? `<img src="${escapeHtml(x.photos[0])}" class="thumb-sm" onclick='openLightbox(${lightboxArg}, ${captionArg}, 0)' /> <small>(${x.photos.length})</small>` : '-'}</td>
         <td>
           <div>${escapeHtml(x.yapan)}</div>
           <button type="button" class="btn btn-secondary btn-sm" style="margin-top:4px;" onclick="openRecordDetailModal('${escapeHtml(x.recId)}')">Detay</button>
         </td>
       </tr>
-    `).join('') : '<tr><td colspan="5" style="color:var(--muted);">Eşleşen kayıt bulunamadı.</td></tr>';
+    `;
+    }).join('') : '<tr><td colspan="5" style="color:var(--muted);">Eşleşen kayıt bulunamadı.</td></tr>';
   };
 
   window.addEventListener('resize', () => { if (typeof syncStickyNavOffset === 'function') syncStickyNavOffset(); });
   activateTabPanel('kapi');
-
 
 // --- v3.52: Firma Detayı Satır İçi Düzenle & İş Emirleri Sıradaki İşlem ---
 showDetailModal = function(title, sub, sections, editRecId = null) {
@@ -4334,7 +4393,7 @@ showDetailModal = function(title, sub, sections, editRecId = null) {
         const img = document.createElement('img');
         img.src = src;
         img.className = 'thumb-sm';
-        img.onclick = () => openLightbox(src, `${sec.label || 'Detay'} (${i + 1})`);
+        img.onclick = () => openLightbox(sec.photos, sec.label || 'Detay', i);
         thumbs.appendChild(img);
       });
       left.appendChild(thumbs);
@@ -4608,23 +4667,22 @@ if (_oldKbSave) {
   });
 }
 
-
 // --- v3.54: Nevi Bazlı Birim Fiyat / Tarife Tanımları (Tank DOLU/BOŞ Ayrı) ---
 const V354_TARIFF_FIELDS = [
   ['KONT_INDIRME', 'cariFiyatKontIndirmeUsd', 'cariFiyatKontIndirmeTl'],
   ['KONT_YUKLEME', 'cariFiyatKontYuklemeUsd', 'cariFiyatKontYuklemeTl'],
   ['KONT_PARK', 'cariFiyatKontParkUsd', 'cariFiyatKontParkTl'],
   ['MERMER_INDIRME', 'cariFiyatMermerIndirmeUsd', 'cariFiyatMermerIndirmeTl'],
-  ['MERMER_BINDIME', 'cariFiyatMermerBindirmeUsd', 'cariFiyatMermerBindirmeTl'],
+  ['MERMER_BINDIRME', 'cariFiyatMermerBindirmeUsd', 'cariFiyatMermerBindirmeTl'],
   ['MERMER_PARK', 'cariFiyatMermerParkUsd', 'cariFiyatMermerParkTl'],
   ['TANK_DOLU_INDIRME', 'cariFiyatTankDoluIndirmeUsd', 'cariFiyatTankDoluIndirmeTl'],
-  ['TANK_DOLU_BINDIME', 'cariFiyatTankDoluBindirmeUsd', 'cariFiyatTankDoluBindirmeTl'],
+  ['TANK_DOLU_BINDIRME', 'cariFiyatTankDoluBindirmeUsd', 'cariFiyatTankDoluBindirmeTl'],
   ['TANK_DOLU_PARK', 'cariFiyatTankDoluParkUsd', 'cariFiyatTankDoluParkTl'],
   ['TANK_BOS_INDIRME', 'cariFiyatTankBosIndirmeUsd', 'cariFiyatTankBosIndirmeTl'],
-  ['TANK_BOS_BINDIME', 'cariFiyatTankBosBindirmeUsd', 'cariFiyatTankBosBindirmeTl'],
+  ['TANK_BOS_BINDIRME', 'cariFiyatTankBosBindirmeUsd', 'cariFiyatTankBosBindirmeTl'],
   ['TANK_BOS_PARK', 'cariFiyatTankBosParkUsd', 'cariFiyatTankBosParkTl'],
   ['DIGER_INDIRME', 'cariFiyatDigerIndirmeUsd', 'cariFiyatDigerIndirmeTl'],
-  ['DIGER_BINDIME', 'cariFiyatDigerBindirmeUsd', 'cariFiyatDigerBindirmeTl'],
+  ['DIGER_BINDIRME', 'cariFiyatDigerBindirmeUsd', 'cariFiyatDigerBindirmeTl'],
   ['DIGER_PARK', 'cariFiyatDigerParkUsd', 'cariFiyatDigerParkTl']
 ];
 
@@ -4685,7 +4743,6 @@ if (_oldSaveCariBtn) {
     showToast('✅ Cari kart ve nevi bazlı tarifeler kaydedildi.');
   });
 }
-
 
   // v3.55: İş Emirleri mantığı + Yeni Görev Ekle modalı & senkronizasyonu
   (function applyV355Enhancements() {
@@ -5479,7 +5536,6 @@ if (_oldSaveCariBtn) {
 })();
 </script>
 
-
 <script>
 // --- v3.58: 5 Fotoğraf Hızlı Sıkıştırma & Supabase Storage (depo-fotolar) Arka Plan Yükleme ---
 (function applyV358FastPhotoPatch() {
@@ -5654,7 +5710,6 @@ if (_oldSaveCariBtn) {
   }
 })();
 </script>
-
 
 <script>
 // --- v3.61 (v3.59 Entegrasyonu): Retry Queue, Çevrimdışı Kuyruk, Otomatik Flush & Yedek ---
