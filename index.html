@@ -322,7 +322,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.54 • Nevi Bazlı Birim Fiyat Tarifeleri</span>
+    <span class="badge">v3.55 • İş Emirleri &amp; Yeni Görev Ekle</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -783,6 +783,7 @@
       </div>
       <div id="mapAllowedRolesChecks" style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px;"></div>
       <button type="button" class="btn btn-success btn-sm" id="btnSaveGorevRolMap">💾 Görev-Rol Eşleştirmesini Kaydet</button>
+          <button type="button" class="btn btn-success btn-sm" id="btnOpenYeniGorevModal">+ Yeni Görev Ekle</button>
       <div class="table-responsive" style="margin-top:14px;">
         <table>
           <thead><tr><th>Görev</th><th>Varsayılan Rol</th><th>İzinli Roller</th></tr></thead>
@@ -4627,8 +4628,9 @@ if (_oldSaveCariBtn) {
   });
 }
 
-  // v3.55: İş Emirleri listesi mantığını v3.54 ile birebir hizalar
-  (function applyV355WorkOrdersLogic() {
+
+  // v3.55: İş Emirleri mantığı + Yeni Görev Ekle modalı & senkronizasyonu
+  (function applyV355Enhancements() {
     const ieGroupMode = document.getElementById('ieGroupMode');
     if (ieGroupMode && !ieGroupMode.value) {
       ieGroupMode.value = 'COMPANY_PENDING';
@@ -4748,10 +4750,94 @@ if (_oldSaveCariBtn) {
       `).join('') : '<tr><td colspan="7" style="color:var(--muted);">İş emri bulunamadı.</td></tr>';
     };
 
-    const badge = document.querySelector('header .badge');
-    if (badge) badge.textContent = 'v3.55 • İş Emirleri Güncellendi';
+    function syncGorevSelects() {
+      const names = Object.keys(gorevRolMap || {});
+      ['perGorev', 'mapGorevSelect'].forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const current = sel.value;
+        const existing = new Set(Array.from(sel.options).map(o => o.value));
+        names.forEach(name => {
+          if (!existing.has(name)) {
+            const opt = document.createElement('option');
+            opt.value = name;
+            opt.textContent = name;
+            sel.appendChild(opt);
+          }
+        });
+        if (current) sel.value = current;
+      });
+      const dl = document.getElementById('dlGorev');
+      if (dl) {
+        dl.innerHTML = names.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
+      }
+    }
+
+    const modal = document.createElement('div');
+    modal.id = 'v355YeniGorevModal';
+    modal.className = 'modal-backdrop';
+    modal.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;align-items:center;justify-content:center;';
+    modal.innerHTML = `
+      <div class="edit-modal-card" style="max-width:440px;width:92vw;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3 style="margin:0;">➕ Yeni Görev Tanımı Ekle</h3>
+          <button type="button" class="btn btn-secondary btn-sm" id="v355CloseGorevModal">Kapat</button>
+        </div>
+        <div class="form-group" style="margin-bottom:10px;">
+          <label for="v355GorevAdi">Görev Adı</label>
+          <input id="v355GorevAdi" type="text" placeholder="Örn: SAHA SORUMLUSU" />
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label for="v355GorevVarsayilanRol">Varsayılan Rol</label>
+          <select id="v355GorevVarsayilanRol">
+            <option value="ADMİN">ADMİN</option>
+            <option value="OPERATÖR" selected>OPERATÖR</option>
+            <option value="MUHASEBE">MUHASEBE</option>
+            <option value="GÜVENLİK">GÜVENLİK</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button type="button" class="btn btn-secondary btn-sm" id="v355IptalGorev">İptal</button>
+          <button type="button" class="btn btn-success btn-sm" id="v355KaydetGorev">Kaydet</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    const closeModal = () => { modal.style.display = 'none'; };
+    document.getElementById('v355CloseGorevModal').onclick = closeModal;
+    document.getElementById('v355IptalGorev').onclick = closeModal;
+
+    document.getElementById('btnOpenYeniGorevModal')?.addEventListener('click', () => {
+      if (typeof isStrictAdmin === 'function' && !isStrictAdmin()) {
+        return typeof showToast === 'function' && showToast('Sadece ADMİN yeni görev ekleyebilir.');
+      }
+      document.getElementById('v355GorevAdi').value = '';
+      modal.style.display = 'flex';
+    });
+
+    document.getElementById('v355KaydetGorev').onclick = () => {
+      const ad = toTrUpper((document.getElementById('v355GorevAdi').value || '').trim());
+      const defaultRole = document.getElementById('v355GorevVarsayilanRol').value || 'OPERATÖR';
+      if (!ad) return showToast('Lütfen bir görev adı girin.');
+
+      gorevRolMap = gorevRolMap || {};
+      gorevRolMap[ad] = { defaultRole, allowedRoles: [defaultRole] };
+      safeSetStorage(GOREV_ROL_MAP_KEY, JSON.stringify(gorevRolMap));
+      syncGorevSelects();
+      const mapSel = document.getElementById('mapGorevSelect');
+      if (mapSel) mapSel.value = ad;
+      if (typeof renderGorevRolMap === 'function') renderGorevRolMap();
+      if (typeof addLog === 'function') addLog('GÖREV TANIMI EKLENDİ', `${ad} -> ${defaultRole}`);
+      if (typeof syncToSupabase === 'function') {
+        try { syncToSupabase(); } catch (_) {}
+      }
+      showToast(`✅ ${ad} görevi eklendi.`);
+      closeModal();
+    };
+
+    syncGorevSelects();
   })();
-</script>
 </script>
 </body>
 </html>
