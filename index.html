@@ -322,7 +322,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.55 • İş Emirleri &amp; Yeni Görev Ekle</span>
+    <span class="badge">v3.56 • Konteyner Tip Tarifeleri &amp; Tonaj/Palet Park</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -574,13 +574,49 @@
             </thead>
             <tbody>
               <tr>
-                <td><strong>KONTEYNER</strong></td>
+                <td><strong>KONTEYNER (GENEL)</strong></td>
                 <td><input type="number" id="cariFiyatKontIndirmeUsd" step="0.01" min="0" value="0" /></td>
                 <td><input type="number" id="cariFiyatKontIndirmeTl" step="0.01" min="0" value="0" /></td>
                 <td><input type="number" id="cariFiyatKontYuklemeUsd" step="0.01" min="0" value="0" /></td>
                 <td><input type="number" id="cariFiyatKontYuklemeTl" step="0.01" min="0" value="0" /></td>
                 <td><input type="number" id="cariFiyatKontParkUsd" step="0.01" min="0" value="0" /></td>
                 <td><input type="number" id="cariFiyatKontParkTl" step="0.01" min="0" value="0" /></td>
+              </tr>
+              <tr>
+                <td><strong>KONTEYNER — 20DC</strong></td>
+                <td><input type="number" id="cariFiyat20dcIndirmeUsd" step="0.01" min="0" value="0" /></td>
+                <td><input type="number" id="cariFiyat20dcIndirmeTl" step="0.01" min="0" value="0" /></td>
+                <td><input type="number" id="cariFiyat20dcBindirmeUsd" step="0.01" min="0" value="0" /></td>
+                <td><input type="number" id="cariFiyat20dcBindirmeTl" step="0.01" min="0" value="0" /></td>
+                <td><input type="number" id="cariFiyat20dcParkUsd" step="0.01" min="0" value="0" /></td>
+                <td><input type="number" id="cariFiyat20dcParkTl" step="0.01" min="0" value="0" /></td>
+              </tr>
+              <tr>
+                <td><strong>KONTEYNER — 40DC</strong></td>
+                <td><input type="number" id="cariFiyat40dcIndirmeUsd" step="0.01" min="0" value="0" /></td>
+                <td><input type="number" id="cariFiyat40dcIndirmeTl" step="0.01" min="0" value="0" /></td>
+                <td><input type="number" id="cariFiyat40dcBindirmeUsd" step="0.01" min="0" value="0" /></td>
+                <td><input type="number" id="cariFiyat40dcBindirmeTl" step="0.01" min="0" value="0" /></td>
+                <td><input type="number" id="cariFiyat40dcParkUsd" step="0.01" min="0" value="0" /></td>
+                <td><input type="number" id="cariFiyat40dcParkTl" step="0.01" min="0" value="0" /></td>
+              </tr>
+              <tr>
+                <td><strong>KONTEYNER — 40HC</strong></td>
+                <td><input type="number" id="cariFiyat40hcIndirmeUsd" step="0.01" min="0" value="0" /></td>
+                <td><input type="number" id="cariFiyat40hcIndirmeTl" step="0.01" min="0" value="0" /></td>
+                <td><input type="number" id="cariFiyat40hcBindirmeUsd" step="0.01" min="0" value="0" /></td>
+                <td><input type="number" id="cariFiyat40hcBindirmeTl" step="0.01" min="0" value="0" /></td>
+                <td><input type="number" id="cariFiyat40hcParkUsd" step="0.01" min="0" value="0" /></td>
+                <td><input type="number" id="cariFiyat40hcParkTl" step="0.01" min="0" value="0" /></td>
+              </tr>
+              <tr>
+                <td><strong>KONTEYNER — 45HC</strong></td>
+                <td><input type="number" id="cariFiyat45hcIndirmeUsd" step="0.01" min="0" value="0" /></td>
+                <td><input type="number" id="cariFiyat45hcIndirmeTl" step="0.01" min="0" value="0" /></td>
+                <td><input type="number" id="cariFiyat45hcBindirmeUsd" step="0.01" min="0" value="0" /></td>
+                <td><input type="number" id="cariFiyat45hcBindirmeTl" step="0.01" min="0" value="0" /></td>
+                <td><input type="number" id="cariFiyat45hcParkUsd" step="0.01" min="0" value="0" /></td>
+                <td><input type="number" id="cariFiyat45hcParkTl" step="0.01" min="0" value="0" /></td>
               </tr>
               <tr>
                 <td><strong>MERMER</strong></td>
@@ -617,6 +653,24 @@
                 <td><input type="number" id="cariFiyatDigerBindirmeTl" step="0.01" min="0" value="0" /></td>
                 <td><input type="number" id="cariFiyatDigerParkUsd" step="0.01" min="0" value="0" /></td>
                 <td><input type="number" id="cariFiyatDigerParkTl" step="0.01" min="0" value="0" /></td>
+              </tr>
+              <tr>
+                <td><strong>TONAJ BAŞINA PARK (GÜNLÜK / TON)</strong></td>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+                <td><input type="number" id="cariFiyatTonajParkUsd" step="0.01" min="0" value="0" /></td>
+                <td><input type="number" id="cariFiyatTonajParkTl" step="0.01" min="0" value="0" /></td>
+              </tr>
+              <tr>
+                <td><strong>PALET BAŞINA PARK (GÜNLÜK / PALET)</strong></td>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+                <td><input type="number" id="cariFiyatPaletParkUsd" step="0.01" min="0" value="0" /></td>
+                <td><input type="number" id="cariFiyatPaletParkTl" step="0.01" min="0" value="0" /></td>
               </tr>
             </tbody>
           </table>
@@ -4837,6 +4891,71 @@ if (_oldSaveCariBtn) {
     };
 
     syncGorevSelects();
+  })();
+
+  // v3.56: Konteyner tipleri (20DC, 40DC, 40HC, 45HC) + Tonaj & Palet Başına Park tarifeleri
+  (function applyV356Tariffs() {
+    const EXTRA_FIELDS = [
+      ['ARDIYE_20DC', 'cariFiyat20dcIndirmeUsd', 'cariFiyat20dcIndirmeTl', 'cariFiyat20dcBindirmeUsd', 'cariFiyat20dcBindirmeTl', 'cariFiyat20dcParkUsd', 'cariFiyat20dcParkTl'],
+      ['ARDIYE_40DC', 'cariFiyat40dcIndirmeUsd', 'cariFiyat40dcIndirmeTl', 'cariFiyat40dcBindirmeUsd', 'cariFiyat40dcBindirmeTl', 'cariFiyat40dcParkUsd', 'cariFiyat40dcParkTl'],
+      ['ARDIYE_40HC', 'cariFiyat40hcIndirmeUsd', 'cariFiyat40hcIndirmeTl', 'cariFiyat40hcBindirmeUsd', 'cariFiyat40hcBindirmeTl', 'cariFiyat40hcParkUsd', 'cariFiyat40hcParkTl'],
+      ['ARDIYE_45HC', 'cariFiyat45hcIndirmeUsd', 'cariFiyat45hcIndirmeTl', 'cariFiyat45hcBindirmeUsd', 'cariFiyat45hcBindirmeTl', 'cariFiyat45hcParkUsd', 'cariFiyat45hcParkTl']
+    ];
+    const PARK_ONLY = [
+      ['TONAJ_PARK', 'cariFiyatTonajParkUsd', 'cariFiyatTonajParkTl'],
+      ['PALET_PARK', 'cariFiyatPaletParkUsd', 'cariFiyatPaletParkTl']
+    ];
+
+    const origFill = fillCariCardForm;
+    fillCariCardForm = function(firmaName) {
+      origFill(firmaName);
+      const fUpper = toTrUpper(firmaName || '');
+      const c = cariCards.find(x => toTrUpper(x.firma) === fUpper) || {};
+      const t = c.tariffs || {};
+      EXTRA_FIELDS.forEach(([key, iu, it, bu, bt, pu, pt]) => {
+        const v = t[key] || {};
+        if (document.getElementById(iu)) document.getElementById(iu).value = v.indUsd ?? 0;
+        if (document.getElementById(it)) document.getElementById(it).value = v.indTl ?? 0;
+        if (document.getElementById(bu)) document.getElementById(bu).value = v.bindUsd ?? 0;
+        if (document.getElementById(bt)) document.getElementById(bt).value = v.bindTl ?? 0;
+        if (document.getElementById(pu)) document.getElementById(pu).value = v.usd ?? 0;
+        if (document.getElementById(pt)) document.getElementById(pt).value = v.tl ?? 0;
+      });
+      PARK_ONLY.forEach(([key, pu, pt]) => {
+        const v = t[key] || {};
+        if (document.getElementById(pu)) document.getElementById(pu).value = v.usd ?? 0;
+        if (document.getElementById(pt)) document.getElementById(pt).value = v.tl ?? 0;
+      });
+    };
+
+    const saveBtn = document.getElementById('btnSaveCariCard');
+    if (saveBtn) {
+      saveBtn.addEventListener('click', () => {
+        const firma = toTrUpper((document.getElementById('cariFirmaSelect')?.value || '').trim());
+        if (!firma) return;
+        const idx = cariCards.findIndex(c => toTrUpper(c.firma) === firma);
+        if (idx === -1) return;
+        const tariffs = { ...(cariCards[idx].tariffs || {}) };
+        EXTRA_FIELDS.forEach(([key, iu, it, bu, bt, pu, pt]) => {
+          tariffs[key] = {
+            indUsd: Math.max(0, parseFloat(document.getElementById(iu)?.value || '0') || 0),
+            indTl:  Math.max(0, parseFloat(document.getElementById(it)?.value || '0') || 0),
+            bindUsd: Math.max(0, parseFloat(document.getElementById(bu)?.value || '0') || 0),
+            bindTl:  Math.max(0, parseFloat(document.getElementById(bt)?.value || '0') || 0),
+            usd: Math.max(0, parseFloat(document.getElementById(pu)?.value || '0') || 0),
+            tl:  Math.max(0, parseFloat(document.getElementById(pt)?.value || '0') || 0)
+          };
+        });
+        PARK_ONLY.forEach(([key, pu, pt]) => {
+          tariffs[key] = {
+            usd: Math.max(0, parseFloat(document.getElementById(pu)?.value || '0') || 0),
+            tl:  Math.max(0, parseFloat(document.getElementById(pt)?.value || '0') || 0)
+          };
+        });
+        cariCards[idx].tariffs = tariffs;
+        safeSetStorage(CARI_CARDS_KEY, JSON.stringify(cariCards));
+      }, true);
+    }
   })();
 </script>
 </body>
