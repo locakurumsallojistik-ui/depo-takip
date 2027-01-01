@@ -146,7 +146,7 @@
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
     .form-group { display: flex; flex-direction: column; gap: 5px; }
     .form-group.full { grid-column: 1 / -1; }
-    label { font-size: 0.82rem; font-weight: 600; color: var(--primary); }
+    label, .form-label { font-size: 0.82rem; font-weight: 600; color: var(--primary); }
     .req { color: var(--danger); }
     input, select, textarea {
       width: 100%;
@@ -522,8 +522,8 @@
       <form id="kapiForm" autocomplete="off">
         <div class="form-grid">
           <div class="form-group">
-            <label>Hareket Yönü <span class="req">*</span></label>
-            <div class="radio-pills">
+            <span class="form-label" id="lblHareketYonu">Hareket Yönü <span class="req">*</span></span>
+            <div class="radio-pills" role="group" aria-labelledby="lblHareketYonu">
               <label class="radio-pill selected-gelen" id="pillGelen"><input type="radio" name="hareketYonu" value="GELEN" checked /> ⬇️ GELEN</label>
               <label class="radio-pill" id="pillGiden"><input type="radio" name="hareketYonu" value="GİDEN" /> ⬆️ GİDEN</label>
             </div>
@@ -573,8 +573,8 @@
               <div class="form-grid">
                 <div class="form-group"><label for="tankNo">Tank No <span class="req">*</span></label><input type="text" id="tankNo" list="dlUrunDetay" /></div>
                 <div class="form-group">
-                  <label>Tank Durumu</label>
-                  <div class="radio-pills">
+                  <span class="form-label" id="lblTankDurum">Tank Durumu</span>
+                  <div class="radio-pills" role="group" aria-labelledby="lblTankDurum">
                     <label class="radio-pill selected-dolu" id="pillDolu"><input type="radio" name="tankDurum" value="DOLU" checked /> DOLU</label>
                     <label class="radio-pill" id="pillBos"><input type="radio" name="tankDurum" value="BOŞ" /> BOŞ</label>
                   </div>
@@ -589,7 +589,7 @@
             </div>
 
             <div id="productPhotoPanel" class="form-group full" style="display:none;margin-top:10px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:12px;">
-              <label>Ürün Fotoğrafları (Çoklu)</label>
+              <label for="urunFotoInput">Ürün Fotoğrafları (Çoklu)</label>
               <div class="photo-actions">
                 <button type="button" class="btn btn-secondary" id="btnUrunFile">📁 Dosyadan Seç (Çoklu)</button>
                 <button type="button" class="btn btn-primary" id="btnUrunCam">📷 Fotoğraf Çek</button>
@@ -603,7 +603,7 @@
           </div>
 
           <div class="form-group">
-            <label>Kapı / Araç Fotoğrafları <span class="req">*</span></label>
+            <label for="kapiFoto">Kapı / Araç Fotoğrafları <span class="req">*</span></label>
             <div class="photo-actions">
               <button type="button" class="btn btn-secondary" id="btnKapiFile">📁 Dosyadan Seç (Çoklu)</button>
               <button type="button" class="btn btn-primary" id="btnKapiCam">📷 Fotoğraf Çek</button>
@@ -982,7 +982,7 @@
           <div class="form-group"><label for="opUnloadNote">Boşaltma Notu</label><input type="text" id="opUnloadNote" placeholder="PALET / KASA / DEPO BÖLÜMÜ..." /></div>
         </div>
         <div class="form-group" style="margin-top:8px;">
-          <label>Ürün Fotoğrafları (Çoklu)</label>
+          <label for="opUnloadPhotos">Ürün Fotoğrafları (Çoklu)</label>
           <input type="file" id="opUnloadPhotos" accept="image/*" multiple />
         </div>
       </div>
@@ -1085,7 +1085,7 @@
         <div class="form-group"><label for="cfAdet">Ürün Adeti <span class="req">*</span></label><input type="number" id="cfAdet" min="1" step="1" placeholder="ÖRN: 18" /></div>
         <div class="form-group full"><label for="cfAciklama">Açıklama</label><input type="text" id="cfAciklama" placeholder="DOLUM / BÖLÜM DETAYI" /></div>
         <div class="form-group">
-          <label>Konteyner Fotoğrafları (Çoklu) <span class="req">*</span></label>
+          <label for="cfContainerPhotoInput">Konteyner Fotoğrafları (Çoklu) <span class="req">*</span></label>
           <div class="photo-actions">
             <button type="button" class="btn btn-secondary btn-sm" id="btnCfContainerFile">📁 Yükle</button>
             <button type="button" class="btn btn-primary btn-sm" id="btnCfContainerCam">📷 Çek</button>
@@ -1094,7 +1094,7 @@
           <div id="cfContainerPhotoPreview" class="thumb-wrap"></div>
         </div>
         <div class="form-group">
-          <label>Dolum Fotoğrafları (Çoklu) <span class="req">*</span></label>
+          <label for="cfLoadPhotoInput">Dolum Fotoğrafları (Çoklu) <span class="req">*</span></label>
           <div class="photo-actions">
             <button type="button" class="btn btn-secondary btn-sm" id="btnCfLoadFile">📁 Yükle</button>
             <button type="button" class="btn btn-primary btn-sm" id="btnCfLoadCam">📷 Çek</button>
@@ -1606,11 +1606,11 @@
     div.dataset.rowId = String(idx);
     div.innerHTML = `
       <div class="form-grid" style="width:100%;">
-        <div class="form-group"><label>Konteyner No <span class="req">*</span></label><input type="text" class="op-load-cno" value="${escapeHtml(prefill.konteynerNo || '')}" placeholder="MSKU1234567" /></div>
-        <div class="form-group"><label>Mühür No</label><input type="text" class="op-load-seal" value="${escapeHtml(prefill.muhurNo || '')}" placeholder="M-001" /></div>
-        <div class="form-group"><label>Ürün Adeti <span class="req">*</span></label><input type="number" class="op-load-qty" min="1" step="1" value="${escapeHtml(prefill.adet || '1')}" /></div>
-        <div class="form-group"><label>Konteyner Foto</label><input type="file" class="op-load-cphoto" accept="image/*" multiple /></div>
-        <div class="form-group"><label>Dolum Foto</label><input type="file" class="op-load-lphoto" accept="image/*" multiple /></div>
+        <div class="form-group"><label for="opLoadCno-${idx}">Konteyner No <span class="req">*</span></label><input type="text" id="opLoadCno-${idx}" class="op-load-cno" value="${escapeHtml(prefill.konteynerNo || '')}" placeholder="MSKU1234567" /></div>
+        <div class="form-group"><label for="opLoadSeal-${idx}">Mühür No</label><input type="text" id="opLoadSeal-${idx}" class="op-load-seal" value="${escapeHtml(prefill.muhurNo || '')}" placeholder="M-001" /></div>
+        <div class="form-group"><label for="opLoadQty-${idx}">Ürün Adeti <span class="req">*</span></label><input type="number" id="opLoadQty-${idx}" class="op-load-qty" min="1" step="1" value="${escapeHtml(prefill.adet || '1')}" /></div>
+        <div class="form-group"><label for="opLoadCphoto-${idx}">Konteyner Foto</label><input type="file" id="opLoadCphoto-${idx}" class="op-load-cphoto" accept="image/*" multiple /></div>
+        <div class="form-group"><label for="opLoadLphoto-${idx}">Dolum Foto</label><input type="file" id="opLoadLphoto-${idx}" class="op-load-lphoto" accept="image/*" multiple /></div>
       </div>
       <button type="button" class="btn btn-danger btn-sm js-remove-parent">✕</button>
     `;
