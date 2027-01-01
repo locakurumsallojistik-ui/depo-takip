@@ -322,7 +322,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.57 • Rol Kilidi, Ayar Senkronu, Audit &amp; Yedek</span>
+    <span class="badge">v3.60 • v3.57 + v3.59 Retry Queue &amp; Çevrimdışı Senkron</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -5472,6 +5472,480 @@ if (_oldSaveCariBtn) {
   refreshGorevRoleSelects();
   applyRolePermissionsToUI();
   setTimeout(pullRoleSettingsFromSupabase, 600);
+})();
+</script>
+
+
+<script>
+// --- v3.58: 5 Fotoğraf Hızlı Sıkıştırma & Supabase Storage (depo-fotolar) Arka Plan Yükleme ---
+(function applyV358FastPhotoPatch() {
+  async function compressImageToDataUrl(file, maxW = 1280, quality = 0.72) {
+    if (!file || !file.type || !file.type.startsWith('image/')) return '';
+    try {
+      if (typeof createImageBitmap === 'function') {
+        const bitmap = await createImageBitmap(file);
+        const scale = Math.min(1, maxW / (bitmap.width || maxW));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round((bitmap.width || maxW) * scale));
+        canvas.height = Math.max(1, Math.round((bitmap.height || maxW) * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        if (typeof bitmap.close === 'function') bitmap.close();
+        return canvas.toDataURL('image/jpeg', quality);
+      }
+    } catch (_) {}
+    return await new Promise((resolve) => {
+      const r = new FileReader();
+      r.onload = (ev) => {
+        const raw = ev.target?.result || '';
+        if (!raw.startsWith('data:image/')) return resolve('');
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxW / (img.width || maxW));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round((img.width || maxW) * scale));
+          canvas.height = Math.max(1, Math.round((img.height || maxW) * scale));
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => resolve(raw);
+        img.src = raw;
+      };
+      r.onerror = () => resolve('');
+      r.readAsDataURL(file);
+    });
+  }
+
+  window.readFilesAsDataUrls = function(fileList) {
+    const files = Array.from(fileList || []).filter((f) => f && f.type && f.type.startsWith('image/'));
+    return Promise.all(files.map((f) => compressImageToDataUrl(f, 1280, 0.72))).then((arr) => arr.filter(Boolean));
+  };
+
+  const origUploadDataUrl = typeof uploadDataUrlToStorage === 'function' ? uploadDataUrlToStorage : null;
+  window.uploadDataUrlToStorage = async function(dataUrl, folder = 'genel') {
+    if (!dataUrl || !dataUrl.startsWith('data:image/')) return dataUrl;
+    const client = supabaseClient || window.supabaseClient || null;
+    if (!client) return origUploadDataUrl ? origUploadDataUrl(dataUrl, folder) : dataUrl;
+    try {
+      const compressed = dataUrl.length > 900000 ? await (async () => {
+        const img = await new Promise((res) => {
+          const el = new Image();
+          el.onload = () => res(el);
+          el.onerror = () => res(null);
+          el.src = dataUrl;
+        });
+        if (!img) return dataUrl;
+        const scale = Math.min(1, 1280 / (img.width || 1280));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round((img.width || 1280) * scale));
+        c.height = Math.max(1, Math.round((img.height || 1280) * scale));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        return c.toDataURL('image/jpeg', 0.72);
+      })() : dataUrl;
+      const res = await fetch(compressed);
+      const blob = await res.blob();
+      const bucket = typeof STORAGE_BUCKET === 'string' && STORAGE_BUCKET ? STORAGE_BUCKET : 'depo-fotolar';
+      const fileName = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
+      const { error } = await client.storage.from(bucket).upload(fileName, blob, {
+        contentType: 'image/jpeg',
+        upsert: false
+      });
+      if (error) return '';
+      const { data: pub } = client.storage.from(bucket).getPublicUrl(fileName);
+      return pub?.publicUrl || '';
+    } catch (_) {
+      return '';
+    }
+  };
+
+  window.uploadPhotoArray = async function(photos, folder) {
+    if (!Array.isArray(photos) || !photos.length) return [];
+    const results = await Promise.all(photos.map((p) => window.uploadDataUrlToStorage(p, folder)));
+    return results.filter(Boolean);
+  };
+
+  const kapiForm = document.getElementById('kapiForm');
+  if (kapiForm) {
+    kapiForm.addEventListener('submit', async (e) => {
+      if (e.defaultPrevented) return;
+      if (typeof draftProducts === 'undefined' || !draftProducts.length) return;
+      if (typeof currentKapiPhotos === 'undefined' || !currentKapiPhotos.length) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      const submitBtn = kapiForm.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+
+      try {
+        const yon = document.querySelector('input[name="hareketYonu"]:checked')?.value || 'GELEN';
+        const recId = 'H-' + Date.now();
+        const rawKapi = [...currentKapiPhotos];
+        const rawProducts = JSON.parse(JSON.stringify(draftProducts));
+
+        const rec = {
+          id: recId,
+          yon,
+          tarih: document.getElementById('tarih').value,
+          firma: toTrUpper(document.getElementById('firma').value.trim()),
+          aracPlaka: normalizePlate(document.getElementById('aracPlaka').value.trim()),
+          dorsePlaka: normalizePlate(document.getElementById('dorsePlaka').value.trim()),
+          surucu: toTrUpper(document.getElementById('surucu').value.trim()),
+          notlar: toTrUpper(document.getElementById('notlar').value.trim()),
+          urunler: rawProducts.map((u) => ({ ...u, fotolar: [] })),
+          kapiFotolar: [],
+          kapiFoto: '',
+          fotoDurum: 'YUKLENIYOR',
+          durum: yon === 'GELEN' ? 'GİRİŞ YAPILDI' : 'ÇIKIŞ YAPILDI',
+          ekleyen: currentSession?.adSoyad || 'SİSTEM',
+          updated_at: new Date().toISOString()
+        };
+
+        records.unshift(rec);
+        safeSetStorage(STORAGE_KEY, JSON.stringify(records));
+        if (typeof syncSingleRecordToSupabase === 'function') await syncSingleRecordToSupabase(rec);
+        addLog(`${yon} KAYIT`, `${rec.aracPlaka} (${rec.urunler.length} ürün • foto yükleniyor)`);
+
+        draftProducts = [];
+        currentKapiPhotos = [];
+        const kPrev = document.getElementById('kapiFotoPreview');
+        if (kPrev) kPrev.innerHTML = '';
+        if (typeof renderDraftProducts === 'function') renderDraftProducts();
+        kapiForm.reset();
+        if (typeof initDateTimeDefaults === 'function') initDateTimeDefaults(true);
+        if (typeof renderAll === 'function') renderAll();
+        showToast('✅ Kayıt açıldı; 5 fotoğraf arka planda Storage'a yükleniyor...');
+
+        (async () => {
+          const uploadedKapi = await window.uploadPhotoArray(rawKapi, `${recId}/kapi`);
+          const uploadedProducts = await Promise.all(
+            rawProducts.map(async (u, i) => ({
+              ...u,
+              fotolar: await window.uploadPhotoArray(getProductPhotos(u), `${recId}/urun_${i + 1}`)
+            }))
+          );
+          const idx = records.findIndex((r) => String(r.id) === String(recId));
+          if (idx === -1) return;
+          const allOk = uploadedKapi.length === rawKapi.length &&
+            uploadedProducts.every((u, i) => u.fotolar.length === getProductPhotos(rawProducts[i]).length);
+          records[idx] = {
+            ...records[idx],
+            kapiFotolar: uploadedKapi.length ? uploadedKapi : rawKapi,
+            kapiFoto: uploadedKapi[0] || rawKapi[0] || '',
+            urunler: uploadedProducts.map((u, i) => ({
+              ...u,
+              fotolar: u.fotolar.length ? u.fotolar : getProductPhotos(rawProducts[i])
+            })),
+            fotoDurum: allOk ? 'TAMAM' : 'KISMI',
+            updated_at: new Date().toISOString()
+          };
+          safeSetStorage(STORAGE_KEY, JSON.stringify(records));
+          if (typeof syncSingleRecordToSupabase === 'function') await syncSingleRecordToSupabase(records[idx]);
+          if (typeof renderAll === 'function') renderAll();
+          showToast(allOk ? '🖼️ Fotoğraflar Storage'a yüklendi.' : '⚠️ Bazı fotoğraflar Storage'a yüklenemedi.');
+        })();
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    }, true);
+  }
+})();
+</script>
+
+
+<script>
+// --- v3.60 (v3.59 Entegrasyonu): Retry Queue, Çevrimdışı Kuyruk, Otomatik Flush & Yedek ---
+(function applyV359RetryQueueMerge() {
+  const QUEUE_KEY = 'depo_retry_queue_v359';
+  const QUEUE_AUDIT_KEY = 'depo_retry_audit_v359';
+
+  function readQueue() {
+    try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch (_) { return []; }
+  }
+  function writeQueue(list) {
+    safeSetStorage(QUEUE_KEY, JSON.stringify(Array.isArray(list) ? list : []));
+    renderQueueBadge();
+  }
+  function readQueueAudit() {
+    try { return JSON.parse(localStorage.getItem(QUEUE_AUDIT_KEY) || '[]'); } catch (_) { return []; }
+  }
+  function writeQueueAudit(list) {
+    safeSetStorage(QUEUE_AUDIT_KEY, JSON.stringify((Array.isArray(list) ? list : []).slice(0, 200)));
+  }
+
+  function addQueueAudit(action, qid, detail) {
+    const list = readQueueAudit();
+    list.unshift({
+      time: new Date().toLocaleString('tr-TR'),
+      actor: currentSession?.kullaniciAdi || currentSession?.adSoyad || 'SİSTEM',
+      role: currentSession?.rol || '-',
+      action,
+      qid,
+      detail
+    });
+    writeQueueAudit(list);
+  }
+
+  function enqueueRetryItem(opType, payload, recordId = '') {
+    const q = readQueue();
+    const id = String(recordId || payload?.id || '');
+    const filtered = opType === 'UPSERT' && id
+      ? q.filter(item => !(item.opType === 'UPSERT' && String(item.recordId || item.payload?.id || '') === id))
+      : q;
+    filtered.push({
+      qid: 'RQ-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(),
+      opType,
+      recordId: id,
+      payload,
+      attempts: 0,
+      lastError: '',
+      createdAt: new Date().toISOString()
+    });
+    writeQueue(filtered);
+  }
+
+  // Header içine kuyruk göstergesi ve "Kuyruğu Gönder" butonu ekle
+  const headerControls = document.querySelector('header .header-controls');
+  if (headerControls && !document.getElementById('v359QueueChip')) {
+    const chip = document.createElement('span');
+    chip.id = 'v359QueueChip';
+    chip.className = 'user-chip';
+    chip.style.background = 'rgba(245, 158, 11, 0.22)';
+    chip.style.border = '1px solid rgba(245, 158, 11, 0.5)';
+    chip.textContent = 'Kuyruk: 0';
+
+    const btnFlush = document.createElement('button');
+    btnFlush.type = 'button';
+    btnFlush.id = 'btnV359FlushQueue';
+    btnFlush.className = 'btn btn-secondary btn-sm';
+    btnFlush.textContent = 'Kuyruğu Gönder';
+
+    const logoutBtn = document.getElementById('btnLogout');
+    if (logoutBtn) {
+      headerControls.insertBefore(chip, logoutBtn);
+      headerControls.insertBefore(btnFlush, logoutBtn);
+    } else {
+      headerControls.appendChild(chip);
+      headerControls.appendChild(btnFlush);
+    }
+  }
+
+  function renderQueueBadge() {
+    const chip = document.getElementById('v359QueueChip');
+    if (!chip) return;
+    const len = readQueue().length;
+    chip.textContent = `Kuyruk: ${len}`;
+    chip.style.background = len > 0 ? 'rgba(239, 68, 68, 0.28)' : 'rgba(34, 197, 94, 0.22)';
+    chip.style.borderColor = len > 0 ? 'rgba(239, 68, 68, 0.6)' : 'rgba(34, 197, 94, 0.5)';
+  }
+
+  async function flushRetryQueue() {
+    const q = readQueue();
+    if (!q.length) {
+      renderQueueTable();
+      return;
+    }
+    const client = supabaseClient || window.supabaseClient || null;
+    const cfg = safeParseJson(SB_CFG_KEY, null) || { url: EMBEDDED_SUPABASE_CONFIG.url, key: EMBEDDED_SUPABASE_CONFIG.anonKey };
+    if (!client && (!cfg?.url || !cfg?.key)) {
+      renderQueueTable();
+      return;
+    }
+
+    const dot = document.getElementById('syncDot');
+    const txt = document.getElementById('syncText');
+    if (txt) txt.textContent = `Kuyruk Gönderiliyor (${q.length})...`;
+
+    const remaining = [];
+    let flushedCount = 0;
+
+    for (const item of q) {
+      try {
+        if (item.opType === 'UPSERT') {
+          if (client) {
+            const { error } = await client
+              .from('depo_kayitlari')
+              .upsert([item.payload], { onConflict: 'id' });
+            if (error) throw new Error(error.message || 'Supabase upsert hatası');
+          } else {
+            const endpoint = `${cfg.url.replace(/\/$/, '')}/rest/v1/depo_kayitlari?on_conflict=id`;
+            const res = await fetch(endpoint, {
+              method: 'POST',
+              headers: {
+                'apikey': cfg.key,
+                'Authorization': `Bearer ${cfg.key}`,
+                'Content-Type': 'application/json',
+                'Prefer': 'resolution=merge-duplicates'
+              },
+              body: JSON.stringify(item.payload)
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          }
+          flushedCount += 1;
+        } else if (item.opType === 'DELETE') {
+          const delId = String(item.recordId || item.payload?.id || '');
+          if (client) {
+            const { error } = await client.from('depo_kayitlari').delete().eq('id', delId);
+            if (error) throw new Error(error.message || 'Supabase delete hatası');
+          } else {
+            const endpoint = `${cfg.url.replace(/\/$/, '')}/rest/v1/depo_kayitlari?id=eq.${encodeURIComponent(delId)}`;
+            const res = await fetch(endpoint, {
+              method: 'DELETE',
+              headers: { 'apikey': cfg.key, 'Authorization': `Bearer ${cfg.key}` }
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          }
+          flushedCount += 1;
+        }
+      } catch (err) {
+        item.attempts = (Number(item.attempts) || 0) + 1;
+        item.lastError = String(err?.message || err || 'Bilinmeyen hata').slice(0, 180);
+        remaining.push(item);
+      }
+    }
+
+    writeQueue(remaining);
+    if (flushedCount > 0) {
+      addQueueAudit('QUEUE_FLUSH', '-', `${flushedCount} işlem Supabase ile eşitlendi`);
+      showToast(`🔄 Kuyruktaki ${flushedCount} işlem Supabase'e aktarıldı.`);
+    }
+    if (remaining.length === 0) {
+      if (dot) dot.classList.add('online');
+      if (txt) txt.textContent = 'Supabase Bağlı';
+    } else {
+      if (txt) txt.textContent = `Kuyrukta ${remaining.length} Bekliyor`;
+    }
+    renderQueueTable();
+  }
+
+  // Mevcut Supabase upsert/delete fonksiyonlarını retry queue ile sarmala
+  const origSyncSingle = typeof syncSingleRecordToSupabase === 'function' ? syncSingleRecordToSupabase : null;
+  window.syncSingleRecordToSupabase = async function(rec) {
+    if (!rec) return;
+    const row = {
+      id: rec.id,
+      payload: rec,
+      updated_at: rec.updated_at || new Date().toISOString()
+    };
+    const client = supabaseClient || window.supabaseClient || null;
+    if (!client) {
+      enqueueRetryItem('UPSERT', row, rec.id);
+      return;
+    }
+    try {
+      const { error } = await client.from('depo_kayitlari').upsert([row], { onConflict: 'id' });
+      if (error) throw new Error(error.message || 'Upsert hatası');
+      if (origSyncSingle) {
+        // already upserted
+      }
+    } catch (_) {
+      enqueueRetryItem('UPSERT', row, rec.id);
+    }
+  };
+
+  const origDeleteFromSb = typeof deleteRecordFromSupabase === 'function' ? deleteRecordFromSupabase : null;
+  window.deleteRecordFromSupabase = async function(recId) {
+    if (!recId) return false;
+    const client = supabaseClient || window.supabaseClient || null;
+    if (!client) {
+      enqueueRetryItem('DELETE', { id: String(recId) }, String(recId));
+      return false;
+    }
+    try {
+      const ok = origDeleteFromSb ? await origDeleteFromSb(recId) : true;
+      if (!ok) {
+        enqueueRetryItem('DELETE', { id: String(recId) }, String(recId));
+        return false;
+      }
+      return true;
+    } catch (_) {
+      enqueueRetryItem('DELETE', { id: String(recId) }, String(recId));
+      return false;
+    }
+  };
+
+  // Ayarlar sekmesindeki yedekleme kartına Retry Queue tablosu & Toplu Kuyruğa Aktar ekle
+  function renderQueueTable() {
+    const tbody = document.getElementById('v359QueueTbody');
+    if (!tbody) return;
+    const q = readQueue();
+    if (!q.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">Bekleyen yeniden deneme kuyruğu kaydı yok.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = q.map(item => `
+      <tr>
+        <td><strong>${escapeHtml(item.qid)}</strong></td>
+        <td>${escapeHtml(item.opType)}</td>
+        <td>${escapeHtml(item.recordId || '-')}</td>
+        <td>${Number(item.attempts || 0)}</td>
+        <td>${escapeHtml(item.lastError || '-')}</td>
+      </tr>
+    `).join('');
+  }
+
+  function mountQueueCardInSettings() {
+    const ayarTab = document.getElementById('tab-ayarlar');
+    if (!ayarTab || document.getElementById('v359QueueCard')) return;
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.id = 'v359QueueCard';
+    card.innerHTML = `
+      <div class="card-title">
+        <span>🔁 Çevrimdışı / Yeniden Deneme Kuyruğu (v3.59 Retry Queue)</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" id="btnV359CardFlush">Kuyruğu Şimdi Gönder</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnV359QueueAllRecords">Tüm Kayıtları Kuyruğa Al</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnV359ExportFullJson">Tam JSON Yedek (Kayıt + Kuyruk + Log)</button>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead><tr><th>Kuyruk ID</th><th>İşlem</th><th>Kayıt ID</th><th>Deneme</th><th>Son Hata</th></tr></thead>
+          <tbody id="v359QueueTbody"></tbody>
+        </table>
+      </div>
+    `;
+    ayarTab.appendChild(card);
+
+    document.getElementById('btnV359CardFlush')?.addEventListener('click', flushRetryQueue);
+    document.getElementById('btnV359QueueAllRecords')?.addEventListener('click', () => {
+      if (!isStrictAdmin()) return showToast('❌ Sadece ADMİN toplu kuyruk aktarımı yapabilir!');
+      (records || []).forEach(r => {
+        enqueueRetryItem('UPSERT', { id: r.id, payload: r, updated_at: r.updated_at || new Date().toISOString() }, r.id);
+      });
+      addQueueAudit('MIGRATE_QUEUE', '-', `${(records || []).length} kayıt kuyruğa eklendi`);
+      renderQueueTable();
+      flushRetryQueue();
+    });
+    document.getElementById('btnV359ExportFullJson')?.addEventListener('click', () => {
+      const bundle = {
+        schema: 'loca_kurumsal_v360_full_backup',
+        exportedAt: new Date().toISOString(),
+        records,
+        queue: readQueue(),
+        queueAudit: readQueueAudit(),
+        logs
+      };
+      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `loca-v3.60-full-backup-${toLocalYmd(new Date())}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    renderQueueTable();
+  }
+
+  document.getElementById('btnV359FlushQueue')?.addEventListener('click', flushRetryQueue);
+  window.addEventListener('online', flushRetryQueue);
+  window.flushRetryQueue = flushRetryQueue;
+
+  mountQueueCardInSettings();
+  renderQueueBadge();
+  renderQueueTable();
+  if (readQueue().length) {
+    setTimeout(flushRetryQueue, 1200);
+  }
 })();
 </script>
 
