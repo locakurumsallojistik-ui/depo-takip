@@ -322,7 +322,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.51 • EKSİK MODAL BAĞLANTILARI & TAKİP GÜNCELLEMESİ</span>
+    <span class="badge">v3.51 • Gruplu Menü & Logo</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -335,20 +335,29 @@
 </header>
 
 <nav class="tabs">
-  <button data-tab="kapi">🚪 Kapı Hareketleri (Gelen/Giden)</button>
+  <button class="active" data-tab="kapi">🚪 Kapı Hareketleri (Gelen/Giden)</button>
   <button data-tab="kayitlar">📋 Hareket Kayıtları</button>
   <button data-tab="isemirleri">🗂️ İş Emirleri</button>
-  <button data-tab="raporlar">📊 Raporlar</button>
-  <button class="active" data-tab="cari">💼 Cari Kartlar</button>
   <button data-tab="malzeme">🔍 Takip</button>
-  <button data-tab="personel">👥 Personel &amp; Şifre/Rol</button>
-  <button data-tab="roller">🛡️ Rol &amp; Yetki Tanımları</button>
-  <button data-tab="loglar">📜 Loglar</button>
-  <button data-tab="ayarlar">⚙️ Supabase Ayarları</button>
+  <button type="button" data-group="muhasebe" id="navGroupMuhasebe">💼 Muhasebe ▾</button>
+  <button type="button" data-group="ayarlar" id="navGroupAyarlar">⚙️ Ayarlar ▾</button>
 </nav>
+<div id="subNavBar" style="display:none;flex-wrap:wrap;gap:6px;background:#f8fafc;border-bottom:1px solid var(--border);padding:8px 20px;position:sticky;top:114px;z-index:109;box-shadow:0 2px 6px rgba(15,23,42,0.04);">
+  <div id="subNavMuhasebe" style="display:none;flex-wrap:wrap;gap:6px;">
+    <button type="button" class="btn btn-secondary btn-sm" data-subtab="raporlar">📊 Raporlar</button>
+    <button type="button" class="btn btn-secondary btn-sm" data-subtab="cari">💼 Cari Kartlar</button>
+  </div>
+  <div id="subNavAyarlar" style="display:none;flex-wrap:wrap;gap:6px;">
+    <button type="button" class="btn btn-secondary btn-sm" data-subtab="personel">👥 Personel &amp; Şifre/Rol</button>
+    <button type="button" class="btn btn-secondary btn-sm" data-subtab="roller">🛡️ Rol &amp; Yetki Tanımları</button>
+    <button type="button" class="btn btn-secondary btn-sm" data-subtab="loglar">📜 Loglar</button>
+    <button type="button" class="btn btn-secondary btn-sm" data-subtab="ayarlar">⚙️ Supabase Ayarları</button>
+    <button type="button" class="btn btn-secondary btn-sm" data-subtab="logo">🖼️ Logo Tanımlama</button>
+  </div>
+</div>
 
 <main>
-  <section id="tab-kapi" class="tab-panel">
+  <section id="tab-kapi" class="tab-panel active">
     <div class="card">
       <div class="card-title">
         <span>Yeni Araç / Çoklu Ürün Kaydı</span>
@@ -531,7 +540,7 @@
     </div>
   </section>
 
-  <section id="tab-cari" class="tab-panel active">
+  <section id="tab-cari" class="tab-panel">
     <div class="card">
       <div class="card-title"><span>💼 Cari Kartlar &amp; Finansal Yönetim</span></div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
@@ -791,6 +800,26 @@
         <div class="form-group"><label for="sbKey">Anon Key</label><input type="password" id="sbKey" class="no-upper" /></div>
       </div>
       <div style="margin-top:12px;"><button class="btn btn-primary" id="btnSaveSb">Kaydet &amp; Bağlan</button></div>
+    </div>
+  </section>
+
+  <section id="tab-logo" class="tab-panel">
+    <div class="card">
+      <div class="card-title">
+        <span>🖼️ Kurumsal Logo Tanımlama</span>
+        <span style="font-size:0.78rem;color:var(--muted);font-weight:500;">Giriş ekranı ve üst menüde görünür</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:18px;margin-bottom:14px;">
+        <img id="logoSettingsPreview" class="app-logo-img" alt="Logo Önizleme" style="width:96px;height:96px;border-radius:50%;object-fit:cover;border:2px solid var(--border);background:#0f172a;" />
+        <div style="display:flex;flex-direction:column;gap:8px;max-width:420px;">
+          <input type="file" id="logoFileInput" accept="image/*" />
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="btnSaveCustomLogo">💾 Logoyu Kaydet</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnResetCustomLogo">↩️ Varsayılana Dön</button>
+          </div>
+          <small style="color:var(--muted);">PNG, JPG veya SVG seçebilirsiniz. Kaydedilen logo tarayıcıda (localStorage) saklanır.</small>
+        </div>
+      </div>
     </div>
   </section>
 </main>
@@ -3947,175 +3976,218 @@ function mergeLegacyCariKeys(){
     renderAll();
     showToast('✅ Çoklu sevk araç kayıtları kaydedildi.');
   });
-// --- EKSİK MODAL BAĞLANTILARI & TAKİP GÜNCELLEMESİ (v3.51) ---
 
-// 1. Konteyner Boşaltma Modalı Butonları
-['btnCloseKbModal', 'btnCancelKbModal'].forEach(id => {
-  document.getElementById(id)?.addEventListener('click', () => {
-    document.getElementById('kontBosaltmaModal').classList.remove('open');
-  });
-});
-document.getElementById('btnKbFile')?.addEventListener('click', () => triggerPhotoPicker(document.getElementById('kbFotoInput'), false));
-document.getElementById('btnKbCam')?.addEventListener('click', () => triggerPhotoPicker(document.getElementById('kbFotoInput'), true));
-document.getElementById('kbFotoInput')?.addEventListener('change', async e => {
-  kbPhotos.push(...await readFilesAsDataUrls(e.target.files));
-  renderKbPhotos();
-});
-document.getElementById('btnSaveKbModal')?.addEventListener('click', async () => {
-  const recId = document.getElementById('kbRecId').value;
-  const idx = records.findIndex(r => String(r.id) === String(recId));
-  const urunSayisi = parseInt(document.getElementById('kbUrunSayisi').value || '0', 10);
-  const aciklama = toTrUpper(document.getElementById('kbAciklama').value.trim());
-  if (idx === -1) return;
-  if (!urunSayisi || urunSayisi < 1) return showToast('Geçerli bir ürün sayısı giriniz!');
-  if (!kbPhotos.length) return showToast('En az 1 ürün fotoğrafı yükleyiniz!');
 
-  showToast('⏳ Boşaltma fotoğrafları yükleniyor...');
-  const uploaded = await uploadPhotoArray(kbPhotos, `${recId}/bosaltma`);
-  records[idx].wf = {
-    ...(records[idx].wf || {}),
-    bosaltma: {
-      urunSayisi,
-      aciklama,
-      fotolar: uploaded,
-      tarih: new Date().toISOString(),
-      islemiYapan: currentSession?.adSoyad || currentSession?.kullaniciAdi || '-'
-    }
-  };
-  records[idx].durum = 'TAMAMLANDI';
-  records[idx].updated_at = new Date().toISOString();
-  safeSetStorage(STORAGE_KEY, JSON.stringify(records));
-  await syncSingleRecordToSupabase(records[idx]);
-  addLog('KONTEYNER BOŞALTMA', `${records[idx].aracPlaka} (${urunSayisi} ürün)`);
-  document.getElementById('kontBosaltmaModal').classList.remove('open');
-  renderAll();
-  showToast('✅ Konteyner boşaltma kaydedildi.');
-});
-
-// 2. Konteyner Dolum (Workflow) Modalı Butonları (Çoklu Konteyner)
-['btnCloseKdWfModal', 'btnCancelKdWfModal'].forEach(id => {
-  document.getElementById(id)?.addEventListener('click', () => {
-    document.getElementById('kontDolumWfModal').classList.remove('open');
-  });
-});
-document.getElementById('btnKdKontFile')?.addEventListener('click', () => triggerPhotoPicker(document.getElementById('kdKontFotoInput'), false));
-document.getElementById('btnKdKontCam')?.addEventListener('click', () => triggerPhotoPicker(document.getElementById('kdKontFotoInput'), true));
-document.getElementById('btnKdDolumFile')?.addEventListener('click', () => triggerPhotoPicker(document.getElementById('kdDolumFotoInput'), false));
-document.getElementById('btnKdDolumCam')?.addEventListener('click', () => triggerPhotoPicker(document.getElementById('kdDolumFotoInput'), true));
-document.getElementById('kdKontFotoInput')?.addEventListener('change', async e => {
-  kdKontPhotos.push(...await readFilesAsDataUrls(e.target.files));
-  renderKdWfPhotos();
-});
-document.getElementById('kdDolumFotoInput')?.addEventListener('change', async e => {
-  kdDolumPhotos.push(...await readFilesAsDataUrls(e.target.files));
-  renderKdWfPhotos();
-});
-document.getElementById('btnAddKdWfRow')?.addEventListener('click', () => {
-  const konteynerNo = toTrUpper(document.getElementById('kdWfKontNo').value.trim());
-  const muhurNo = toTrUpper(document.getElementById('kdWfMuhurNo').value.trim());
-  const urunAdeti = parseInt(document.getElementById('kdWfUrunAdeti').value || '0', 10);
-  const aciklama = toTrUpper(document.getElementById('kdWfAciklama').value.trim());
-  if (!konteynerNo || !muhurNo || !urunAdeti) return showToast('Konteyner No, Mühür No ve Ürün Adeti zorunludur!');
-  kdWfDraftList.push({
-    konteynerNo, muhurNo, urunAdeti, aciklama,
-    tarih: new Date().toISOString(),
-    islemiYapan: currentSession?.adSoyad || currentSession?.kullaniciAdi || '-',
-    konteynerFotolar: [...kdKontPhotos],
-    dolumFotolar: [...kdDolumPhotos]
-  });
-  ['kdWfKontNo', 'kdWfMuhurNo', 'kdWfUrunAdeti', 'kdWfAciklama'].forEach(id => { document.getElementById(id).value = ''; });
-  kdKontPhotos = []; kdDolumPhotos = [];
-  renderKdWfPhotos();
-  renderKdWfList();
-});
-document.getElementById('btnSaveKdWfModal')?.addEventListener('click', async () => {
-  const recId = document.getElementById('kdWfRecId').value;
-  const idx = records.findIndex(r => String(r.id) === String(recId));
-  if (idx === -1 || !kdWfDraftList.length) return showToast('En az 1 konteyner dolumu ekleyiniz!');
-  showToast('⏳ Konteyner dolum fotoğrafları yükleniyor...');
-  const uploadedList = await Promise.all(kdWfDraftList.map(async (d, i) => ({
-    ...d,
-    konteynerFotolar: await uploadPhotoArray(d.konteynerFotolar || [], `${recId}/kd_kont_${i + 1}`),
-    dolumFotolar: await uploadPhotoArray(d.dolumFotolar || [], `${recId}/kd_dolum_${i + 1}`)
-  })));
-  records[idx].wf = {
-    ...(records[idx].wf || {}),
-    dolumCompleted: true,
-    dolumList: uploadedList
-  };
-  records[idx].durum = 'TAMAMLANDI';
-  records[idx].updated_at = new Date().toISOString();
-  safeSetStorage(STORAGE_KEY, JSON.stringify(records));
-  await syncSingleRecordToSupabase(records[idx]);
-  addLog('KONTEYNER DOLDURMA', `${records[idx].aracPlaka} (${uploadedList.length} konteyner)`);
-  document.getElementById('kontDolumWfModal').classList.remove('open');
-  renderAll();
-  showToast('✅ Çoklu konteyner dolumu kaydedildi.');
-  openNextStepModal(recId);
-});
-
-// 3. Sıradaki İşlem Modalı Kapat Butonu
-document.getElementById('btnCloseNextStepModal')?.addEventListener('click', () => {
-  document.getElementById('nextStepModal').classList.remove('open');
-});
-
-// 4. Takip Ekranı Geliştirmeleri (Yeniden Eskiye Sıralama, Fotoğraf Büyütme, Detay Butonu)
-const _origRenderItemSearch = renderItemSearch;
-renderItemSearch = function(showWrap = true) {
-  const wrap = document.getElementById('itemSearchResultsWrap');
-  const tbody = document.getElementById('itemSearchTbody');
-  if (!tbody) return;
-  if (!showWrap && !itemSearchExecuted) {
-    if (wrap) wrap.style.display = 'none';
-    return;
-  }
-  itemSearchExecuted = true;
-  const noQ = toTrUpper((document.getElementById('itemSearchNo')?.value || '').trim());
-  const fQ = toTrUpper((document.getElementById('itemSearchFirma')?.value || '').trim());
-  const nQ = document.getElementById('itemSearchNevi')?.value || '';
-  const stQ = document.getElementById('itemSearchStatus')?.value || '';
-
-  const rows = [];
-  (records || []).forEach(r => {
-    const durumGenel = r.durum === 'ÇIKIŞ YAPILDI' ? 'ÇIKTI' : 'DEPODA';
-    if (stQ && durumGenel !== stQ) return;
-    if (fQ && !toTrUpper(r.firma || '').includes(fQ)) return;
-    const matched = (r.urunler || []).filter(u => (!nQ || u.nevi === nQ) && (!noQ || toTrUpper([r.aracPlaka, r.firma, u.detayNo, u.muhurNo].join(' ')).includes(noQ)));
-    if (noQ && !matched.length && !toTrUpper([r.aracPlaka, r.firma].join(' ')).includes(noQ)) return;
-    if (nQ && !matched.length) return;
-
-    const kontBilgi = matched.map(u => `${u.nevi}: ${u.detayNo}${u.muhurNo ? ' (Mühür: ' + u.muhurNo + ')' : ''}`).join('\n');
-    const photos = [...getRecordPhotos(r), ...matched.flatMap(u => getProductPhotos(u))];
-    rows.push({
-      recId: r.id,
-      tarih: r.tarih || r.updated_at || '',
-      tarihMs: Date.parse(r.tarih || r.updated_at || 0) || 0,
-      tarihText: formatDateTimeDDMMYYYY(r.tarih || r.updated_at || ''),
-      islem: `${getLastOperationStatus(r)}${kontBilgi ? '\n' + kontBilgi : ''}`,
-      firmaArac: `${r.firma || '-'}\n${r.aracPlaka || '-'}`,
-      photos,
-      yapan: getActorName(r, null)
+  // --- v3.51: Gruplu Menü (Muhasebe & Ayarlar), Logo Tanımlama, Eksik Modallar & Takip ---
+  function activateTabPanel(tabKey) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + tabKey)?.classList.add('active');
+    document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#subNavBar [data-subtab]').forEach(b => {
+      b.className = 'btn ' + (b.dataset.subtab === tabKey ? 'btn-primary' : 'btn-secondary') + ' btn-sm';
     });
+
+    const subBar = document.getElementById('subNavBar');
+    const subMuh = document.getElementById('subNavMuhasebe');
+    const subAyr = document.getElementById('subNavAyarlar');
+    const muhTabs = ['raporlar', 'cari'];
+    const ayrTabs = ['personel', 'roller', 'loglar', 'ayarlar', 'logo'];
+
+    if (muhTabs.includes(tabKey)) {
+      document.getElementById('navGroupMuhasebe')?.classList.add('active');
+      if (subBar) subBar.style.display = 'flex';
+      if (subMuh) subMuh.style.display = 'flex';
+      if (subAyr) subAyr.style.display = 'none';
+    } else if (ayrTabs.includes(tabKey)) {
+      document.getElementById('navGroupAyarlar')?.classList.add('active');
+      if (subBar) subBar.style.display = 'flex';
+      if (subMuh) subMuh.style.display = 'none';
+      if (subAyr) subAyr.style.display = 'flex';
+    } else {
+      document.querySelector(`nav.tabs button[data-tab="${tabKey}"]`)?.classList.add('active');
+      if (subBar) subBar.style.display = 'none';
+      if (subMuh) subMuh.style.display = 'none';
+      if (subAyr) subAyr.style.display = 'none';
+    }
+
+    if (tabKey === 'raporlar') renderReports();
+    if (tabKey === 'malzeme') renderItemSearch(false);
+    if (tabKey === 'cari') renderCariKartlar();
+    if (tabKey === 'loglar') renderLogs();
+    if (tabKey === 'personel') renderPersonel();
+    if (tabKey === 'roller') { renderRoleSelects(); renderGorevRolMap(); renderRolePermissionsMatrix(); }
+    if (tabKey === 'logo' && typeof applyLogoToUI === 'function') applyLogoToUI(getActiveLogo());
+    if (typeof syncStickyNavOffset === 'function') syncStickyNavOffset();
+  }
+
+  document.querySelectorAll('nav.tabs button[data-tab]').forEach(btn => {
+    btn.onclick = () => activateTabPanel(btn.dataset.tab);
+  });
+  document.getElementById('navGroupMuhasebe')?.addEventListener('click', () => activateTabPanel('raporlar'));
+  document.getElementById('navGroupAyarlar')?.addEventListener('click', () => activateTabPanel('personel'));
+  document.querySelectorAll('#subNavBar [data-subtab]').forEach(btn => {
+    btn.onclick = () => activateTabPanel(btn.dataset.subtab);
   });
 
-  // Tarih ve saate göre yukarıdan aşağıya (yeni -> eski) sırala
-  rows.sort((a, b) => b.tarihMs - a.tarihMs);
-  lastItemSearchRows = rows;
+  // Logo Tanımlama
+  let pendingCustomLogoDataUrl = '';
+  document.getElementById('logoFileInput')?.addEventListener('change', async e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) return showToast('Lütfen geçerli bir görsel dosyası seçin.');
+    const reader = new FileReader();
+    reader.onload = ev => {
+      pendingCustomLogoDataUrl = ev.target.result || '';
+      const prev = document.getElementById('logoSettingsPreview');
+      if (prev && pendingCustomLogoDataUrl) prev.src = pendingCustomLogoDataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+  document.getElementById('btnSaveCustomLogo')?.addEventListener('click', () => {
+    if (!pendingCustomLogoDataUrl) return showToast('Önce bir logo görseli seçin.');
+    safeSetStorage(LOGO_KEY, pendingCustomLogoDataUrl);
+    applyLogoToUI(pendingCustomLogoDataUrl);
+    addLog('LOGO GÜNCELLENDİ', 'Kurumsal logo kaydedildi');
+    showToast('✅ Kurumsal logo güncellendi.');
+  });
+  document.getElementById('btnResetCustomLogo')?.addEventListener('click', () => {
+    localStorage.removeItem(LOGO_KEY);
+    pendingCustomLogoDataUrl = '';
+    applyLogoToUI(DEFAULT_LOGO);
+    const inp = document.getElementById('logoFileInput');
+    if (inp) inp.value = '';
+    addLog('LOGO SIFIRLANDI', 'Varsayılan logoya dönüldü');
+    showToast('↩️ Varsayılan logo geri yüklendi.');
+  });
 
-  if (wrap) wrap.style.display = 'block';
-  tbody.innerHTML = rows.length ? rows.map(x => `
-    <tr>
-      <td style="white-space:nowrap;">${escapeHtml(x.tarihText)}</td>
-      <td style="white-space:pre-line;"><strong>${escapeHtml(x.islem)}</strong></td>
-      <td style="white-space:pre-line;">${escapeHtml(x.firmaArac)}</td>
-      <td>${x.photos.length ? `<img src="${escapeHtml(x.photos[0])}" class="thumb-sm" onclick="openLightbox('${escapeHtml(x.photos[0])}','${escapeHtml(x.firmaArac.replace(/\n/g,' / '))}')" /> <small>(${x.photos.length})</small>` : '-'}</td>
-      <td>
-        <div>${escapeHtml(x.yapan)}</div>
-        <button type="button" class="btn btn-secondary btn-sm" style="margin-top:4px;" onclick="openRecordDetailModal('${escapeHtml(x.recId)}')">Detay</button>
-      </td>
-    </tr>
-  `).join('') : '<tr><td colspan="5" style="color:var(--muted);">Eşleşen kayıt bulunamadı.</td></tr>';
-};
+  // Konteyner Boşaltma Modalı Butonları
+  ['btnCloseKbModal', 'btnCancelKbModal'].forEach(id => {
+    document.getElementById(id)?.addEventListener('click', () => document.getElementById('kontBosaltmaModal').classList.remove('open'));
+  });
+  document.getElementById('btnKbFile')?.addEventListener('click', () => triggerPhotoPicker(document.getElementById('kbFotoInput'), false));
+  document.getElementById('btnKbCam')?.addEventListener('click', () => triggerPhotoPicker(document.getElementById('kbFotoInput'), true));
+  document.getElementById('kbFotoInput')?.addEventListener('change', async e => {
+    kbPhotos.push(...await readFilesAsDataUrls(e.target.files));
+    renderKbPhotos();
+  });
+  document.getElementById('btnSaveKbModal')?.addEventListener('click', async () => {
+    const recId = document.getElementById('kbRecId').value;
+    const idx = records.findIndex(r => String(r.id) === String(recId));
+    const urunSayisi = parseInt(document.getElementById('kbUrunSayisi').value || '0', 10);
+    const aciklama = toTrUpper(document.getElementById('kbAciklama').value.trim());
+    if (idx === -1) return;
+    if (!urunSayisi || urunSayisi < 1) return showToast('Geçerli bir ürün sayısı giriniz!');
+    if (!kbPhotos.length) return showToast('En az 1 ürün fotoğrafı yükleyiniz!');
+    showToast('⏳ Boşaltma fotoğrafları yükleniyor...');
+    const uploaded = await uploadPhotoArray(kbPhotos, `${recId}/bosaltma`);
+    records[idx].wf = { ...(records[idx].wf || {}), bosaltma: { urunSayisi, aciklama, fotolar: uploaded, tarih: new Date().toISOString(), islemiYapan: currentSession?.adSoyad || currentSession?.kullaniciAdi || '-' } };
+    records[idx].durum = 'TAMAMLANDI';
+    records[idx].updated_at = new Date().toISOString();
+    safeSetStorage(STORAGE_KEY, JSON.stringify(records));
+    await syncSingleRecordToSupabase(records[idx]);
+    addLog('KONTEYNER BOŞALTMA', `${records[idx].aracPlaka} (${urunSayisi} ürün)`);
+    document.getElementById('kontBosaltmaModal').classList.remove('open');
+    renderAll();
+    showToast('✅ Konteyner boşaltma kaydedildi.');
+  });
+
+  // Konteyner Dolum (Workflow) Modalı Butonları
+  ['btnCloseKdWfModal', 'btnCancelKdWfModal'].forEach(id => {
+    document.getElementById(id)?.addEventListener('click', () => document.getElementById('kontDolumWfModal').classList.remove('open'));
+  });
+  document.getElementById('btnKdKontFile')?.addEventListener('click', () => triggerPhotoPicker(document.getElementById('kdKontFotoInput'), false));
+  document.getElementById('btnKdKontCam')?.addEventListener('click', () => triggerPhotoPicker(document.getElementById('kdKontFotoInput'), true));
+  document.getElementById('btnKdDolumFile')?.addEventListener('click', () => triggerPhotoPicker(document.getElementById('kdDolumFotoInput'), false));
+  document.getElementById('btnKdDolumCam')?.addEventListener('click', () => triggerPhotoPicker(document.getElementById('kdDolumFotoInput'), true));
+  document.getElementById('kdKontFotoInput')?.addEventListener('change', async e => { kdKontPhotos.push(...await readFilesAsDataUrls(e.target.files)); renderKdWfPhotos(); });
+  document.getElementById('kdDolumFotoInput')?.addEventListener('change', async e => { kdDolumPhotos.push(...await readFilesAsDataUrls(e.target.files)); renderKdWfPhotos(); });
+  document.getElementById('btnAddKdWfRow')?.addEventListener('click', () => {
+    const konteynerNo = toTrUpper(document.getElementById('kdWfKontNo').value.trim());
+    const muhurNo = toTrUpper(document.getElementById('kdWfMuhurNo').value.trim());
+    const urunAdeti = parseInt(document.getElementById('kdWfUrunAdeti').value || '0', 10);
+    const aciklama = toTrUpper(document.getElementById('kdWfAciklama').value.trim());
+    if (!konteynerNo || !muhurNo || !urunAdeti) return showToast('Konteyner No, Mühür No ve Ürün Adeti zorunludur!');
+    kdWfDraftList.push({ konteynerNo, muhurNo, urunAdeti, aciklama, tarih: new Date().toISOString(), islemiYapan: currentSession?.adSoyad || currentSession?.kullaniciAdi || '-', konteynerFotolar: [...kdKontPhotos], dolumFotolar: [...kdDolumPhotos] });
+    ['kdWfKontNo', 'kdWfMuhurNo', 'kdWfUrunAdeti', 'kdWfAciklama'].forEach(id => { document.getElementById(id).value = ''; });
+    kdKontPhotos = []; kdDolumPhotos = [];
+    renderKdWfPhotos(); renderKdWfList();
+  });
+  document.getElementById('btnSaveKdWfModal')?.addEventListener('click', async () => {
+    const recId = document.getElementById('kdWfRecId').value;
+    const idx = records.findIndex(r => String(r.id) === String(recId));
+    if (idx === -1 || !kdWfDraftList.length) return showToast('En az 1 konteyner dolumu ekleyiniz!');
+    showToast('⏳ Konteyner dolum fotoğrafları yükleniyor...');
+    const uploadedList = await Promise.all(kdWfDraftList.map(async (d, i) => ({
+      ...d,
+      konteynerFotolar: await uploadPhotoArray(d.konteynerFotolar || [], `${recId}/kd_kont_${i + 1}`),
+      dolumFotolar: await uploadPhotoArray(d.dolumFotolar || [], `${recId}/kd_dolum_${i + 1}`)
+    })));
+    records[idx].wf = { ...(records[idx].wf || {}), dolumCompleted: true, dolumList: uploadedList };
+    records[idx].durum = 'TAMAMLANDI';
+    records[idx].updated_at = new Date().toISOString();
+    safeSetStorage(STORAGE_KEY, JSON.stringify(records));
+    await syncSingleRecordToSupabase(records[idx]);
+    addLog('KONTEYNER DOLDURMA', `${records[idx].aracPlaka} (${uploadedList.length} konteyner)`);
+    document.getElementById('kontDolumWfModal').classList.remove('open');
+    renderAll();
+    showToast('✅ Çoklu konteyner dolumu kaydedildi.');
+    openNextStepModal(recId);
+  });
+  document.getElementById('btnCloseNextStepModal')?.addEventListener('click', () => {
+    document.getElementById('nextStepModal').classList.remove('open');
+  });
+
+  // Takip Ekranı Geliştirmesi
+  renderItemSearch = function(showWrap = true) {
+    const wrap = document.getElementById('itemSearchResultsWrap');
+    const tbody = document.getElementById('itemSearchTbody');
+    if (!tbody) return;
+    if (!showWrap && !itemSearchExecuted) { if (wrap) wrap.style.display = 'none'; return; }
+    itemSearchExecuted = true;
+    const noQ = toTrUpper((document.getElementById('itemSearchNo')?.value || '').trim());
+    const fQ = toTrUpper((document.getElementById('itemSearchFirma')?.value || '').trim());
+    const nQ = document.getElementById('itemSearchNevi')?.value || '';
+    const stQ = document.getElementById('itemSearchStatus')?.value || '';
+    const rows = [];
+    (records || []).forEach(r => {
+      const durumGenel = r.durum === 'ÇIKIŞ YAPILDI' ? 'ÇIKTI' : 'DEPODA';
+      if (stQ && durumGenel !== stQ) return;
+      if (fQ && !toTrUpper(r.firma || '').includes(fQ)) return;
+      const matched = (r.urunler || []).filter(u => (!nQ || u.nevi === nQ) && (!noQ || toTrUpper([r.aracPlaka, r.firma, u.detayNo, u.muhurNo].join(' ')).includes(noQ)));
+      if (noQ && !matched.length && !toTrUpper([r.aracPlaka, r.firma].join(' ')).includes(noQ)) return;
+      if (nQ && !matched.length) return;
+      const kontBilgi = matched.map(u => `${u.nevi}: ${u.detayNo}${u.muhurNo ? ' (Mühür: ' + u.muhurNo + ')' : ''}`).join('\n');
+      const photos = [...getRecordPhotos(r), ...matched.flatMap(u => getProductPhotos(u))];
+      rows.push({
+        recId: r.id,
+        tarihMs: Date.parse(r.tarih || r.updated_at || 0) || 0,
+        tarihText: formatDateTimeDDMMYYYY(r.tarih || r.updated_at || ''),
+        islem: `${getLastOperationStatus(r)}${kontBilgi ? '\n' + kontBilgi : ''}`,
+        firmaArac: `${r.firma || '-'}\n${r.aracPlaka || '-'}`,
+        photos,
+        yapan: getActorName(r, null)
+      });
+    });
+    rows.sort((a, b) => b.tarihMs - a.tarihMs);
+    lastItemSearchRows = rows;
+    if (wrap) wrap.style.display = 'block';
+    tbody.innerHTML = rows.length ? rows.map(x => `
+      <tr>
+        <td style="white-space:nowrap;">${escapeHtml(x.tarihText)}</td>
+        <td style="white-space:pre-line;"><strong>${escapeHtml(x.islem)}</strong></td>
+        <td style="white-space:pre-line;">${escapeHtml(x.firmaArac)}</td>
+        <td>${x.photos.length ? `<img src="${escapeHtml(x.photos[0])}" class="thumb-sm" onclick="openLightbox('${escapeHtml(x.photos[0])}','${escapeHtml(x.firmaArac.replace(/\n/g,' / '))}')" /> <small>(${x.photos.length})</small>` : '-'}</td>
+        <td>
+          <div>${escapeHtml(x.yapan)}</div>
+          <button type="button" class="btn btn-secondary btn-sm" style="margin-top:4px;" onclick="openRecordDetailModal('${escapeHtml(x.recId)}')">Detay</button>
+        </td>
+      </tr>
+    `).join('') : '<tr><td colspan="5" style="color:var(--muted);">Eşleşen kayıt bulunamadı.</td></tr>';
+  };
+
+  window.addEventListener('resize', () => { if (typeof syncStickyNavOffset === 'function') syncStickyNavOffset(); });
+  activateTabPanel('kapi');
+
 </script>
 </body>
 </html>
