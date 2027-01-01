@@ -558,7 +558,7 @@
 
             <div id="sec-Konteyner" class="nevi-section">
               <div class="form-grid">
-                <div class="form-group"><label for="konteynerTipi">Konteyner Tipi</label><select id="konteynerTipi"><option value="40HC">40HC</option><option value="40DC">40DC</option><option value="20DC">20DC</option><option value="45HC">45HC</option></select></div>
+                <div class="form-group"><label for="konteynerTipi">Konteyner Tipi</label><input type="text" id="konteynerTipi" list="dlKonteynerTipleri" value="40HC" placeholder="40HC / 40DC / 20DC / 45HC veya yazın" /><datalist id="dlKonteynerTipleri"><option value="40HC"></option><option value="40DC"></option><option value="20DC"></option><option value="45HC"></option><option value="REEFER"></option><option value="OPEN TOP"></option></datalist></div>
                 <div class="form-group"><label for="konteynerNo">Konteyner No <span class="req">*</span></label><input type="text" id="konteynerNo" list="dlUrunDetay" /></div>
                 <div class="form-group"><label for="muhurNo">Mühür No</label><input type="text" id="muhurNo" list="dlMuhur" /></div>
               </div>
@@ -802,7 +802,7 @@
           <div class="form-group"><label for="perAdSoyad">Ad Soyad <span class="req">*</span></label><input type="text" id="perAdSoyad" required /></div>
           <div class="form-group"><label for="perKod">Kullanıcı Kodu <span class="req">*</span></label><input type="text" id="perKod" required /></div>
           <div class="form-group"><label for="perTelefon">Telefon</label><input type="text" id="perTelefon" list="dlTelefon" /></div>
-          <div class="form-group"><label for="perGorev">Görev <span class="req">*</span></label><select id="perGorev"><option value="YÖNETİM">YÖNETİM</option><option value="OPERASYON">OPERASYON</option><option value="KAPI GÜVENLİK">KAPI GÜVENLİK</option><option value="MUHASEBE">MUHASEBE</option><option value="KANTAR">KANTAR</option></select></div>
+          <div class="form-group"><label for="perGorev">Görev <span class="req">*</span></label><input type="text" id="perGorev" list="dlGorevler" value="OPERASYON" required /><datalist id="dlGorevler"><option value="YÖNETİM"></option><option value="OPERASYON"></option><option value="KAPI GÜVENLİK"></option><option value="MUHASEBE"></option><option value="KANTAR"></option></datalist></div>
           <div class="form-group"><label for="perRol">Rol <span class="req">*</span></label><select id="perRol"></select></div>
           <div class="form-group"><label for="perSifre">Şifre <span class="req">*</span></label><input type="text" id="perSifre" class="no-upper" required /></div>
           <div class="form-group"><label for="perDurum">Durum</label><select id="perDurum"><option value="AKTİF">AKTİF</option><option value="PASİF">PASİF</option></select></div>
@@ -923,7 +923,7 @@
         <div class="form-group"><label for="editAracPlaka">Araç Plaka</label><input type="text" id="editAracPlaka" list="dlPlakalar" required /></div>
         <div class="form-group"><label for="editDorsePlaka">Dorse Plaka</label><input type="text" id="editDorsePlaka" list="dlDorseler" /></div>
         <div class="form-group"><label for="editSurucu">Sürücü</label><input type="text" id="editSurucu" list="dlSuruculer" /></div>
-        <div class="form-group"><label for="editDurum">Durum</label><select id="editDurum"><option value="GİRİŞ YAPILDI">GİRİŞ YAPILDI</option><option value="İŞLEMDE">İŞLEMDE</option><option value="TAMAMLANDI">TAMAMLANDI</option><option value="ÇIKIŞ YAPILDI">ÇIKIŞ YAPILDI</option></select></div>
+        <div class="form-group"><label for="editDurum">Durum</label><input type="text" id="editDurum" list="dlDurumlar" /><datalist id="dlDurumlar"><option value="GİRİŞ YAPILDI"></option><option value="İŞLEMDE"></option><option value="TAMAMLANDI"></option><option value="ÇIKIŞ YAPILDI"></option></datalist></div>
         <div class="form-group full"><label for="editNotlar">Notlar</label><textarea id="editNotlar" rows="2"></textarea></div>
       </div>
       <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">
@@ -2067,7 +2067,46 @@
   function renderLogs() {
     document.getElementById('logsTbody').innerHTML = logs.map(l => `<tr><td>${escapeHtml(l.time)}</td><td>${escapeHtml(l.user)}</td><td>${escapeHtml(l.role)}</td><td>${escapeHtml(l.action)}</td><td>${escapeHtml(l.detail)}</td></tr>`).join('');
   }
+
+  function populateDatalists() {
+    const sets = {
+      dlFirmalar: new Set(),
+      dlCariFirmalar: new Set(),
+      dlPlakalar: new Set(),
+      dlDorseler: new Set(),
+      dlSuruculer: new Set(),
+      dlUrunDetay: new Set(),
+      dlMuhur: new Set(),
+      dlAciklama: new Set(),
+      dlTelefon: new Set(),
+      dlPersonelKod: new Set()
+    };
+    (records || []).forEach(r => {
+      if (r.firma) { sets.dlFirmalar.add(toTrUpper(r.firma)); sets.dlCariFirmalar.add(toTrUpper(r.firma)); }
+      if (r.aracPlaka) sets.dlPlakalar.add(normalizePlate(r.aracPlaka));
+      if (r.dorsePlaka) sets.dlDorseler.add(normalizePlate(r.dorsePlaka));
+      if (r.surucu) sets.dlSuruculer.add(toTrUpper(r.surucu));
+      (r.urunler || []).forEach(u => {
+        if (u.detayNo) sets.dlUrunDetay.add(toTrUpper(u.detayNo));
+        if (u.muhurNo) sets.dlMuhur.add(toTrUpper(u.muhurNo));
+        if (u.aciklama) sets.dlAciklama.add(toTrUpper(u.aciklama));
+      });
+    });
+    (cariCards || []).forEach(c => { if (c.firma) sets.dlCariFirmalar.add(toTrUpper(c.firma)); });
+    (staffList || []).forEach(p => {
+      if (p.telefon) sets.dlTelefon.add(String(p.telefon).trim());
+      if (p.kullaniciAdi) sets.dlPersonelKod.add(toTrUpper(p.kullaniciAdi));
+    });
+    Object.entries(sets).forEach(([id, values]) => {
+      const dl = document.getElementById(id);
+      if (!dl) return;
+      const opts = Array.from(values).filter(Boolean).sort();
+      dl.innerHTML = opts.map(v => `<option value="${escapeHtml(v)}"></option>`).join('');
+    });
+  }
+
   function renderAll() {
+    populateDatalists();
     renderHomeDashboard();
     renderStats();
     renderRecords();
@@ -2080,9 +2119,27 @@
   }
 
   // --- KAPI FORMU ---
+
+  const ALT_TIP_OPTIONS = {
+    'Konteyner': ['BOŞALTMA İÇİN GELEN ÜRÜN', 'DOLUM İÇİN GELEN ÜRÜN', 'KONTEYNER PARK', 'ÇIKIŞ'],
+    'Mermer': ['DOLUM İÇİN GELEN ÜRÜN', 'BOŞALTMA İÇİN GELEN ÜRÜN', 'STOK / PARK', 'ÇIKIŞ'],
+    'Tank': ['DOLU TANK GİRİŞ', 'BOŞ TANK GİRİŞ', 'ÇIKIŞ'],
+    'Diğer': ['BOŞALTMA İÇİN GELEN ÜRÜN', 'DOLUM İÇİN GELEN ÜRÜN', 'ÇIKIŞ']
+  };
+  function syncAltTipOptions(neviVal) {
+    const grp = document.getElementById('altTipGroup');
+    const sel = document.getElementById('urunAltTip');
+    if (!grp || !sel) return;
+    const opts = ALT_TIP_OPTIONS[neviVal] || [];
+    if (!opts.length) { grp.style.display = 'none'; sel.innerHTML = ''; return; }
+    grp.style.display = 'block';
+    sel.innerHTML = opts.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('');
+  }
+
   const neviSelect = document.getElementById('nevi');
   neviSelect.onchange = () => {
     const val = neviSelect.value;
+    syncAltTipOptions(val);
     document.querySelectorAll('.nevi-section').forEach(el => el.classList.remove('visible'));
     document.getElementById('productPhotoPanel').style.display = val ? 'block' : 'none';
     if (val) document.getElementById('sec-' + val)?.classList.add('visible');
@@ -2659,7 +2716,8 @@
     if (typeof syncSingleRecordToSupabase === 'function') syncSingleRecordToSupabase(exitRec);
     addLog('SEÇİMLİ ÇIKIŞ', `${firma} -> ${plate} (${movedProducts.length} ürün)`);
     document.getElementById('partialExitModal').classList.remove('open');
-    if (typeof renderAll === 'function') renderAll();
+    if (typeof populateDatalists === 'function') populateDatalists();
+  if (typeof renderAll === 'function') renderAll();
     showToast(`🚚 ${movedProducts.length} ürün seçili araçla çıkış yapıldı (${plate}).`);
   });
 
