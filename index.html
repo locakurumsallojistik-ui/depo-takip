@@ -322,7 +322,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.56 • Konteyner Tip Tarifeleri &amp; Tonaj/Palet Park</span>
+    <span class="badge">v3.57 • Rol Kilidi, Ayar Senkronu, Audit &amp; Yedek</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -4957,7 +4957,11 @@ if (_oldSaveCariBtn) {
       }, true);
     }
   })();
-(function applyRoleEnforcementPatch() {
+</script>
+
+<script>
+// --- v3.57: Rol Kilidi, Supabase Ayar Senkronu, Audit Diff & Hata Kancaları, Snapshot/JSON Yedek, Şablon & Çift Katmanlı Kilit ---
+(function applyV357Suite() {
   const TAB_PERM_MAP = {
     kapi: 'kapi_giris',
     kayitlar: 'kapi_giris',
@@ -4971,6 +4975,10 @@ if (_oldSaveCariBtn) {
     ayarlar: 'ayar_yonet',
     logo: 'ayar_yonet'
   };
+
+  function safeGet(key) {
+    try { return localStorage.getItem(key); } catch (_) { return null; }
+  }
 
   function refreshGorevRoleSelects() {
     const roles = Object.keys(rolePerms || {});
@@ -5043,9 +5051,7 @@ if (_oldSaveCariBtn) {
     applyRolePermissionsToUI();
   };
 
-  // Aktif kullanıcı personel listesinden güncellendiyse oturumu senkronize et
-  const perForm = document.getElementById('personelForm');
-  perForm?.addEventListener('submit', () => {
+  document.getElementById('personelForm')?.addEventListener('submit', () => {
     setTimeout(() => {
       if (!currentSession?.id) return;
       const updatedMe = staffList.find(p => String(p.id) === String(currentSession.id));
@@ -5063,9 +5069,411 @@ if (_oldSaveCariBtn) {
     }, 0);
   });
 
+  // 1. Supabase sistem_ayarlari senkronu
+  const SETTINGS_KAYIT_TIPI = 'sistem_ayarlari';
+  const SETTINGS_KEY_ID = 'CFG_ROLE_MATRIX';
+  const SETTINGS_CACHE_KEY = 'depo_sistem_ayarlari_v1';
+  let settingsSyncTimer = null;
+  let isApplyingRemoteSettings = false;
+
+  function sanitizeRoleMatrixPayload(raw) {
+    const basePerms = JSON.parse(JSON.stringify(DEFAULT_ROLE_PERMS || {}));
+    const nextPerms = (raw && typeof raw.rolePerms === 'object' && raw.rolePerms)
+      ? JSON.parse(JSON.stringify(raw.rolePerms))
+      : JSON.parse(JSON.stringify(rolePerms || {}));
+    nextPerms['ADMİN'] = Array.from(new Set([...(nextPerms['ADMİN'] || []), ...(basePerms['ADMİN'] || [])]));
+
+    const nextMap = (raw && typeof raw.gorevRolMap === 'object' && raw.gorevRolMap)
+      ? JSON.parse(JSON.stringify(raw.gorevRolMap))
+      : JSON.parse(JSON.stringify(gorevRolMap || {}));
+
+    const nextCustomGorevler = Array.isArray(raw?.customGorevler)
+      ? Array.from(new Set(raw.customGorevler.map(x => String(x || '').trim()).filter(Boolean)))
+      : [];
+
+    return {
+      rolePerms: nextPerms,
+      gorevRolMap: nextMap,
+      customGorevler: nextCustomGorevler,
+      updatedAt: raw?.updatedAt || new Date().toISOString(),
+      updatedBy: raw?.updatedBy || currentSession?.kullaniciAdi || currentSession?.adSoyad || 'sistem'
+    };
+  }
+
+  function buildSettingsPayload() {
+    let prevCustom = [];
+    try {
+      const existing = safeGet(SETTINGS_CACHE_KEY);
+      if (existing) prevCustom = JSON.parse(existing).customGorevler || [];
+    } catch (_) {}
+    const mergedCustom = Array.from(new Set([...prevCustom, ...Object.keys(gorevRolMap || {})]));
+    return sanitizeRoleMatrixPayload({
+      rolePerms,
+      gorevRolMap,
+      customGorevler: mergedCustom,
+      updatedAt: new Date().toISOString(),
+      updatedBy: currentSession?.kullaniciAdi || currentSession?.adSoyad || 'admin'
+    });
+  }
+
+  function applySettingsPayload(payload, fromRemote = false) {
+    if (!payload) return;
+    const clean = sanitizeRoleMatrixPayload(payload);
+    isApplyingRemoteSettings = true;
+    try {
+      rolePerms = clean.rolePerms;
+      gorevRolMap = clean.gorevRolMap;
+      safeSetStorage(ROLE_DEFS_KEY, JSON.stringify(rolePerms));
+      safeSetStorage(GOREV_ROL_MAP_KEY, JSON.stringify(gorevRolMap));
+      safeSetStorage(SETTINGS_CACHE_KEY, JSON.stringify(clean));
+      renderAll();
+      updateAuthUI();
+      if (fromRemote) showToast('🔄 Rol ve görev ayarları buluttan eşitlendi.');
+    } finally {
+      isApplyingRemoteSettings = false;
+    }
+  }
+
+  async function pushRoleSettingsToSupabase() {
+    if (isApplyingRemoteSettings || !isStrictAdmin()) return;
+    const client = supabaseClient || window.supabaseClient || window.sb || null;
+    if (!client) return;
+    const payload = buildSettingsPayload();
+    safeSetStorage(SETTINGS_CACHE_KEY, JSON.stringify(payload));
+    const rowData = {
+      id: SETTINGS_KEY_ID,
+      payload: { kayit_tipi: SETTINGS_KAYIT_TIPI, ...payload },
+      updated_at: payload.updatedAt
+    };
+    try {
+      const { error } = await client.from('depo_kayitlari').upsert([rowData], { onConflict: 'id' });
+      if (error) addLog('AYAR SENKRON HATASI', error.message || String(error));
+    } catch (err) {
+      addLog('AYAR SENKRON İSTİSNASI', err?.message || String(err));
+    }
+  }
+
+  function scheduleSettingsPush() {
+    if (isApplyingRemoteSettings) return;
+    clearTimeout(settingsSyncTimer);
+    settingsSyncTimer = setTimeout(pushRoleSettingsToSupabase, 400);
+  }
+
+  async function pullRoleSettingsFromSupabase() {
+    const client = supabaseClient || window.supabaseClient || window.sb || null;
+    let localPayload = null;
+    try {
+      const raw = safeGet(SETTINGS_CACHE_KEY);
+      if (raw) localPayload = JSON.parse(raw);
+    } catch (_) {}
+    if (!client) {
+      if (localPayload) applySettingsPayload(localPayload, false);
+      return;
+    }
+    try {
+      const { data, error } = await client
+        .from('depo_kayitlari')
+        .select('id, payload, updated_at')
+        .eq('id', SETTINGS_KEY_ID)
+        .maybeSingle();
+      if (error || !data?.payload) {
+        if (localPayload) applySettingsPayload(localPayload, false);
+        return;
+      }
+      const remotePayload = typeof data.payload === 'string' ? JSON.parse(data.payload) : data.payload;
+      const remoteTime = Date.parse(remotePayload?.updatedAt || data.updated_at || 0) || 0;
+      const localTime = Date.parse(localPayload?.updatedAt || 0) || 0;
+      if (remoteTime >= localTime) {
+        applySettingsPayload(remotePayload, true);
+      } else if (localPayload && isStrictAdmin()) {
+        applySettingsPayload(localPayload, false);
+        await pushRoleSettingsToSupabase();
+      }
+    } catch (err) {
+      addLog('AYAR OKUMA HATASI', err?.message || String(err));
+      if (localPayload) applySettingsPayload(localPayload, false);
+    }
+  }
+  window.pullRoleSettingsFromSupabase = pullRoleSettingsFromSupabase;
+  window.pushRoleSettingsToSupabase = pushRoleSettingsToSupabase;
+
+  // 2. Audit Diff & Global Hata Kancaları
+  const AUDIT_SNAP_KEY = 'depo_perm_audit_snap_v1';
+  const recentErrors = new Map();
+  let prevPerms = JSON.parse(JSON.stringify(rolePerms || {}));
+  let prevMap = JSON.parse(JSON.stringify(gorevRolMap || {}));
+  try {
+    const raw = safeGet(AUDIT_SNAP_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p?.rolePerms) prevPerms = p.rolePerms;
+      if (p?.gorevRolMap) prevMap = p.gorevRolMap;
+    }
+  } catch (_) {}
+
+  function flushRoleAndMapDiffs() {
+    const nextPerms = JSON.parse(JSON.stringify(rolePerms || {}));
+    const nextMap = JSON.parse(JSON.stringify(gorevRolMap || {}));
+    const changes = [];
+    const allRoles = new Set([...Object.keys(prevPerms), ...Object.keys(nextPerms)]);
+    allRoles.forEach(role => {
+      const a = new Set(prevPerms[role] || []);
+      const b = new Set(nextPerms[role] || []);
+      if (!prevPerms[role] && nextPerms[role]) return changes.push(`+ROL ${role}`);
+      if (prevPerms[role] && !nextPerms[role]) return changes.push(`-ROL ${role}`);
+      new Set([...a, ...b]).forEach(perm => {
+        if (a.has(perm) !== b.has(perm)) changes.push(`${role}.${perm}: ${a.has(perm)} → ${b.has(perm)}`);
+      });
+    });
+    const allGorev = new Set([...Object.keys(prevMap), ...Object.keys(nextMap)]);
+    allGorev.forEach(g => {
+      const a = JSON.stringify(prevMap[g] || '');
+      const b = JSON.stringify(nextMap[g] || '');
+      if (a !== b) changes.push(`GÖREV[${g}]: ${a} → ${b}`);
+    });
+    if (changes.length) {
+      const actor = currentSession?.adSoyad || currentSession?.kullaniciAdi || 'sistem';
+      addLog('YETKİ/GÖREV DEĞİŞİKLİĞİ', `${actor}: ${changes.slice(0, 12).join(' | ')}`);
+    }
+    prevPerms = nextPerms;
+    prevMap = nextMap;
+    safeSetStorage(AUDIT_SNAP_KEY, JSON.stringify({ rolePerms: prevPerms, gorevRolMap: prevMap }));
+  }
+
+  function recordRuntimeError(kind, message, source) {
+    const msg = String(message || 'Bilinmeyen hata').slice(0, 240);
+    const key = `${kind}:${msg}`;
+    const now = Date.now();
+    if (now - (recentErrors.get(key) || 0) < 15000) return;
+    recentErrors.set(key, now);
+    const actor = currentSession?.adSoyad || currentSession?.kullaniciAdi || 'sistem';
+    addLog(kind, `${actor} | ${msg}${source ? ` (${source})` : ''}`);
+  }
+  window.addEventListener('error', ev => {
+    const src = ev?.filename ? `${ev.filename.split('/').pop()}:${ev.lineno || 0}` : '';
+    recordRuntimeError('JS_HATASI', ev?.message || ev?.error?.message, src);
+  });
+  window.addEventListener('unhandledrejection', ev => {
+    const reason = ev?.reason;
+    const msg = typeof reason === 'string' ? reason : (reason?.message || 'Promise reddi');
+    recordRuntimeError('PROMISE_HATASI', msg, 'async');
+  });
+
+  // 3. Snapshot & JSON Yedek / Geri Yükleme
+  const SNAPSHOTS_KEY = 'depo_backup_snapshots_v1';
+  function readSnapshots() {
+    try { return JSON.parse(safeGet(SNAPSHOTS_KEY) || '[]'); } catch (_) { return []; }
+  }
+  function buildBackupBundle(reason = 'manuel') {
+    return {
+      schema: 'loca_kurumsal_backup_v1',
+      createdAt: new Date().toISOString(),
+      reason,
+      actor: currentSession?.kullaniciAdi || currentSession?.adSoyad || 'sistem',
+      rolePerms: JSON.parse(JSON.stringify(rolePerms || {})),
+      gorevRolMap: JSON.parse(JSON.stringify(gorevRolMap || {})),
+      staffList: JSON.parse(JSON.stringify(staffList || [])),
+      sbCfg: safeParseJson(SB_CFG_KEY, null)
+    };
+  }
+  function createSnapshot(reason = 'otomatik') {
+    if (!isStrictAdmin()) return null;
+    const bundle = buildBackupBundle(reason);
+    const entry = { id: 'SNAP-' + Date.now(), createdAt: bundle.createdAt, reason, actor: bundle.actor, bundle };
+    const list = [entry, ...readSnapshots()].slice(0, 8);
+    safeSetStorage(SNAPSHOTS_KEY, JSON.stringify(list));
+    renderSnapshotSelect();
+    return entry;
+  }
+  function renderSnapshotSelect() {
+    const sel = document.getElementById('backupSnapshotSelect');
+    if (!sel) return;
+    const list = readSnapshots();
+    sel.innerHTML = list.length
+      ? list.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(`${formatDateTimeDDMMYYYY(s.createdAt)} • ${s.reason} (${s.actor})`)}</option>`).join('')
+      : '<option value="">Henüz anlık yedek yok</option>';
+  }
+  function restoreBundle(bundle, sourceLabel = 'yedek') {
+    if (!isStrictAdmin()) return showToast('❌ Yedek geri yükleme yalnızca ADMİN rolüne özeldir!');
+    if (!bundle || typeof bundle !== 'object') return showToast('❌ Geçersiz yedek dosyası!');
+    createSnapshot('geri_yukleme_oncesi');
+    if (bundle.rolePerms) { rolePerms = JSON.parse(JSON.stringify(bundle.rolePerms)); safeSetStorage(ROLE_DEFS_KEY, JSON.stringify(rolePerms)); }
+    if (bundle.gorevRolMap) { gorevRolMap = JSON.parse(JSON.stringify(bundle.gorevRolMap)); safeSetStorage(GOREV_ROL_MAP_KEY, JSON.stringify(gorevRolMap)); }
+    if (Array.isArray(bundle.staffList)) { staffList = JSON.parse(JSON.stringify(bundle.staffList)); safeSetStorage(STAFF_KEY, JSON.stringify(staffList)); }
+    if (bundle.sbCfg?.url && bundle.sbCfg?.key) safeSetStorage(SB_CFG_KEY, JSON.stringify(bundle.sbCfg));
+    addLog('YEDEK GERİ YÜKLENDİ', `${sourceLabel} (${bundle.createdAt || '-'})`);
+    flushRoleAndMapDiffs();
+    setTimeout(pushRoleSettingsToSupabase, 200);
+    renderAll();
+    updateAuthUI();
+    showToast('✅ Yedek başarıyla geri yüklendi.');
+  }
+
+  function mountBackupCard() {
+    const ayarTab = document.getElementById('tab-ayarlar');
+    if (!ayarTab || document.getElementById('backupRestoreCard')) return;
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.id = 'backupRestoreCard';
+    card.innerHTML = `
+      <div class="card-title">
+        <span>💾 Yedekleme, Sürüm Snapshot &amp; JSON Aktarım</span>
+        <span style="font-size:0.78rem;color:var(--muted);font-weight:500;">Rol, görev ve personel tanımları (ADMİN)</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+        <button type="button" class="btn btn-success btn-sm" id="btnCreateSnapshot">📸 Anlık Yedek Al</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnExportJsonBackup">⬇️ JSON Dışa Aktar</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnImportJsonBackup">⬆️ JSON İçe Aktar</button>
+        <input type="file" id="backupJsonFileInput" accept="application/json,.json" style="display:none;" />
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <select id="backupSnapshotSelect" style="flex:1 1 280px;width:auto;"></select>
+        <button type="button" class="btn btn-danger btn-sm" id="btnRestoreSnapshot">↩️ Seçili Yedeğe Dön</button>
+      </div>
+    `;
+    ayarTab.appendChild(card);
+
+    document.getElementById('btnCreateSnapshot').onclick = () => {
+      if (!createSnapshot('manuel')) return showToast('❌ Sadece ADMİN yedek alabilir!');
+      addLog('ANLIK YEDEK ALINDI', 'Snapshot kaydedildi');
+      showToast('📸 Anlık yedek alındı.');
+    };
+    document.getElementById('btnExportJsonBackup').onclick = () => {
+      if (!isStrictAdmin()) return showToast('❌ Sadece ADMİN dışa aktarabilir!');
+      const blob = new Blob([JSON.stringify(buildBackupBundle('disa_aktarim'), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `loca_yedek_v357_${toLocalYmd(new Date())}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      addLog('JSON YEDEK İNDİRİLDİ', a.download);
+    };
+    document.getElementById('btnImportJsonBackup').onclick = () => {
+      if (!isStrictAdmin()) return showToast('❌ Sadece ADMİN içe aktarabilir!');
+      const inp = document.getElementById('backupJsonFileInput');
+      inp.value = '';
+      inp.click();
+    };
+    document.getElementById('backupJsonFileInput').onchange = async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!window.confirm(`"${file.name}" yedeği geri yüklensin mi?`)) return;
+        restoreBundle(parsed, file.name);
+      } catch (_) {
+        showToast('❌ JSON dosyası okunamadı!');
+      }
+    };
+    document.getElementById('btnRestoreSnapshot').onclick = () => {
+      const id = document.getElementById('backupSnapshotSelect').value;
+      const entry = readSnapshots().find(s => s.id === id);
+      if (!entry) return showToast('Geri yüklenecek yedek seçin!');
+      if (!window.confirm(`${formatDateTimeDDMMYYYY(entry.createdAt)} tarihli yedeğe dönülsün mü?`)) return;
+      restoreBundle(entry.bundle, entry.id);
+    };
+    renderSnapshotSelect();
+  }
+
+  // 4. Şablonla Görev Ekleme & Çift Katmanlı Yetki Kilidi
+  const TEMPLATE_ROLE_MAP = { 'ADMİN': 'ADMİN', 'OPERATÖR': 'OPERATÖR', 'MUHASEBE': 'MUHASEBE', 'GÜVENLİK': 'GÜVENLİK' };
+  function mountRoleTemplateSelect() {
+    const modal = document.getElementById('v355YeniGorevModal');
+    const roleSel = document.getElementById('v355GorevVarsayilanRol');
+    if (!modal || !roleSel || document.getElementById('v355GorevSablonu')) return;
+    const grp = document.createElement('div');
+    grp.className = 'form-group';
+    grp.style.marginBottom = '10px';
+    grp.innerHTML = `
+      <label for="v355GorevSablonu">Yetki Şablonundan Kopyala</label>
+      <select id="v355GorevSablonu">
+        <option value="">Şablon kullanma (sadece varsayılan rol)</option>
+        <option value="GÜVENLİK">GÜVENLİK şablonu (Kapı + İş Emri)</option>
+        <option value="OPERATÖR">OPERATÖR şablonu (Kapı + Düzenle + İş Emri + Rapor + Cari Gör + Log)</option>
+        <option value="MUHASEBE">MUHASEBE şablonu (Rapor + Cari Yönet)</option>
+        <option value="ADMİN">ADMİN şablonu (Tam Yetki)</option>
+      </select>
+    `;
+    roleSel.parentElement.insertAdjacentElement('beforebegin', grp);
+    document.getElementById('v355GorevSablonu').addEventListener('change', e => {
+      const targetRole = TEMPLATE_ROLE_MAP[e.target.value];
+      if (targetRole && Array.from(roleSel.options).some(o => o.value === targetRole)) roleSel.value = targetRole;
+    });
+    document.getElementById('v355KaydetGorev')?.addEventListener('click', () => {
+      const tpl = document.getElementById('v355GorevSablonu')?.value || '';
+      const ad = toTrUpper((document.getElementById('v355GorevAdi')?.value || '').trim());
+      const defaultRole = roleSel.value || 'OPERATÖR';
+      if (!tpl || !ad) return;
+      const sourcePerms = DEFAULT_ROLE_PERMS?.[tpl] || rolePerms?.[tpl] || [];
+      rolePerms[defaultRole] = Array.from(new Set([...(rolePerms[defaultRole] || []), ...sourcePerms]));
+      safeSetStorage(ROLE_DEFS_KEY, JSON.stringify(rolePerms));
+      gorevRolMap[ad] = { defaultRole, allowedRoles: Array.from(new Set([defaultRole, tpl])) };
+      safeSetStorage(GOREV_ROL_MAP_KEY, JSON.stringify(gorevRolMap));
+      renderRolePermissionsMatrix();
+      renderGorevRolMap();
+      flushRoleAndMapDiffs();
+      scheduleSettingsPush();
+    }, true);
+  }
+
+  function guardAction(permKey, actionLabel, strictAdminOnly = false) {
+    const allowed = strictAdminOnly ? isStrictAdmin() : hasPermission(permKey);
+    if (allowed) return true;
+    addLog('YETKİSİZ İŞLEM ENGELLENDİ', `${actionLabel} (${getRoleName() || '-'})`);
+    showToast(`❌ ${actionLabel} için yetkiniz yok!`);
+    return false;
+  }
+
+  document.getElementById('kapiForm')?.addEventListener('submit', e => {
+    if (!guardAction('kapi_giris', 'Kapı giriş/çıkış kaydı')) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+
+  [
+    ['btnSaveDolumModal', 'is_emri_yonet', 'Dolum kaydı'],
+    ['btnSaveSevkModal', 'is_emri_yonet', 'Sevk araç kaydı'],
+    ['btnSaveKbModal', 'is_emri_yonet', 'Konteyner boşaltma kaydı'],
+    ['btnSaveKdWfModal', 'is_emri_yonet', 'Konteyner dolum kaydı'],
+    ['btnSaveCompanyExitModal', 'kapi_giris', 'Firma çıkış kaydı'],
+    ['btnSaveQuickCari', 'cari_yonet', 'Hızlı cari hareket'],
+    ['btnSaveSb', 'ayar_yonet', 'Supabase ayar kaydı']
+  ].forEach(([id, perm, label]) => {
+    document.getElementById(id)?.addEventListener('click', e => {
+      if (!guardAction(perm, label)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+  });
+
+  const origDeleteWithConfirm = window.deleteRecordWithConfirm;
+  if (typeof origDeleteWithConfirm === 'function') {
+    window.deleteRecordWithConfirm = function(recId, sourceLabel) {
+      if (!guardAction('kayit_duzenle', `${sourceLabel || 'Kayıt'} silme`, true)) return;
+      return origDeleteWithConfirm.apply(this, arguments);
+    };
+  }
+  const origDeleteCariMov = window.deleteCariMov;
+  if (typeof origDeleteCariMov === 'function') {
+    window.deleteCariMov = function(id) {
+      if (!guardAction('cari_yonet', 'Cari hareket silme', true)) return;
+      return origDeleteCariMov.apply(this, arguments);
+    };
+  }
+  document.addEventListener('click', e => {
+    const printBtn = e.target?.closest('button[onclick*="window.print"]');
+    if (printBtn && !guardAction('rapor_gor', 'Rapor yazdırma')) { e.preventDefault(); e.stopImmediatePropagation(); }
+    const saveBtn = e.target?.closest('#btnSaveGorevRolMap, #btnSaveRolePermissions, #btnResetDefaultRoles');
+    if (saveBtn) {
+      if (isStrictAdmin()) createSnapshot('kayit_oncesi');
+      setTimeout(() => { flushRoleAndMapDiffs(); scheduleSettingsPush(); }, 180);
+    }
+  }, true);
+
+  mountBackupCard();
+  mountRoleTemplateSelect();
   refreshGorevRoleSelects();
   applyRolePermissionsToUI();
+  setTimeout(pullRoleSettingsFromSupabase, 600);
 })();
 </script>
+
 </body>
 </html>
