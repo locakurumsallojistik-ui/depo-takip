@@ -394,7 +394,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.80 • Tekil Operasyon Akışı</span>
+    <span class="badge">v3.82 • Güvenli Event Delegation</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -1175,6 +1175,9 @@
   let rolePerms = safeParseJson(ROLE_DEFS_KEY, DEFAULT_ROLE_PERMS);
   let gorevRolMap = safeParseJson(GOREV_ROL_MAP_KEY, DEFAULT_GOREV_ROL_MAP);
   let retryQueue = safeParseJson(QUEUE_KEY, []);
+  const DELETE_QUEUE_KEY = 'depo_delete_queue_v380';
+  let deleteQueue = safeParseJson(DELETE_QUEUE_KEY, []);
+  if (!Array.isArray(deleteQueue)) deleteQueue = [];
   let supabaseClient = null;
   let draftProducts = [];
   let currentKapiPhotos = [];
@@ -1471,7 +1474,7 @@
     if (!photos.length) return '-';
     const shown = photos.slice(0, 6);
     const thumbs = shown.map((p, idx) =>
-      `<img class="row-thumb" src="${escapeHtml(p.url)}" alt="${escapeHtml(p.caption)}" title="${escapeHtml(p.caption)}" onclick="openLightboxByRecord('${escapeHtml(recId)}', ${idx})" />`
+      `<img class="row-thumb js-lightbox-rec" src="${escapeHtml(p.url)}" alt="${escapeHtml(p.caption)}" title="${escapeHtml(p.caption)}" data-id="${escapeHtml(recId)}" data-idx="${idx}" />`
     ).join('');
     return `<div class="row-thumbs">${thumbs}</div><div style="font-size:0.74rem;color:var(--muted);margin-top:2px;">(${photos.length} foto)</div>`;
   }
@@ -1769,13 +1772,13 @@
     const idEsc = escapeHtml(r.id);
     const firmaEsc = escapeHtml(companyName || r.firma || '');
     const galleryBtn = photos.length
-      ? `<button type="button" class="btn btn-secondary btn-sm" onclick="openLightboxByRecord('${idEsc}', 0)">🖼️ Galeri (${photos.length})</button>`
+      ? `<button type="button" class="btn btn-secondary btn-sm js-lightbox-rec" data-id="${idEsc}" data-idx="0">🖼️ Galeri (${photos.length})</button>`
       : '';
-    const nextBtn = `<button type="button" class="btn btn-primary btn-sm" onclick="nextOperationRecord('${idEsc}', '${firmaEsc}')">⏭️ Sıradaki İşlem</button>`;
-    const exitBtn = `<button type="button" class="btn btn-success btn-sm" onclick="exitWithNewVehicle('${idEsc}', '${firmaEsc}')">🚚 Yeni Araçla Çıkış</button>`;
-    const detailBtn = `<button type="button" class="btn btn-secondary btn-sm" onclick="openRecordDetailModal('${idEsc}', true)">📋 Detay</button>`;
+    const nextBtn = `<button type="button" class="btn btn-primary btn-sm js-next-op" data-id="${idEsc}" data-firma="${firmaEsc}">⏭️ Sıradaki İşlem</button>`;
+    const exitBtn = `<button type="button" class="btn btn-success btn-sm js-exit-new" data-id="${idEsc}" data-firma="${firmaEsc}">🚚 Yeni Araçla Çıkış</button>`;
+    const detailBtn = `<button type="button" class="btn btn-secondary btn-sm js-detail-rec" data-id="${idEsc}">📋 Detay</button>`;
     const delBtn = canDeleteRecord()
-      ? `<button type="button" class="btn btn-danger btn-sm" onclick="deleteRecordById('${idEsc}')">🗑️ Sil</button>`
+      ? `<button type="button" class="btn btn-danger btn-sm js-del-rec" data-id="${idEsc}">🗑️ Sil</button>`
       : '';
     return `<div class="action-cell">${nextBtn}${exitBtn}${detailBtn}${galleryBtn}${delBtn}</div>`;
   }
@@ -2034,7 +2037,7 @@
         <td>$${r.bUsd.toFixed(2)} / ₺${r.bTl.toFixed(2)}</td>
         <td>$${r.aUsd.toFixed(2)} / ₺${r.aTl.toFixed(2)}</td>
         <td><strong>$${r.balUsd.toFixed(2)} / ₺${r.balTl.toFixed(2)}</strong></td>
-        <td><button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('cariFirmaSelect').value='${escapeHtml(r.firma)}';document.getElementById('btnCariSubCards').click();">Seç</button></td>
+        <td><button type="button" class="btn btn-secondary btn-sm js-select-cari" data-firma="${escapeHtml(r.firma)}">Seç</button></td>
       </tr>`).join('') : '<tr><td colspan="6" style="color:var(--muted);">Cari firma kaydı bulunamadı.</td></tr>';
     }
 
@@ -2046,13 +2049,13 @@
         <td>${escapeHtml(m.tip || '')}</td>
         <td>${escapeHtml(String(m.tutar || 0))} ${escapeHtml(m.curr || 'USD')}</td>
         <td>${escapeHtml(m.aciklama || '-')}</td>
-        <td><button type="button" class="btn btn-danger btn-sm" onclick="deleteCariMov('${escapeHtml(m.id)}')">Sil</button></td>
+        <td><button type="button" class="btn btn-danger btn-sm js-del-cari-mov" data-id="${escapeHtml(m.id)}">Sil</button></td>
       </tr>`).join('') : '<tr><td colspan="6" style="color:var(--muted);">Cari hareket bulunmuyor.</td></tr>';
     }
   }
   function renderPersonel() {
     document.getElementById('perCountText').textContent = `${staffList.length} PERSONEL`;
-    document.getElementById('personelTbody').innerHTML = staffList.map(p => `<tr><td>${escapeHtml(p.adSoyad)}</td><td>${escapeHtml(p.kullaniciAdi)}</td><td>${escapeHtml(p.telefon || '-')}</td><td>${escapeHtml(p.gorev || '-')}</td><td>${escapeHtml(p.rol)}</td><td>${escapeHtml(p.durum || 'AKTİF')}</td><td class="action-cell"><button type="button" class="btn btn-primary btn-sm" onclick="editPersonelById('${escapeHtml(p.id)}')">✏️ Düzenle</button><button type="button" class="btn btn-danger btn-sm" onclick="deletePersonelById('${escapeHtml(p.id)}')">🗑️ Sil</button></td></tr>`).join('');
+    document.getElementById('personelTbody').innerHTML = staffList.map(p => `<tr><td>${escapeHtml(p.adSoyad)}</td><td>${escapeHtml(p.kullaniciAdi)}</td><td>${escapeHtml(p.telefon || '-')}</td><td>${escapeHtml(p.gorev || '-')}</td><td>${escapeHtml(p.rol)}</td><td>${escapeHtml(p.durum || 'AKTİF')}</td><td class="action-cell"><button type="button" class="btn btn-primary btn-sm js-edit-personel" data-id="${escapeHtml(p.id)}">✏️ Düzenle</button><button type="button" class="btn btn-danger btn-sm js-del-personel" data-id="${escapeHtml(p.id)}">🗑️ Sil</button></td></tr>`).join('');
   }
   function renderLogs() {
     document.getElementById('logsTbody').innerHTML = logs.map(l => `<tr><td>${escapeHtml(l.time)}</td><td>${escapeHtml(l.user)}</td><td>${escapeHtml(l.role)}</td><td>${escapeHtml(l.action)}</td><td>${escapeHtml(l.detail)}</td></tr>`).join('');
@@ -2144,22 +2147,78 @@
   });
 
   // --- DÜZENLEME MODALI ---
+  function enqueueDeleteQueue(recId) {
+    const idStr = String(recId || '').trim();
+    if (!idStr) return;
+    retryQueue = (retryQueue || []).filter(x => String(x?.id) !== idStr);
+    safeSetStorage(QUEUE_KEY, JSON.stringify(retryQueue));
+    deleteQueue = (deleteQueue || []).filter(x => String(x?.id) !== idStr);
+    deleteQueue.push({ id: idStr, enqueued_at: new Date().toISOString() });
+    if (deleteQueue.length > 200) deleteQueue = deleteQueue.slice(-200);
+    safeSetStorage(DELETE_QUEUE_KEY, JSON.stringify(deleteQueue));
+  }
+
+  function updateSyncStatusBadge() {
+    const dot = document.getElementById('syncDot');
+    const st = document.getElementById('syncText');
+    const pendingTotal = (retryQueue?.length || 0) + (deleteQueue?.length || 0);
+    if (!supabaseClient) {
+      dot?.classList.remove('online');
+      if (st) st.textContent = pendingTotal ? `Kuyrukta (${pendingTotal})` : 'Yerel Mod (localStorage)';
+      return;
+    }
+    dot?.classList.add('online');
+    if (st) st.textContent = pendingTotal ? `Bağlı • Kuyruk (${pendingTotal})` : 'Supabase Bağlı';
+  }
+
+  async function flushDeleteQueue() {
+    if (!supabaseClient || !Array.isArray(deleteQueue) || !deleteQueue.length) return;
+    const pending = [...deleteQueue];
+    const remaining = [];
+    for (const item of pending) {
+      const idStr = String(item?.id || item || '').trim();
+      if (!idStr) continue;
+      try {
+        const { error } = await supabaseClient.from('depo_kayitlari').delete().eq('id', idStr);
+        if (error) remaining.push(typeof item === 'object' ? item : { id: idStr, enqueued_at: new Date().toISOString() });
+      } catch (_) {
+        remaining.push(typeof item === 'object' ? item : { id: idStr, enqueued_at: new Date().toISOString() });
+      }
+    }
+    deleteQueue = remaining;
+    safeSetStorage(DELETE_QUEUE_KEY, JSON.stringify(deleteQueue));
+    updateSyncStatusBadge();
+  }
+
   window.deleteRecordById = async recId => {
     if (!canDeleteRecord()) {
       addLog('YETKİSİZ SİLME DENEMESİ', String(recId));
       return showToast('❌ Kayıt silme yetkiniz yok!');
     }
     if (!confirm('Bu kayıt silinsin mi?')) return;
-    records = records.filter(r => String(r.id) !== String(recId));
+    const idStr = String(recId);
+    records = records.filter(r => String(r.id) !== idStr);
     safeSetStorage(STORAGE_KEY, JSON.stringify(records));
-    if (supabaseClient) {
+    let queued = false;
+    if (!supabaseClient) {
+      enqueueDeleteQueue(idStr);
+      queued = true;
+    } else {
       try {
-        await supabaseClient.from('depo_kayitlari').delete().eq('id', String(recId));
-      } catch (_) {}
+        const { error } = await supabaseClient.from('depo_kayitlari').delete().eq('id', idStr);
+        if (error) {
+          enqueueDeleteQueue(idStr);
+          queued = true;
+        }
+      } catch (_) {
+        enqueueDeleteQueue(idStr);
+        queued = true;
+      }
     }
-    addLog('KAYIT SİLİNDİ', String(recId));
+    updateSyncStatusBadge();
+    addLog('KAYIT SİLİNDİ', queued ? `${idStr} (KUYRUKTA)` : idStr);
     renderAll();
-    showToast('🗑️ Kayıt silindi.');
+    showToast(queued ? '🗑️ Kayıt silindi; bağlantı gelince Supabase ile eşitlenecek.' : '🗑️ Kayıt silindi.');
   };
   window.openRecordDetailModal = (recId, companyMode = false) => {
     const rec = records.find(r => String(r.id) === String(recId));
@@ -2343,6 +2402,7 @@
       const st = document.getElementById('syncText');
       if (st) st.textContent = retryQueue.length ? `Bağlı • Kuyruk (${retryQueue.length})` : 'Supabase Bağlı';
       if (retryQueue.length) flushRetryQueue();
+      if (deleteQueue.length) flushDeleteQueue();
       return true;
     } catch (_) {
       enqueueRetryRecord(recordToSync);
@@ -2361,6 +2421,10 @@
         if (!p || typeof p !== 'object') return;
         byId.set(String(p.id || row.id), { ...p, id: String(p.id || row.id) });
       });
+      const pendingDeleteIds = new Set((deleteQueue || []).map(x => String(x?.id || x)));
+      if (pendingDeleteIds.size) {
+        for (const delId of pendingDeleteIds) byId.delete(delId);
+      }
       records = Array.from(byId.values()).sort((a, b) => parseRecordTimeMs(b) - parseRecordTimeMs(a));
       safeSetStorage(STORAGE_KEY, JSON.stringify(records));
       renderAll();
@@ -2375,6 +2439,7 @@
       document.getElementById('syncDot').classList.add('online');
       document.getElementById('syncText').textContent = 'Supabase Bağlı';
       flushRetryQueue();
+      flushDeleteQueue();
       pullRecordsFromSupabase();
     }
   }
@@ -3096,6 +3161,34 @@
   };
   document.getElementById('cariFilterSearch')?.addEventListener('input', renderCariKartlar);
   document.getElementById('cariFilterCardStatus')?.addEventListener('change', renderCariKartlar);
+
+
+  // --- GÜVENLİ EVENT DELEGATION (Satır içi onclick yerine data-*) ---
+  document.addEventListener('click', e => {
+    const el = e.target.closest('button, img');
+    if (!el) return;
+    if (el.classList.contains('js-select-cari')) {
+      const sel = document.getElementById('cariFirmaSelect');
+      if (sel) sel.value = el.dataset.firma || '';
+      document.getElementById('btnCariSubCards')?.click();
+    } else if (el.classList.contains('js-del-cari-mov')) {
+      window.deleteCariMov?.(el.dataset.id);
+    } else if (el.classList.contains('js-edit-personel')) {
+      window.editPersonelById?.(el.dataset.id);
+    } else if (el.classList.contains('js-del-personel')) {
+      window.deletePersonelById?.(el.dataset.id);
+    } else if (el.classList.contains('js-next-op')) {
+      window.nextOperationRecord?.(el.dataset.id, el.dataset.firma || '');
+    } else if (el.classList.contains('js-exit-new')) {
+      window.exitWithNewVehicle?.(el.dataset.id, el.dataset.firma || '');
+    } else if (el.classList.contains('js-detail-rec')) {
+      window.openRecordDetailModal?.(el.dataset.id, true);
+    } else if (el.classList.contains('js-del-rec')) {
+      window.deleteRecordById?.(el.dataset.id);
+    } else if (el.classList.contains('js-lightbox-rec')) {
+      window.openLightboxByRecord?.(el.dataset.id, Number(el.dataset.idx) || 0);
+    }
+  });
 
   records = (records || []).map(ensureProductIds);
   if (typeof renderAll === 'function') renderAll();
