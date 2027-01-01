@@ -394,7 +394,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.76 • editBtn Hatası Düzeltildi</span>
+    <span class="badge">v3.80 • Tekil Operasyon Akışı</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -1658,24 +1658,7 @@
     }))).then(arr => arr.filter(Boolean));
   }
 
-  window.nextOperationRecord = (recId, companyScope = '') => {
-    const rec = records.find(r => String(r.id) === String(recId));
-    if (!rec) return;
-    const opts = getNextOptionsForRecord(rec);
-    const sel = document.getElementById('opActionSelect');
-    sel.innerHTML = opts.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('');
-    document.getElementById('opRecId').value = rec.id;
-    document.getElementById('opCompanyScope').value = companyScope || '';
-    document.getElementById('opModalTitle').textContent = `⏭️ Sıradaki İşlem — ${rec.firma || ''}`;
-    document.getElementById('opModalSub').textContent = `Plaka: ${rec.aracPlaka || '-'} • Son Durum: ${getLastOperationLabel(rec)}`;
-    document.getElementById('opExitPlate').value = rec.aracPlaka || '';
-    document.getElementById('opExitTrailer').value = rec.dorsePlaka || '';
-    document.getElementById('opExitDriver').value = rec.surucu || '';
-    document.getElementById('opExitDate').value = toLocalDateTimeValue(new Date());
-    document.getElementById('opLoadRowsContainer').innerHTML = '';
-    updateOpModalPanels();
-    document.getElementById('opWorkflowModal').classList.add('open');
-  };
+  // window.nextOperationRecord tek tanım olarak aşağıdaki güncel akışta (nextStepChoiceModal) tanımlıdır.
 
   document.getElementById('opActionSelect')?.addEventListener('change', updateOpModalPanels);
   document.getElementById('opSubOptionSelect')?.addEventListener('change', updateOpModalPanels);
@@ -1683,51 +1666,7 @@
   document.getElementById('btnCloseOpModal')?.addEventListener('click', () => document.getElementById('opWorkflowModal').classList.remove('open'));
   document.getElementById('btnCancelOpModal')?.addEventListener('click', () => document.getElementById('opWorkflowModal').classList.remove('open'));
 
-  window.exitWithNewVehicle = (recId, companyName = '') => {
-    const rec = records.find(r => String(r.id) === String(recId));
-    if (!rec) return;
-    const firma = toTrUpper(companyName || rec.firma || '');
-    const pendingRecs = records.filter(r =>
-      toTrUpper(r.firma || '') === firma &&
-      toTrUpper(r.yon || 'GELEN') === 'GELEN' &&
-      !isExitedStatus(r.durum)
-    );
-    const targetRecs = pendingRecs.length ? pendingRecs : [rec];
-    const plate = prompt(`${firma} için çıkış yapmamış ${targetRecs.length} kaydın yeni araç plakasını girin:`, rec.aracPlaka || '');
-    if (plate === null) return;
-    const normPlate = normalizePlate(plate.trim() || rec.aracPlaka || '');
-    const allProducts = [];
-    const allPhotos = [];
-    targetRecs.forEach(r => {
-      (Array.isArray(r.urunler) ? r.urunler : []).forEach(u => {
-        allProducts.push({ ...u, durum: 'ÇIKIŞ YAPILDI' });
-      });
-      getRecordPhotos(r).forEach(p => allPhotos.push(p));
-      r.durum = 'ÇIKIŞ YAPILDI';
-      r.islemGecmisi = [...(r.islemGecmisi || []), { label: 'YENİ ARAÇLA ÇIKIŞ', at: new Date().toISOString(), plate: normPlate }];
-      r.updated_at = new Date().toISOString();
-    });
-    const exitRec = {
-      id: 'H-' + Date.now(),
-      yon: 'GİDEN',
-      firma,
-      aracPlaka: normPlate,
-      dorsePlaka: rec.dorsePlaka || '',
-      surucu: rec.surucu || '',
-      tarih: toLocalDateTimeValue(new Date()),
-      durum: 'YENİ ARAÇLA ÇIKIŞ',
-      urunler: allProducts.length ? allProducts : [{ nevi: 'Diğer', detayNo: firma, durum: 'ÇIKIŞ YAPILDI' }],
-      kapiFotolar: allPhotos.slice(0, 10),
-      islemGecmisi: [{ label: 'YENİ ARAÇLA ÇIKIŞ', at: new Date().toISOString(), plate: normPlate }],
-      notlar: toTrUpper(`FİRMA GENELİ ÇIKIŞ (${targetRecs.length} KAYIT)`),
-      updated_at: new Date().toISOString()
-    };
-    records.unshift(exitRec);
-    safeSetStorage(STORAGE_KEY, JSON.stringify(records));
-    addLog('FİRMA ÇIKIŞI', `${firma} -> ${normPlate} (${targetRecs.length} kayıt)`);
-    renderAll();
-    showToast(`🚚 ${firma} için ${targetRecs.length} kayıt yeni araçla çıkış yapıldı (${normPlate}).`);
-  };
+  // window.exitWithNewVehicle tek tanım olarak aşağıdaki güncel akışta (openPartialExitModal) tanımlıdır.
 
   document.getElementById('opWorkflowForm')?.addEventListener('submit', async e => {
     e.preventDefault();
@@ -1820,6 +1759,7 @@
     }
 
     safeSetStorage(STORAGE_KEY, JSON.stringify(records));
+    syncSingleRecordToSupabase(rec);
     document.getElementById('opWorkflowModal').classList.remove('open');
     renderAll();
     showToast(`✅ ${act} kaydedildi.`);
@@ -2050,11 +1990,69 @@
     document.getElementById('repStatUrun').textContent = String(records.reduce((s, r) => s + (r.urunler?.length || 0), 0));
   }
   function renderCariKartlar() {
-    document.getElementById('cariStatCount').textContent = String(cariCards.length);
+    const firmaSet = new Set();
+    records.forEach(r => { if (r.firma) firmaSet.add(toTrUpper(r.firma)); });
+    cariCards.forEach(c => { if (c.firma) firmaSet.add(toTrUpper(c.firma)); });
+    cariMovs.forEach(m => { if (m.firma) firmaSet.add(toTrUpper(m.firma)); });
+    const allFirmas = Array.from(firmaSet).sort();
+
+    let totBorcUsd = 0, totBorcTl = 0, totAlacakUsd = 0, totAlacakTl = 0, withCard = 0;
+    const rows = allFirmas.map(f => {
+      const card = cariCards.find(c => toTrUpper(c.firma) === f);
+      if (card) withCard++;
+      const movs = cariMovs.filter(m => toTrUpper(m.firma) === f);
+      let bUsd = card?.acilisUsd || 0, bTl = card?.acilisTl || 0, aUsd = 0, aTl = 0;
+      movs.forEach(m => {
+        if (m.tip === 'BORÇ') { if (m.curr === 'TL') bTl += Number(m.tutar || 0); else bUsd += Number(m.tutar || 0); }
+        else { if (m.curr === 'TL') aTl += Number(m.tutar || 0); else aUsd += Number(m.tutar || 0); }
+      });
+      totBorcUsd += bUsd; totBorcTl += bTl; totAlacakUsd += aUsd; totAlacakTl += aTl;
+      return { firma: f, hasCard: !!card, vergiNo: card?.vergiNo || '', bUsd, bTl, aUsd, aTl, balUsd: bUsd - aUsd, balTl: bTl - aTl };
+    });
+
+    const q = toTrUpper((document.getElementById('cariFilterSearch')?.value || '').trim());
+    const st = document.getElementById('cariFilterCardStatus')?.value || 'ALL';
+    const filtered = rows.filter(r => {
+      if (q && !toTrUpper(r.firma + ' ' + r.vergiNo).includes(q)) return false;
+      if (st === 'WITH_CARD' && !r.hasCard) return false;
+      if (st === 'NO_CARD' && r.hasCard) return false;
+      if (st === 'OPEN_BALANCE' && r.balUsd === 0 && r.balTl === 0) return false;
+      return true;
+    });
+
+    document.getElementById('cariStatCount').textContent = String(allFirmas.length);
+    document.getElementById('cariStatDraftSub').textContent = `${withCard} Kartlı / ${allFirmas.length - withCard} Kart Yok`;
+    document.getElementById('cariStatBorc').textContent = `$${totBorcUsd.toFixed(2)} / ₺${totBorcTl.toFixed(2)}`;
+    document.getElementById('cariStatAlacak').textContent = `$${totAlacakUsd.toFixed(2)} / ₺${totAlacakTl.toFixed(2)}`;
+    document.getElementById('cariStatBakiye').textContent = `$${(totBorcUsd - totAlacakUsd).toFixed(2)} / ₺${(totBorcTl - totAlacakTl).toFixed(2)}`;
+
+    const cardsTbody = document.getElementById('cariCardsTbody');
+    if (cardsTbody) {
+      cardsTbody.innerHTML = filtered.length ? filtered.map(r => `<tr>
+        <td><strong>${escapeHtml(r.firma)}</strong></td>
+        <td>${r.hasCard ? '<span class="badge-type badge-gelen">KARTLI</span>' : '<span class="badge-type badge-giden">KART YOK</span>'}</td>
+        <td>$${r.bUsd.toFixed(2)} / ₺${r.bTl.toFixed(2)}</td>
+        <td>$${r.aUsd.toFixed(2)} / ₺${r.aTl.toFixed(2)}</td>
+        <td><strong>$${r.balUsd.toFixed(2)} / ₺${r.balTl.toFixed(2)}</strong></td>
+        <td><button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('cariFirmaSelect').value='${escapeHtml(r.firma)}';document.getElementById('btnCariSubCards').click();">Seç</button></td>
+      </tr>`).join('') : '<tr><td colspan="6" style="color:var(--muted);">Cari firma kaydı bulunamadı.</td></tr>';
+    }
+
+    const movsTbody = document.getElementById('cariMovsTbody');
+    if (movsTbody) {
+      movsTbody.innerHTML = cariMovs.length ? cariMovs.map(m => `<tr>
+        <td>${escapeHtml(m.tarih || '')}</td>
+        <td><strong>${escapeHtml(m.firma || '')}</strong></td>
+        <td>${escapeHtml(m.tip || '')}</td>
+        <td>${escapeHtml(String(m.tutar || 0))} ${escapeHtml(m.curr || 'USD')}</td>
+        <td>${escapeHtml(m.aciklama || '-')}</td>
+        <td><button type="button" class="btn btn-danger btn-sm" onclick="deleteCariMov('${escapeHtml(m.id)}')">Sil</button></td>
+      </tr>`).join('') : '<tr><td colspan="6" style="color:var(--muted);">Cari hareket bulunmuyor.</td></tr>';
+    }
   }
   function renderPersonel() {
     document.getElementById('perCountText').textContent = `${staffList.length} PERSONEL`;
-    document.getElementById('personelTbody').innerHTML = staffList.map(p => `<tr><td>${escapeHtml(p.adSoyad)}</td><td>${escapeHtml(p.kullaniciAdi)}</td><td>${escapeHtml(p.telefon || '-')}</td><td>${escapeHtml(p.gorev || '-')}</td><td>${escapeHtml(p.rol)}</td><td>${escapeHtml(p.durum || 'AKTİF')}</td><td>-</td></tr>`).join('');
+    document.getElementById('personelTbody').innerHTML = staffList.map(p => `<tr><td>${escapeHtml(p.adSoyad)}</td><td>${escapeHtml(p.kullaniciAdi)}</td><td>${escapeHtml(p.telefon || '-')}</td><td>${escapeHtml(p.gorev || '-')}</td><td>${escapeHtml(p.rol)}</td><td>${escapeHtml(p.durum || 'AKTİF')}</td><td class="action-cell"><button type="button" class="btn btn-primary btn-sm" onclick="editPersonelById('${escapeHtml(p.id)}')">✏️ Düzenle</button><button type="button" class="btn btn-danger btn-sm" onclick="deletePersonelById('${escapeHtml(p.id)}')">🗑️ Sil</button></td></tr>`).join('');
   }
   function renderLogs() {
     document.getElementById('logsTbody').innerHTML = logs.map(l => `<tr><td>${escapeHtml(l.time)}</td><td>${escapeHtml(l.user)}</td><td>${escapeHtml(l.role)}</td><td>${escapeHtml(l.action)}</td><td>${escapeHtml(l.detail)}</td></tr>`).join('');
@@ -2116,19 +2114,14 @@
     };
     records.unshift(rec);
     safeSetStorage(STORAGE_KEY, JSON.stringify(records));
+    syncSingleRecordToSupabase(rec);
     addLog(`${yon} KAYIT`, `${rec.aracPlaka} (${rec.urunler.length} ürün)`);
     draftProducts = []; currentKapiPhotos = [];
     renderDraftProducts();
     document.getElementById('kapiForm').reset();
-    ['filterSearch', 'filterYon', 'filterNevi', 'filterGroupMode'].forEach(id => {
-    document.getElementById(id)?.addEventListener('input', renderRecords);
-    document.getElementById(id)?.addEventListener('change', renderRecords);
-  });
-  ['ieSearch', 'ieFirma', 'ieYon', 'ieDurum', 'ieGroupMode'].forEach(id => {
-    document.getElementById(id)?.addEventListener('input', renderIsEmirleri);
-    document.getElementById(id)?.addEventListener('change', renderIsEmirleri);
-  });
-  document.getElementById('tarih').value = toLocalDateTimeValue(new Date());
+    renderKapiPhotoPreviews();
+    renderProductPhotoPreviews();
+    document.getElementById('tarih').value = toLocalDateTimeValue(new Date());
     renderAll();
     showToast('✅ Kayıt eklendi ve Ana Sayfa güncellendi.');
   };
@@ -2151,7 +2144,7 @@
   });
 
   // --- DÜZENLEME MODALI ---
-  window.deleteRecordById = recId => {
+  window.deleteRecordById = async recId => {
     if (!canDeleteRecord()) {
       addLog('YETKİSİZ SİLME DENEMESİ', String(recId));
       return showToast('❌ Kayıt silme yetkiniz yok!');
@@ -2159,6 +2152,11 @@
     if (!confirm('Bu kayıt silinsin mi?')) return;
     records = records.filter(r => String(r.id) !== String(recId));
     safeSetStorage(STORAGE_KEY, JSON.stringify(records));
+    if (supabaseClient) {
+      try {
+        await supabaseClient.from('depo_kayitlari').delete().eq('id', String(recId));
+      } catch (_) {}
+    }
     addLog('KAYIT SİLİNDİ', String(recId));
     renderAll();
     showToast('🗑️ Kayıt silindi.');
@@ -2252,6 +2250,7 @@
       updated_at: new Date().toISOString()
     };
     safeSetStorage(STORAGE_KEY, JSON.stringify(records));
+    syncSingleRecordToSupabase(records[idx]);
     closeEditModal();
     renderAll();
     showToast('✅ Kayıt güncellendi.');
@@ -2284,6 +2283,73 @@
   }
 
   // --- SUPABASE & LOGO ---
+
+  // --- TEKİL KAYIT SUPABASE SENKRONU & KUYRUK ---
+  function enqueueRetryRecord(rec) {
+    if (!rec || !rec.id) return;
+    retryQueue = (retryQueue || []).filter(x => String(x?.id) !== String(rec.id));
+    retryQueue.push({ id: String(rec.id), payload: rec, enqueued_at: new Date().toISOString() });
+    if (retryQueue.length > 100) retryQueue = retryQueue.slice(-100);
+    safeSetStorage(QUEUE_KEY, JSON.stringify(retryQueue));
+  }
+
+  async function flushRetryQueue() {
+    if (!supabaseClient || !Array.isArray(retryQueue) || !retryQueue.length) return;
+    const pending = [...retryQueue];
+    const remaining = [];
+    for (const item of pending) {
+      const rec = item?.payload || item;
+      if (!rec?.id) continue;
+      try {
+        const updatedAt = rec.updated_at || new Date().toISOString();
+        const { error } = await supabaseClient
+          .from('depo_kayitlari')
+          .upsert({ id: String(rec.id), payload: rec, updated_at: updatedAt }, { onConflict: 'id' });
+        if (error) remaining.push(item);
+      } catch (_) {
+        remaining.push(item);
+      }
+    }
+    retryQueue = remaining;
+    safeSetStorage(QUEUE_KEY, JSON.stringify(retryQueue));
+  }
+
+  window.syncSingleRecordToSupabase = async function(rec) {
+    if (!rec || !rec.id) return false;
+    const updatedAt = rec.updated_at || new Date().toISOString();
+    const recordToSync = { ...rec, id: String(rec.id), updated_at: updatedAt };
+
+    if (!supabaseClient) {
+      enqueueRetryRecord(recordToSync);
+      const st = document.getElementById('syncText');
+      if (st) st.textContent = `Kuyrukta (${retryQueue.length})`;
+      return false;
+    }
+
+    try {
+      const { error } = await supabaseClient
+        .from('depo_kayitlari')
+        .upsert({ id: String(recordToSync.id), payload: recordToSync, updated_at: updatedAt }, { onConflict: 'id' });
+      if (error) {
+        enqueueRetryRecord(recordToSync);
+        document.getElementById('syncDot')?.classList.remove('online');
+        const st = document.getElementById('syncText');
+        if (st) st.textContent = `Kuyrukta (${retryQueue.length})`;
+        return false;
+      }
+      retryQueue = (retryQueue || []).filter(x => String(x?.id) !== String(recordToSync.id));
+      safeSetStorage(QUEUE_KEY, JSON.stringify(retryQueue));
+      document.getElementById('syncDot')?.classList.add('online');
+      const st = document.getElementById('syncText');
+      if (st) st.textContent = retryQueue.length ? `Bağlı • Kuyruk (${retryQueue.length})` : 'Supabase Bağlı';
+      if (retryQueue.length) flushRetryQueue();
+      return true;
+    } catch (_) {
+      enqueueRetryRecord(recordToSync);
+      return false;
+    }
+  };
+
   async function pullRecordsFromSupabase() {
     if (!supabaseClient) return;
     try {
@@ -2308,6 +2374,7 @@
       supabaseClient = window.supabase.createClient(saved.url, saved.key);
       document.getElementById('syncDot').classList.add('online');
       document.getElementById('syncText').textContent = 'Supabase Bağlı';
+      flushRetryQueue();
       pullRecordsFromSupabase();
     }
   }
@@ -2765,6 +2832,270 @@
   };
 
   document.getElementById('btnCloseNextStepChoice')?.addEventListener('click', () => document.getElementById('nextStepChoiceModal').classList.remove('open'));
+
+
+  // --- KAPI & ÜRÜN FOTOĞRAF ÖNİZLEME / SEÇİM / KAMERA ---
+  function renderKapiPhotoPreviews() {
+    const wrap = document.getElementById('kapiFotoPreview');
+    if (!wrap) return;
+    wrap.innerHTML = currentKapiPhotos.map((p, i) => `
+      <div style="position:relative;display:inline-block;">
+        <img class="thumb-img" src="${escapeHtml(p.url)}" alt="${escapeHtml(p.name || 'Kapı Foto')}" onclick="openLightboxGallery(currentKapiPhotos, ${i})" />
+        <button type="button" class="thumb-del" title="Kaldır" onclick="removeKapiPhoto(${i})">&times;</button>
+      </div>
+    `).join('');
+  }
+  window.removeKapiPhoto = idx => {
+    currentKapiPhotos.splice(idx, 1);
+    renderKapiPhotoPreviews();
+  };
+
+  function renderProductPhotoPreviews() {
+    const wrap = document.getElementById('urunFotoPreview');
+    if (!wrap) return;
+    wrap.innerHTML = currentProductPhotos.map((p, i) => `
+      <div style="position:relative;display:inline-block;">
+        <img class="thumb-img" src="${escapeHtml(p.url)}" alt="${escapeHtml(p.name || 'Ürün Foto')}" onclick="openLightboxGallery(currentProductPhotos, ${i})" />
+        <button type="button" class="thumb-del" title="Kaldır" onclick="removeProductPhoto(${i})">&times;</button>
+      </div>
+    `).join('');
+  }
+  window.removeProductPhoto = idx => {
+    currentProductPhotos.splice(idx, 1);
+    renderProductPhotoPreviews();
+  };
+
+  function triggerPhotoInput(inputId, useCamera) {
+    const inp = document.getElementById(inputId);
+    if (!inp) return;
+    if (useCamera) inp.setAttribute('capture', 'environment');
+    else inp.removeAttribute('capture');
+    inp.value = '';
+    inp.click();
+  }
+
+  document.getElementById('btnKapiFile')?.addEventListener('click', () => triggerPhotoInput('kapiFoto', false));
+  document.getElementById('btnKapiCam')?.addEventListener('click', () => triggerPhotoInput('kapiFoto', true));
+  document.getElementById('btnUrunFile')?.addEventListener('click', () => triggerPhotoInput('urunFotoInput', false));
+  document.getElementById('btnUrunCam')?.addEventListener('click', () => triggerPhotoInput('urunFotoInput', true));
+
+  document.getElementById('kapiFoto')?.addEventListener('change', async e => {
+    const imgs = await readFilesAsDataUrls(e.target);
+    if (imgs.length) {
+      currentKapiPhotos.push(...imgs);
+      renderKapiPhotoPreviews();
+      showToast(`📷 ${imgs.length} kapı fotoğrafı eklendi.`);
+    }
+  });
+  document.getElementById('urunFotoInput')?.addEventListener('change', async e => {
+    const imgs = await readFilesAsDataUrls(e.target);
+    if (imgs.length) {
+      currentProductPhotos.push(...imgs);
+      renderProductPhotoPreviews();
+      showToast(`📷 ${imgs.length} ürün fotoğrafı eklendi.`);
+    }
+  });
+
+  document.getElementById('btnResetForm')?.addEventListener('click', () => {
+    document.getElementById('kapiForm')?.reset();
+    draftProducts = [];
+    currentKapiPhotos = [];
+    currentProductPhotos = [];
+    neviSelect.value = '';
+    neviSelect.dispatchEvent(new Event('change'));
+    renderDraftProducts();
+    renderKapiPhotoPreviews();
+    renderProductPhotoPreviews();
+    document.getElementById('tarih').value = toLocalDateTimeValue(new Date());
+  });
+
+  // --- FİLTRE DİNLEYİCİLERİ (TEK SEFERLİK) ---
+  ['filterSearch', 'filterYon', 'filterNevi', 'filterGroupMode'].forEach(id => {
+    document.getElementById(id)?.addEventListener('input', renderRecords);
+    document.getElementById(id)?.addEventListener('change', renderRecords);
+  });
+  ['ieSearch', 'ieFirma', 'ieYon', 'ieDurum', 'ieGroupMode'].forEach(id => {
+    document.getElementById(id)?.addEventListener('input', renderIsEmirleri);
+    document.getElementById(id)?.addEventListener('change', renderIsEmirleri);
+  });
+
+  // --- SUPABASE AYARLARI KAYDET ---
+  document.getElementById('btnSaveSb')?.addEventListener('click', () => {
+    const url = (document.getElementById('sbUrl')?.value || '').trim();
+    const key = (document.getElementById('sbKey')?.value || '').trim();
+    if (!url || !key) return showToast('❌ Project URL ve Anon Key zorunludur!');
+    safeSetStorage(SB_CFG_KEY, JSON.stringify({ url, key }));
+    if (window.supabase) {
+      supabaseClient = window.supabase.createClient(url, key);
+      document.getElementById('syncDot')?.classList.add('online');
+      document.getElementById('syncText')?.textContent = 'Supabase Bağlı';
+      pullRecordsFromSupabase();
+    }
+    addLog('SUPABASE AYARI GÜNCELLENDİ', url);
+    showToast('✅ Supabase ayarları kaydedildi ve bağlanıldı.');
+  });
+
+  // --- KURUMSAL LOGO KAYDET / SIFIRLA ---
+  let pendingLogoDataUrl = '';
+  function applyAppLogo(srcUrl) {
+    const finalUrl = srcUrl || DEFAULT_LOGO;
+    document.querySelectorAll('.app-logo-img').forEach(img => { img.src = finalUrl; });
+  }
+  document.getElementById('logoFileInput')?.addEventListener('change', async e => {
+    const imgs = await readFilesAsDataUrls(e.target);
+    if (imgs[0]?.url) {
+      pendingLogoDataUrl = imgs[0].url;
+      const prev = document.getElementById('logoSettingsPreview');
+      if (prev) prev.src = pendingLogoDataUrl;
+    }
+  });
+  document.getElementById('btnSaveCustomLogo')?.addEventListener('click', () => {
+    const targetUrl = pendingLogoDataUrl || localStorage.getItem(LOGO_KEY) || '';
+    if (!targetUrl) return showToast('Önce bir logo dosyası seçin!');
+    safeSetStorage(LOGO_KEY, targetUrl);
+    applyAppLogo(targetUrl);
+    pendingLogoDataUrl = '';
+    addLog('LOGO GÜNCELLENDİ', 'Özel logo kaydedildi');
+    showToast('✅ Kurumsal logo kaydedildi.');
+  });
+  document.getElementById('btnResetCustomLogo')?.addEventListener('click', () => {
+    localStorage.removeItem(LOGO_KEY);
+    pendingLogoDataUrl = '';
+    const inp = document.getElementById('logoFileInput');
+    if (inp) inp.value = '';
+    applyAppLogo(DEFAULT_LOGO);
+    addLog('LOGO SIFIRLANDI', 'Varsayılan logo');
+    showToast('↩️ Varsayılan logoya dönüldü.');
+  });
+
+
+  // --- ŞİFREMİ UNUTTUM GEÇİŞİ & FORMU ---
+  document.getElementById('btnShowForgot')?.addEventListener('click', () => {
+    document.getElementById('loginBox').style.display = 'none';
+    document.getElementById('forgotBox').style.display = 'block';
+  });
+  document.getElementById('btnBackLogin')?.addEventListener('click', () => {
+    document.getElementById('forgotBox').style.display = 'none';
+    document.getElementById('loginBox').style.display = 'block';
+  });
+  document.getElementById('forgotForm')?.addEventListener('submit', e => {
+    e.preventDefault();
+    const u = toTrUpper((document.getElementById('fpUser')?.value || '').trim());
+    const phone = (document.getElementById('fpPhone')?.value || '').trim();
+    const newPass = document.getElementById('fpNewPass')?.value || '';
+    if (!u || !phone || newPass.length < 4) return showToast('❌ Bilgileri eksiksiz doldurun (min 4 karakter şifre).');
+    addLog('ŞİFRE SIFIRLAMA TALEBİ', `${u} (${phone})`);
+    showToast('✅ Talebiniz ADMİN onayına gönderildi.');
+    document.getElementById('forgotForm')?.reset();
+    document.getElementById('forgotBox').style.display = 'none';
+    document.getElementById('loginBox').style.display = 'block';
+  });
+
+  // --- PERSONEL FORMU KAYDET / DÜZENLE / SİL ---
+  document.getElementById('btnResetPersonel')?.addEventListener('click', () => {
+    document.getElementById('personelForm')?.reset();
+    document.getElementById('perEditId').value = '';
+  });
+  document.getElementById('personelForm')?.addEventListener('submit', e => {
+    e.preventDefault();
+    const editId = document.getElementById('perEditId')?.value || '';
+    const item = {
+      id: editId || ('P-' + Date.now()),
+      adSoyad: toTrUpper((document.getElementById('perAdSoyad')?.value || '').trim()),
+      kullaniciAdi: toTrUpper((document.getElementById('perKod')?.value || '').trim()),
+      telefon: (document.getElementById('perTelefon')?.value || '').trim(),
+      gorev: document.getElementById('perGorev')?.value || 'OPERASYON',
+      rol: document.getElementById('perRol')?.value || 'OPERATÖR',
+      sifre: document.getElementById('perSifre')?.value || '',
+      durum: document.getElementById('perDurum')?.value || 'AKTİF'
+    };
+    if (!item.adSoyad || !item.kullaniciAdi || !item.sifre) return showToast('❌ Zorunlu personel alanlarını doldurun!');
+    const idx = staffList.findIndex(p => String(p.id) === String(editId));
+    if (idx >= 0) staffList[idx] = item;
+    else staffList.push(item);
+    safeSetStorage(STAFF_KEY, JSON.stringify(staffList));
+    addLog(idx >= 0 ? 'PERSONEL GÜNCELLENDİ' : 'PERSONEL EKLENDİ', `${item.adSoyad} (${item.rol})`);
+    document.getElementById('personelForm')?.reset();
+    document.getElementById('perEditId').value = '';
+    renderPersonel();
+    showToast('✅ Personel kaydedildi.');
+  });
+
+  window.editPersonelById = id => {
+    const p = staffList.find(x => String(x.id) === String(id));
+    if (!p) return;
+    document.getElementById('perEditId').value = p.id;
+    document.getElementById('perAdSoyad').value = p.adSoyad || '';
+    document.getElementById('perKod').value = p.kullaniciAdi || '';
+    document.getElementById('perTelefon').value = p.telefon || '';
+    document.getElementById('perGorev').value = p.gorev || 'OPERASYON';
+    document.getElementById('perRol').value = p.rol || 'OPERATÖR';
+    document.getElementById('perSifre').value = p.sifre || '';
+    document.getElementById('perDurum').value = p.durum || 'AKTİF';
+  };
+  window.deletePersonelById = id => {
+    if (!confirm('Bu personel kaydı silinsin mi?')) return;
+    staffList = staffList.filter(x => String(x.id) !== String(id));
+    safeSetStorage(STAFF_KEY, JSON.stringify(staffList));
+    renderPersonel();
+    showToast('🗑️ Personel silindi.');
+  };
+
+  // --- CARİ KART & HAREKET İŞLEYİCİLERİ ---
+  const showCariSub = panel => {
+    document.getElementById('cariPanelCards').style.display = panel === 'cards' ? 'block' : 'none';
+    document.getElementById('cariPanelMovs').style.display = panel === 'movs' ? 'block' : 'none';
+    document.getElementById('btnCariSubOverview').className = 'btn ' + (panel === 'overview' ? 'btn-primary' : 'btn-secondary');
+    document.getElementById('btnCariSubCards').className = 'btn ' + (panel === 'cards' ? 'btn-primary' : 'btn-secondary');
+    document.getElementById('btnCariSubMovs').className = 'btn ' + (panel === 'movs' ? 'btn-primary' : 'btn-secondary');
+  };
+  document.getElementById('btnCariSubOverview')?.addEventListener('click', () => showCariSub('overview'));
+  document.getElementById('btnCariSubCards')?.addEventListener('click', () => showCariSub('cards'));
+  document.getElementById('btnCariSubMovs')?.addEventListener('click', () => showCariSub('movs'));
+
+  document.getElementById('btnSaveCariCard')?.addEventListener('click', () => {
+    const firma = toTrUpper((document.getElementById('cariFirmaSelect')?.value || '').trim());
+    if (!firma) return showToast('❌ Firma adı zorunludur!');
+    const card = {
+      firma,
+      vergiNo: toTrUpper((document.getElementById('cariVergiNo')?.value || '').trim()),
+      acilisUsd: Number(document.getElementById('cariAcilisUsd')?.value || 0),
+      acilisTl: Number(document.getElementById('cariAcilisTl')?.value || 0),
+      freeTimeGun: Number(document.getElementById('cariFreeTimeGun')?.value || 0),
+      updated_at: new Date().toISOString()
+    };
+    const idx = cariCards.findIndex(c => toTrUpper(c.firma) === firma);
+    if (idx >= 0) cariCards[idx] = card;
+    else cariCards.push(card);
+    safeSetStorage(CARI_CARDS_KEY, JSON.stringify(cariCards));
+    addLog('CARİ KART KAYDEDİLDİ', firma);
+    renderCariKartlar();
+    showToast(`✅ ${firma} cari kartı kaydedildi.`);
+  });
+
+  document.getElementById('btnAddCariMov')?.addEventListener('click', () => {
+    const firma = toTrUpper((document.getElementById('cariMovFirma')?.value || '').trim());
+    const tarih = document.getElementById('cariMovTarih')?.value || toLocalDateTimeValue(new Date()).slice(0, 10);
+    const tip = document.getElementById('cariMovTip')?.value || 'BORÇ';
+    const curr = document.getElementById('cariMovCurr')?.value || 'USD';
+    const tutar = Number(document.getElementById('cariMovTutar')?.value || 0);
+    const aciklama = toTrUpper((document.getElementById('cariMovAciklama')?.value || '').trim());
+    if (!firma || tutar <= 0) return showToast('❌ Firma ve geçerli tutar giriniz!');
+    cariMovs.unshift({ id: 'CM-' + Date.now(), firma, tarih, tip, curr, tutar, aciklama });
+    safeSetStorage(CARI_MOVS_KEY, JSON.stringify(cariMovs));
+    addLog('CARİ HAREKET', `${firma} ${tip} ${tutar} ${curr}`);
+    document.getElementById('cariMovTutar').value = '';
+    document.getElementById('cariMovAciklama').value = '';
+    renderCariKartlar();
+    showToast('✅ Cari hareket eklendi.');
+  });
+  window.deleteCariMov = id => {
+    cariMovs = cariMovs.filter(m => String(m.id) !== String(id));
+    safeSetStorage(CARI_MOVS_KEY, JSON.stringify(cariMovs));
+    renderCariKartlar();
+  };
+  document.getElementById('cariFilterSearch')?.addEventListener('input', renderCariKartlar);
+  document.getElementById('cariFilterCardStatus')?.addEventListener('change', renderCariKartlar);
 
   records = (records || []).map(ensureProductIds);
   if (typeof renderAll === 'function') renderAll();
