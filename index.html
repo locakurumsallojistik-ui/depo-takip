@@ -3439,5 +3439,222 @@
   if (typeof renderAll === 'function') renderAll();
 
 </script>
+<!-- === v3.88 KUYRUK YÖNETİM MODALI (HTML) === -->
+<div id="queueModal" class="modal-backdrop" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.65);align-items:center;justify-content:center;padding:16px;">
+  <div style="width:100%;max-width:680px;max-height:85vh;display:flex;flex-direction:column;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35);">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:#0f172a;color:#fff;">
+      <div>
+        <div style="font-weight:700;font-size:15px;">Bekleyen Senkronizasyon Kuyruğu (v3.88)</div>
+        <div id="queueModalSummary" style="font-size:12px;color:#cbd5e1;margin-top:2px;">Kontrol ediliyor...</div>
+      </div>
+      <button type="button" id="btnCloseQueueModal" style="background:transparent;border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;">Kapat</button>
+    </div>
+
+    <div id="queueModalList" style="padding:14px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;background:#f8fafc;flex:1;"></div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:12px 18px;border-top:1px solid #e2e8f0;background:#fff;">
+      <div id="queueRoleHint" style="font-size:12px;color:#64748b;"></div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" id="btnRetryQueueModal" style="background:#2563eb;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;">Tekrar Dene</button>
+        <button type="button" id="btnClearQueueModal" style="background:#dc2626;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;">Kuyruğu Temizle</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- === v3.88 KUYRUK YÖNETİM MODALI (JS) === -->
+<script>
+(() => {
+  const QUEUE_KEYS = {
+    retry: (typeof RETRY_QUEUE_KEY !== 'undefined' ? RETRY_QUEUE_KEY : 'depo_retry_queue_v1'),
+    del:   (typeof DELETE_QUEUE_KEY !== 'undefined' ? DELETE_QUEUE_KEY : 'depo_delete_queue_v1')
+  };
+
+  function readQueueSafe(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function writeQueueSafe(key, arr) {
+    if (typeof safeSetStorage === 'function') {
+      safeSetStorage(key, JSON.stringify(arr));
+    } else {
+      localStorage.setItem(key, JSON.stringify(arr));
+    }
+  }
+
+  function isAdminUser() {
+    const role = String(
+      window.currentUser?.role ||
+      window.activeUser?.role ||
+      document.getElementById('userRoleBadge')?.textContent ||
+      document.body?.dataset?.role ||
+      ''
+    ).toLowerCase();
+    const headerText = String(document.querySelector('header, nav, .topbar')?.textContent || '').toLowerCase();
+    return role.includes('admin') || headerText.includes('(admin)');
+  }
+
+  function escapeHtmlQueue(val) {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function getAllQueuedItems() {
+    const retryItems = readQueueSafe(QUEUE_KEYS.retry).map((item, idx) => ({
+      bucket: 'retry',
+      index: idx,
+      op: item?.op || item?.type || (item?.id ? 'UPSERT' : 'KAYIT'),
+      id: item?.record?.id || item?.id || '-',
+      label: item?.record?.firma || item?.record?.plaka || item?.firma || item?.plaka || '',
+      attempts: item?.attempts ?? item?.retryCount ?? 0,
+      error: item?.lastError || item?.error || ''
+    }));
+
+    const deleteItems = readQueueSafe(QUEUE_KEYS.del).map((item, idx) => {
+      const obj = (item && typeof item === 'object') ? item : { id: item };
+      return {
+        bucket: 'del',
+        index: idx,
+        op: 'DELETE',
+        id: obj?.id || obj?.recordId || '-',
+        label: obj?.firma || obj?.plaka || '',
+        attempts: obj?.attempts ?? obj?.retryCount ?? 0,
+        error: obj?.lastError || obj?.error || ''
+      };
+    });
+
+    return [...retryItems, ...deleteItems];
+  }
+
+  function syncQueueBadgeAndModal() {
+    const items = getAllQueuedItems();
+    if (typeof updateSyncStatusBadge === 'function') {
+      updateSyncStatusBadge();
+    } else {
+      const syncTextEl = document.getElementById('syncText');
+      if (syncTextEl && items.length === 0 && syncTextEl.textContent.includes('Kuyrukta')) {
+        syncTextEl.textContent = 'Canlı (Realtime)';
+      }
+    }
+
+    const modal = document.getElementById('queueModal');
+    if (modal && modal.style.display !== 'none') {
+      renderQueueModal();
+    }
+  }
+
+  function renderQueueModal() {
+    const listEl = document.getElementById('queueModalList');
+    const summaryEl = document.getElementById('queueModalSummary');
+    const hintEl = document.getElementById('queueRoleHint');
+    const clearBtn = document.getElementById('btnClearQueueModal');
+    if (!listEl || !summaryEl) return;
+
+    const items = getAllQueuedItems();
+    const admin = isAdminUser();
+
+    summaryEl.textContent = items.length
+      ? `${items.length} bekleyen işlem bulundu (Yeniden Deneme + Silme kuyruğu)`
+      : 'Bekleyen kayıt yok — kuyruk temiz.';
+
+    if (hintEl) {
+      hintEl.textContent = admin
+        ? 'Admin yetkisi aktif: Tekrar deneyebilir veya bozuk kayıtları temizleyebilirsiniz.'
+        : 'Temizleme işlemi yalnızca Admin yetkisiyle yapılabilir.';
+    }
+    if (clearBtn) {
+      clearBtn.disabled = !admin || items.length === 0;
+      clearBtn.style.opacity = clearBtn.disabled ? '0.45' : '1';
+      clearBtn.style.cursor = clearBtn.disabled ? 'not-allowed' : 'pointer';
+    }
+
+    if (!items.length) {
+      listEl.innerHTML = `<div style="padding:24px;text-align:center;color:#475569;background:#fff;border:1px dashed #cbd5e1;border-radius:10px;">Kuyrukta bekleyen işlem bulunmuyor.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = items.map(it => `
+      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
+          <span style="font-weight:700;font-size:13px;color:#0f172a;">${escapeHtmlQueue(it.op)} · ID: ${escapeHtmlQueue(it.id)}</span>
+          <span style="font-size:11px;padding:2px 8px;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-weight:600;">Deneme: ${escapeHtmlQueue(it.attempts)}</span>
+        </div>
+        ${it.label ? `<div style="font-size:12px;color:#334155;">Kayıt: ${escapeHtmlQueue(it.label)}</div>` : ''}
+        ${it.error ? `<div style="font-size:12px;color:#b91c1c;background:#fef2f2;padding:6px 8px;border-radius:6px;">Hata: ${escapeHtmlQueue(it.error)}</div>` : ''}
+      </div>
+    `).join('');
+  }
+
+  async function openQueueModal() {
+    const modal = document.getElementById('queueModal');
+    if (!modal) return;
+    renderQueueModal();
+    modal.style.display = 'flex';
+  }
+
+  function closeQueueModal() {
+    const modal = document.getElementById('queueModal');
+    if (modal) modal.style.display = 'none';
+  }
+
+  async function retryQueueFromModal() {
+    if (typeof flushRetryQueue === 'function') await flushRetryQueue();
+    if (typeof flushDeleteQueue === 'function') await flushDeleteQueue();
+    if (typeof pullRecordsFromSupabase === 'function') await pullRecordsFromSupabase();
+    if (typeof showToast === 'function') showToast('🔄 Kuyruk yeniden denendi.');
+    syncQueueBadgeAndModal();
+  }
+
+  function clearQueueFromModal() {
+    if (!isAdminUser()) {
+      if (typeof showToast === 'function') showToast('❌ Kuyruğu temizlemek için Admin yetkisi gerekir.');
+      return;
+    }
+    const beforeCount = getAllQueuedItems().length;
+    if (!beforeCount) return;
+    if (!confirm(`${beforeCount} bekleyen kuyruk kaydı kalıcı olarak temizlensin mi?`)) return;
+
+    writeQueueSafe(QUEUE_KEYS.retry, []);
+    writeQueueSafe(QUEUE_KEYS.del, []);
+    if (Array.isArray(window.retryQueue)) window.retryQueue.length = 0;
+    if (Array.isArray(window.deleteQueue)) window.deleteQueue.length = 0;
+
+    if (typeof addLog === 'function') addLog('KUYRUK TEMİZLENDİ', `v3.88 · ${beforeCount} kayıt silindi`);
+    if (typeof showToast === 'function') showToast('🧹 Bekleyen kuyruk temizlendi.');
+    syncQueueBadgeAndModal();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const trigger = document.getElementById('syncText')?.closest('button, div, span') || document.getElementById('syncText');
+    if (trigger && !trigger.dataset.queueModalBound) {
+      trigger.dataset.queueModalBound = '1';
+      trigger.style.cursor = 'pointer';
+      trigger.addEventListener('click', openQueueModal);
+    }
+
+    document.getElementById('btnCloseQueueModal')?.addEventListener('click', closeQueueModal);
+    document.getElementById('btnRetryQueueModal')?.addEventListener('click', retryQueueFromModal);
+    document.getElementById('btnClearQueueModal')?.addEventListener('click', clearQueueFromModal);
+
+    document.getElementById('queueModal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'queueModal') closeQueueModal();
+    });
+
+    syncQueueBadgeAndModal();
+  });
+
+  window.openQueueModal = openQueueModal;
+  window.syncQueueBadgeAndModal = syncQueueBadgeAndModal;
+})();
+</script>
 </body>
 </html>
