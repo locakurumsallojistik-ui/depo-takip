@@ -322,7 +322,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.60 • v3.57 + v3.59 Retry Queue &amp; Çevrimdışı Senkron</span>
+    <span class="badge">v3.61 • v3.57 + v3.59 Retry Queue &amp; Çevrimdışı Senkron</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -1964,7 +1964,9 @@
         const plakalar = Array.from(g.plakalar || []).join(', ') || '-';
         const urunListesi = g.items.map(it => `<strong>${escapeHtml(it.nevi)}</strong>: ${escapeHtml(it.no)} <small>(${escapeHtml(it.aracPlaka || '-')})</small>`).join('<br>');
         const allPhotos = g.items.flatMap(it => [...(it.kapiFotolar || []), ...getProductPhotos(it.urun)]);
-        const fotoHtml = allPhotos.length ? `<img src="${escapeHtml(allPhotos[0])}" class="thumb-sm" alt="Foto" onclick="openLightbox('${escapeHtml(allPhotos[0])}','${escapeHtml(g.firma)}')" /> <small>(${allPhotos.length})</small>` : '-';
+        const fotoHtml = allPhotos.length
+          ? `<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;max-width:220px;">${allPhotos.map((u, idx) => `<img src="${escapeHtml(u)}" class="thumb-sm" alt="Foto ${idx+1}" title="Fotoğraf ${idx+1}" onclick="openLightbox('${escapeHtml(u)}','${escapeHtml(g.firma)} (${idx+1}/${allPhotos.length})')" />`).join('')}<small style="width:100%;color:var(--muted);">(${allPhotos.length} foto)</small></div>`
+          : '-';
         return `
           <tr>
             <td>${escapeHtml(formatDateTimeDDMMYYYY(g.lastTarih || ''))}</td>
@@ -1993,7 +1995,9 @@
       const photos = [...getRecordPhotos(r), ...urunler.flatMap(u => getProductPhotos(u))];
       const yonBadge = r.yon === 'GİDEN' ? 'badge-giden' : 'badge-gelen';
       const urunOzeti = urunler.length ? urunler.map(u => `${escapeHtml(u.nevi || '-')}: ${escapeHtml(u.detayNo || '-')}`).join('<br>') : '-';
-      const fotoHtml = photos.length ? `<img src="${escapeHtml(photos[0])}" class="thumb-sm" alt="Foto" onclick="openLightbox('${escapeHtml(photos[0])}','${escapeHtml(r.firma || '')}')" /> <small>(${photos.length})</small>` : '-';
+      const fotoHtml = photos.length
+        ? `<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;max-width:220px;">${photos.map((u, idx) => `<img src="${escapeHtml(u)}" class="thumb-sm" alt="Foto ${idx+1}" title="Fotoğraf ${idx+1}" onclick="openLightbox('${escapeHtml(u)}','${escapeHtml(r.firma || '')} (${idx+1}/${photos.length})')" />`).join('')}<small style="width:100%;color:var(--muted);">(${photos.length} foto)</small></div>`
+        : '-';
       const detailSections = JSON.stringify([
         { label: 'Durum', text: r.durum || 'GİRİŞ YAPILDI' },
         { label: 'Sürücü', text: r.surucu || '-' },
@@ -5613,7 +5617,7 @@ if (_oldSaveCariBtn) {
         kapiForm.reset();
         if (typeof initDateTimeDefaults === 'function') initDateTimeDefaults(true);
         if (typeof renderAll === 'function') renderAll();
-        showToast('✅ Kayıt açıldı; 5 fotoğraf arka planda Storage'a yükleniyor...');
+        showToast("✅ Kayıt açıldı; 5 fotoğraf arka planda Storage'a yükleniyor...");
 
         (async () => {
           const uploadedKapi = await window.uploadPhotoArray(rawKapi, `${recId}/kapi`);
@@ -5641,7 +5645,7 @@ if (_oldSaveCariBtn) {
           safeSetStorage(STORAGE_KEY, JSON.stringify(records));
           if (typeof syncSingleRecordToSupabase === 'function') await syncSingleRecordToSupabase(records[idx]);
           if (typeof renderAll === 'function') renderAll();
-          showToast(allOk ? '🖼️ Fotoğraflar Storage'a yüklendi.' : '⚠️ Bazı fotoğraflar Storage'a yüklenemedi.');
+          showToast(allOk ? "🖼️ Fotoğraflar Storage'a yüklendi." : "⚠️ Bazı fotoğraflar Storage'a yüklenemedi.");
         })();
       } finally {
         if (submitBtn) submitBtn.disabled = false;
@@ -5653,7 +5657,7 @@ if (_oldSaveCariBtn) {
 
 
 <script>
-// --- v3.60 (v3.59 Entegrasyonu): Retry Queue, Çevrimdışı Kuyruk, Otomatik Flush & Yedek ---
+// --- v3.61 (v3.59 Entegrasyonu): Retry Queue, Çevrimdışı Kuyruk, Otomatik Flush & Yedek ---
 (function applyV359RetryQueueMerge() {
   const QUEUE_KEY = 'depo_retry_queue_v359';
   const QUEUE_AUDIT_KEY = 'depo_retry_audit_v359';
@@ -5929,7 +5933,7 @@ if (_oldSaveCariBtn) {
       const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `loca-v3.60-full-backup-${toLocalYmd(new Date())}.json`;
+      a.download = `loca-v3.61-full-backup-${toLocalYmd(new Date())}.json`;
       a.click();
       URL.revokeObjectURL(a.href);
     });
