@@ -4957,6 +4957,115 @@ if (_oldSaveCariBtn) {
       }, true);
     }
   })();
+(function applyRoleEnforcementPatch() {
+  const TAB_PERM_MAP = {
+    kapi: 'kapi_giris',
+    kayitlar: 'kapi_giris',
+    isemirleri: 'is_emri_yonet',
+    malzeme: 'is_emri_yonet',
+    raporlar: 'rapor_gor',
+    cari: 'cari_gor',
+    personel: 'personel_yonet',
+    roller: 'personel_yonet',
+    loglar: 'log_gor',
+    ayarlar: 'ayar_yonet',
+    logo: 'ayar_yonet'
+  };
+
+  function refreshGorevRoleSelects() {
+    const roles = Object.keys(rolePerms || {});
+    if (!roles.includes('ADMİN')) roles.unshift('ADMİN');
+    const modalRolSel = document.getElementById('v355GorevVarsayilanRol');
+    if (modalRolSel) {
+      const prev = modalRolSel.value;
+      modalRolSel.innerHTML = roles.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
+      if (prev && roles.includes(prev)) modalRolSel.value = prev;
+    }
+  }
+
+  function applyRolePermissionsToUI() {
+    if (!currentSession?.rol) return;
+    const isAdmin = isStrictAdmin();
+
+    document.querySelectorAll('nav.tabs button[data-tab]').forEach(btn => {
+      const perm = TAB_PERM_MAP[btn.dataset.tab];
+      const allowed = !perm || hasPermission(perm);
+      btn.style.display = allowed ? '' : 'none';
+    });
+
+    const canMuh = hasPermission('rapor_gor') || hasPermission('cari_gor');
+    const navMuh = document.getElementById('navGroupMuhasebe');
+    if (navMuh) navMuh.style.display = canMuh ? '' : 'none';
+    document.querySelector('#subNavBar [data-subtab="raporlar"]')?.style.setProperty('display', hasPermission('rapor_gor') ? '' : 'none');
+    document.querySelector('#subNavBar [data-subtab="cari"]')?.style.setProperty('display', hasPermission('cari_gor') ? '' : 'none');
+
+    const canAyar = hasPermission('personel_yonet') || hasPermission('log_gor') || hasPermission('ayar_yonet');
+    const navAyr = document.getElementById('navGroupAyarlar');
+    if (navAyr) navAyr.style.display = canAyar ? '' : 'none';
+    document.querySelector('#subNavBar [data-subtab="personel"]')?.style.setProperty('display', hasPermission('personel_yonet') ? '' : 'none');
+    document.querySelector('#subNavBar [data-subtab="roller"]')?.style.setProperty('display', hasPermission('personel_yonet') ? '' : 'none');
+    document.querySelector('#subNavBar [data-subtab="loglar"]')?.style.setProperty('display', hasPermission('log_gor') ? '' : 'none');
+    document.querySelector('#subNavBar [data-subtab="ayarlar"]')?.style.setProperty('display', hasPermission('ayar_yonet') ? '' : 'none');
+    document.querySelector('#subNavBar [data-subtab="logo"]')?.style.setProperty('display', hasPermission('ayar_yonet') ? '' : 'none');
+
+    const btnYeniGorev = document.getElementById('btnOpenYeniGorevModal');
+    if (btnYeniGorev) btnYeniGorev.style.display = isAdmin ? '' : 'none';
+
+    const activeBtn = document.querySelector('nav.tabs button.active[data-tab]');
+    if (activeBtn && activeBtn.style.display === 'none') {
+      const firstAllowed = Array.from(document.querySelectorAll('nav.tabs button[data-tab]')).find(b => b.style.display !== 'none');
+      if (firstAllowed) activateTabPanel(firstAllowed.dataset.tab);
+    }
+  }
+
+  const origUpdateAuthUI = updateAuthUI;
+  updateAuthUI = function() {
+    origUpdateAuthUI();
+    refreshGorevRoleSelects();
+    applyRolePermissionsToUI();
+  };
+
+  const origActivateTab = activateTabPanel;
+  activateTabPanel = function(tabKey) {
+    const perm = TAB_PERM_MAP[tabKey];
+    if (perm && !hasPermission(perm)) {
+      addLog('YETKİSİZ SEKME ERİŞİMİ', tabKey);
+      return showToast('❌ Bu sekmeyi görüntüleme yetkiniz yok!');
+    }
+    origActivateTab(tabKey);
+    applyRolePermissionsToUI();
+  };
+
+  const origRenderAll = renderAll;
+  renderAll = function() {
+    origRenderAll();
+    refreshGorevRoleSelects();
+    applyRolePermissionsToUI();
+  };
+
+  // Aktif kullanıcı personel listesinden güncellendiyse oturumu senkronize et
+  const perForm = document.getElementById('personelForm');
+  perForm?.addEventListener('submit', () => {
+    setTimeout(() => {
+      if (!currentSession?.id) return;
+      const updatedMe = staffList.find(p => String(p.id) === String(currentSession.id));
+      if (updatedMe) {
+        currentSession = {
+          ...currentSession,
+          adSoyad: updatedMe.adSoyad,
+          kullaniciAdi: updatedMe.kullaniciAdi,
+          gorev: updatedMe.gorev,
+          rol: updatedMe.rol
+        };
+        safeSetStorage(SESSION_KEY, JSON.stringify(currentSession));
+        updateAuthUI();
+      }
+    }, 0);
+  });
+
+  refreshGorevRoleSelects();
+  applyRolePermissionsToUI();
+})();
 </script>
 </body>
 </html>
