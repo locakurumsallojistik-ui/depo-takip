@@ -394,7 +394,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.75 • Diğer İşlem Tarih & Plaka Doldurma</span>
+    <span class="badge">v3.76 • editBtn Hatası Düzeltildi</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -1837,7 +1837,7 @@
     const delBtn = canDeleteRecord()
       ? `<button type="button" class="btn btn-danger btn-sm" onclick="deleteRecordById('${idEsc}')">🗑️ Sil</button>`
       : '';
-    return `<div class="action-cell">${nextBtn}${exitBtn}${detailBtn}${galleryBtn}${editBtn}${delBtn}</div>`;
+    return `<div class="action-cell">${nextBtn}${exitBtn}${detailBtn}${galleryBtn}${delBtn}</div>`;
   }
 
   function groupRecordsByCompanyPending(list, includeExited = false) {
