@@ -175,7 +175,6 @@
       border-radius: 50%; border: none; background: var(--danger); color: #fff;
       font-size: 0.78rem; font-weight: 700; cursor: pointer;
     }
-    .thumb-hint { font-size: 0.72rem; color: var(--muted); }
 
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -201,7 +200,6 @@
     .badge-giden { background: #fef3c7; color: #92400e; }
     .badge-in { background: #dcfce7; color: #166534; }
     .badge-out { background: #f1f5f9; color: #334155; }
-    .badge-op { background: #ede9fe; color: #5b21b6; }
 
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
     .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
@@ -245,15 +243,11 @@
       z-index: 9850; align-items: center; justify-content: center; padding: 18px; overflow-y: auto;
     }
     .modal-backdrop.open { display: flex; }
-    .edit-modal-card, .modal-card {
-      background: #fff; width: 100%; max-width: 820px; max-height: 90vh; overflow-y: auto;
-      border-radius: 12px; padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.4); border: 2px solid var(--accent);
-    }
-    .modal-card { max-width: 580px; border-color: var(--warning); }
-    .op-modal-card {
+    .edit-modal-card, .op-modal-card {
       background: #fff; width: 100%; max-width: 860px; max-height: 92vh; overflow-y: auto;
-      border-radius: 12px; padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.45); border: 2px solid var(--success);
+      border-radius: 12px; padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.45); border: 2px solid var(--accent);
     }
+    .op-modal-card { border-color: var(--success); }
     .photo-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 
     #toast {
@@ -271,13 +265,6 @@
       .tab-panel { display: none !important; }
       .tab-panel.active { display: block !important; }
     }
-
-    .curr-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .curr-field { position: relative; display: flex; align-items: center; }
-    .curr-tag { position: absolute; left: 8px; font-size: 0.72rem; font-weight: 800; padding: 1px 6px; border-radius: 5px; pointer-events: none; line-height: 1.2; }
-    .curr-tag.usd { background: #dbeafe; color: #1d4ed8; }
-    .curr-tag.tl { background: #fef3c7; color: #92400e; }
-    .curr-field input { padding-left: 52px; }
   </style>
 </head>
 <body>
@@ -334,14 +321,13 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.38 • Düzenleme Aktif</span>
+    <span class="badge">v3.40 • TR Büyük Harf, Plaka &amp; Rol Matrisi</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
       <span class="dot" id="syncDot"></span>
       <span id="syncText">Yerel Mod (localStorage)</span>
     </div>
-    <button type="button" class="btn btn-secondary btn-sm" id="btnAdminApprovals" style="display:none;background:#f59e0b;color:#0f172a;">🔔 Şifre Talepleri (<span id="pendingReqCountBadge">0</span>)</button>
     <div class="user-chip" id="activeUserBadge">Kullanıcı: -</div>
     <button type="button" class="btn btn-danger btn-sm" id="btnLogout">Çıkış</button>
   </div>
@@ -355,6 +341,7 @@
   <button class="active" data-tab="cari">💼 Cari Kartlar</button>
   <button data-tab="malzeme">🔍 Takip</button>
   <button data-tab="personel">👥 Personel &amp; Şifre/Rol</button>
+  <button data-tab="roller">🛡️ Rol &amp; Yetki Tanımları</button>
   <button data-tab="loglar">📜 Loglar</button>
   <button data-tab="ayarlar">⚙️ Supabase Ayarları</button>
 </nav>
@@ -630,9 +617,119 @@
 
   <section id="tab-personel" class="tab-panel">
     <div class="card">
+      <div class="card-title">
+        <span>👥 Personel, Şifre &amp; Rol Tanımlama</span>
+        <span style="font-size:0.78rem;color:var(--muted);font-weight:500;">Görev seçildiğinde varsayılan rol otomatik gelir • ADMİN yetkisi gerektirir</span>
+      </div>
+      <form id="personelForm" autocomplete="off">
+        <input type="hidden" id="perEditId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="perAdSoyad">Ad Soyad <span class="req">*</span></label>
+            <input type="text" id="perAdSoyad" required placeholder="ÖRN: AHMET YILMAZ" />
+          </div>
+          <div class="form-group">
+            <label for="perKod">Kullanıcı Kodu <span class="req">*</span></label>
+            <input type="text" id="perKod" required placeholder="ÖRN: OP01" />
+          </div>
+          <div class="form-group">
+            <label for="perTelefon">Telefon</label>
+            <input type="text" id="perTelefon" list="dlTelefon" placeholder="05XX XXX XX XX" />
+          </div>
+          <div class="form-group">
+            <label for="perGorev">Görev <span class="req">*</span></label>
+            <select id="perGorev">
+              <option value="YÖNETİM">YÖNETİM</option>
+              <option value="OPERASYON">OPERASYON</option>
+              <option value="KAPI GÜVENLİK">KAPI GÜVENLİK</option>
+              <option value="MUHASEBE">MUHASEBE</option>
+              <option value="KANTAR">KANTAR</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="perRol">Rol <span class="req">*</span></label>
+            <select id="perRol"></select>
+          </div>
+          <div class="form-group">
+            <label for="perSifre">Şifre <span class="req">*</span></label>
+            <input type="text" id="perSifre" class="no-upper" required placeholder="En az 4 karakter" />
+          </div>
+          <div class="form-group">
+            <label for="perDurum">Durum</label>
+            <select id="perDurum">
+              <option value="AKTİF">AKTİF</option>
+              <option value="PASİF">PASİF</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="submit" class="btn btn-primary" id="btnSavePersonel">💾 Personeli Kaydet</button>
+          <button type="button" class="btn btn-secondary" id="btnResetPersonel">Temizle</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
       <div class="card-title"><span>Personel Listesi</span><span id="perCountText">0 PERSONEL</span></div>
       <div class="table-responsive">
-        <table><thead><tr><th>Ad Soyad</th><th>Kod</th><th>Telefon</th><th>Görev</th><th>Rol</th></tr></thead><tbody id="personelTbody"></tbody></table>
+        <table>
+          <thead><tr><th>Ad Soyad</th><th>Kod</th><th>Telefon</th><th>Görev</th><th>Rol</th><th>Durum</th><th>İşlem</th></tr></thead>
+          <tbody id="personelTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-roller" class="tab-panel">
+    <div class="card">
+      <div class="card-title">
+        <span>🧭 Görev – Rol Eşleştirme</span>
+        <span style="font-size:0.78rem;color:var(--muted);font-weight:500;">Hangi görevin hangi rollere atanabileceğini buradan belirleyin</span>
+      </div>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="form-group">
+          <label for="mapGorevSelect">Görev Seçin</label>
+          <select id="mapGorevSelect">
+            <option value="YÖNETİM">YÖNETİM</option>
+            <option value="OPERASYON">OPERASYON</option>
+            <option value="KAPI GÜVENLİK">KAPI GÜVENLİK</option>
+            <option value="MUHASEBE">MUHASEBE</option>
+            <option value="KANTAR">KANTAR</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="mapDefaultRolSelect">Varsayılan Rol</label>
+          <select id="mapDefaultRolSelect"></select>
+        </div>
+      </div>
+      <div id="mapAllowedRolesChecks" style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px;"></div>
+      <button type="button" class="btn btn-success btn-sm" id="btnSaveGorevRolMap">💾 Görev-Rol Eşleştirmesini Kaydet</button>
+      <div class="table-responsive" style="margin-top:14px;">
+        <table>
+          <thead><tr><th>Görev</th><th>Varsayılan Rol</th><th>İzinli Roller</th></tr></thead>
+          <tbody id="gorevRolMapTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>🛡️ Rol Tanımları &amp; Yapabileceği İşlemler (Yetki Matrisi)</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <select id="permRolSelect" style="width:auto;min-width:160px;"></select>
+          <input type="text" id="newRoleNameInput" placeholder="YENİ ROL ADI (ÖRN: VARDİYA_AMİRİ)" style="width:auto;min-width:220px;" />
+          <button type="button" class="btn btn-secondary btn-sm" id="btnAddRole">➕ Rol Ekle</button>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead><tr><th>Yetki / Yapabileceği İşlem</th><th>Açıklama</th><th>İzin</th></tr></thead>
+          <tbody id="rolePermissionsTbody"></tbody>
+        </table>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" id="btnSaveRolePermissions">💾 Rol Yetkilerini Kaydet</button>
+        <button type="button" class="btn btn-secondary" id="btnResetDefaultRoles">Varsayılan Rollere Dön</button>
       </div>
     </div>
   </section>
@@ -662,7 +759,7 @@
 <div id="editRecordModal" class="modal-backdrop">
   <div class="edit-modal-card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-      <h3>✏️ Kayıt Düzenle</h3>
+      <h3>✏️ Kayıt &amp; Ürün Düzenle</h3>
       <button type="button" class="btn btn-secondary btn-sm" id="btnCloseEditModal">Kapat</button>
     </div>
     <form id="editRecordForm" autocomplete="off">
@@ -675,11 +772,84 @@
         <div class="form-group"><label for="editDorsePlaka">Dorse Plaka</label><input type="text" id="editDorsePlaka" list="dlDorseler" /></div>
         <div class="form-group"><label for="editSurucu">Sürücü</label><input type="text" id="editSurucu" list="dlSuruculer" /></div>
         <div class="form-group"><label for="editDurum">Durum</label><select id="editDurum"><option value="GİRİŞ YAPILDI">GİRİŞ YAPILDI</option><option value="İŞLEMDE">İŞLEMDE</option><option value="TAMAMLANDI">TAMAMLANDI</option><option value="ÇIKIŞ YAPILDI">ÇIKIŞ YAPILDI</option></select></div>
+        <div class="form-group">
+          <label>Kapı Fotoğrafları</label>
+          <div class="photo-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnEditKapiFile">📁 Yükle</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnEditKapiCam">📷 Çek</button>
+          </div>
+          <input type="file" id="editKapiFoto" accept="image/*" multiple style="display:none;" />
+          <div id="editKapiFotoPreview" class="thumb-wrap"></div>
+        </div>
         <div class="form-group full"><label for="editNotlar">Notlar</label><textarea id="editNotlar" rows="2"></textarea></div>
       </div>
+
+      <div class="product-builder" style="margin-top:14px;">
+        <div class="product-builder-title">
+          <span>📦 Kayıttaki Ürünler</span>
+          <button type="button" class="btn btn-success btn-sm" id="btnEditAddProductRow">➕ Ürün Ekle</button>
+        </div>
+
+        <div id="editProductEditorBox" style="display:none;background:#fff;border:1px solid var(--accent);border-radius:8px;padding:12px;margin-bottom:10px;">
+          <div style="font-weight:700;font-size:0.86rem;margin-bottom:8px;color:var(--primary);" id="editProdEditorTitle">Ürün Düzenle</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="editProdNevi">Nevi</label>
+              <select id="editProdNevi">
+                <option value="Konteyner">KONTEYNER</option>
+                <option value="Mermer">MERMER</option>
+                <option value="Tank">TANK</option>
+                <option value="Diğer">DİĞER</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="editProdAltTip">İşlem Alt Tipi</label>
+              <select id="editProdAltTip">
+                <option value="DİĞER">DİĞER</option>
+                <option value="DOLUM İÇİN GELEN ÜRÜN">DOLUM İÇİN GELEN ÜRÜN</option>
+                <option value="BOŞALTMA İÇİN GELEN ÜRÜN">BOŞALTMA İÇİN GELEN ÜRÜN</option>
+                <option value="KONTEYNER DOLUMU">KONTEYNER DOLUMU</option>
+                <option value="PARK">PARK</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="editProdDetayNo">Ürün / Konteyner / Mermer / Tank No <span class="req">*</span></label>
+              <input type="text" id="editProdDetayNo" list="dlUrunDetay" />
+            </div>
+            <div class="form-group">
+              <label for="editProdMuhurNo">Mühür No</label>
+              <input type="text" id="editProdMuhurNo" list="dlMuhur" />
+            </div>
+            <div class="form-group">
+              <label for="editProdAciklama">Açıklama / Blok Detayı</label>
+              <input type="text" id="editProdAciklama" list="dlAciklama" />
+            </div>
+            <div class="form-group">
+              <label for="editProdKantar">Kantar Ağırlığı (kg)</label>
+              <input type="number" step="0.01" min="0" id="editProdKantar" />
+            </div>
+            <div class="form-group full">
+              <label>Ürün Fotoğrafları</label>
+              <div class="photo-actions">
+                <button type="button" class="btn btn-secondary btn-sm" id="btnEditProdFile">📁 Yükle</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnEditProdCam">📷 Çek</button>
+              </div>
+              <input type="file" id="editProdFotoInput" accept="image/*" multiple style="display:none;" />
+              <div id="editProdFotoPreview" class="thumb-wrap"></div>
+            </div>
+          </div>
+          <div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnCancelEditProd">Vazgeç</button>
+            <button type="button" class="btn btn-success btn-sm" id="btnApplyEditProd">✔ Ürünü Uygula</button>
+          </div>
+        </div>
+
+        <div id="editProductsList" class="added-products-list"></div>
+      </div>
+
       <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">
         <button type="button" class="btn btn-secondary" id="btnCancelEditModal">İptal</button>
-        <button type="submit" class="btn btn-primary">💾 Kaydet</button>
+        <button type="submit" class="btn btn-primary">💾 Değişiklikleri Kaydet</button>
       </div>
     </form>
   </div>
@@ -711,6 +881,35 @@
   const SB_CFG_KEY = 'depo_supabase_cfg';
   const CARI_CARDS_KEY = 'depo_cari_cards_v1';
   const CARI_MOVS_KEY = 'depo_cari_movs_v1';
+  const ROLE_DEFS_KEY = 'depo_role_defs_v1';
+  const GOREV_ROL_MAP_KEY = 'depo_gorev_rol_map_v1';
+
+  const PERMISSION_CATALOG = [
+    { key: 'kapi_giris', label: 'Kapı Giriş / Çıkış Kaydı', desc: 'Yeni araç ve çoklu ürün giriş/çıkış kaydı oluşturabilir.' },
+    { key: 'kayit_duzenle', label: 'Hareket Kaydı & Ürün Düzenleme', desc: 'Mevcut hareket kayıtlarını, ürünleri ve fotoğrafları düzenleyebilir.' },
+    { key: 'is_emri_yonet', label: 'İş Emri Yönetimi', desc: 'İş emirlerini görüntüleyebilir ve durumlarını güncelleyebilir.' },
+    { key: 'rapor_gor', label: 'Raporları Görüntüleme', desc: 'Operasyonel ve finansal rapor sekmesini açabilir.' },
+    { key: 'cari_gor', label: 'Cari Kartları Görüntüleme', desc: 'Firma cari bakiye ve ekstrelerini görüntüleyebilir.' },
+    { key: 'cari_yonet', label: 'Cari Kart & Hareket Düzenleme', desc: 'Cari kart açabilir, borç/tahsilat ekleyebilir veya silebilir.' },
+    { key: 'personel_yonet', label: 'Personel, Şifre & Rol Yönetimi', desc: 'Personel ekleyebilir, şifre/rol değiştirebilir ve yetki matrisini düzenleyebilir.' },
+    { key: 'log_gor', label: 'Log Kayıtlarını Görüntüleme', desc: 'Kullanıcı değişiklik ve yetkisiz deneme loglarını görebilir.' },
+    { key: 'ayar_yonet', label: 'Supabase Ayarları', desc: 'Bağlantı ayarlarını değiştirebilir.' }
+  ];
+
+  const DEFAULT_ROLE_PERMS = {
+    'ADMİN': ['kapi_giris','kayit_duzenle','is_emri_yonet','rapor_gor','cari_gor','cari_yonet','personel_yonet','log_gor','ayar_yonet'],
+    'OPERATÖR': ['kapi_giris','kayit_duzenle','is_emri_yonet','rapor_gor','cari_gor','log_gor'],
+    'MUHASEBE': ['rapor_gor','cari_gor','cari_yonet'],
+    'GÜVENLİK': ['kapi_giris','is_emri_yonet']
+  };
+
+  const DEFAULT_GOREV_ROL_MAP = {
+    'YÖNETİM': { defaultRole: 'ADMİN', allowedRoles: ['ADMİN', 'OPERATÖR'] },
+    'OPERASYON': { defaultRole: 'OPERATÖR', allowedRoles: ['OPERATÖR', 'ADMİN', 'GÜVENLİK'] },
+    'KAPI GÜVENLİK': { defaultRole: 'GÜVENLİK', allowedRoles: ['GÜVENLİK', 'OPERATÖR'] },
+    'MUHASEBE': { defaultRole: 'MUHASEBE', allowedRoles: ['MUHASEBE', 'ADMİN'] },
+    'KANTAR': { defaultRole: 'OPERATÖR', allowedRoles: ['OPERATÖR', 'GÜVENLİK'] }
+  };
   const LOGO_KEY = 'depo_custom_logo_v1';
   const EMBEDDED_SUPABASE_CONFIG = {
     url: 'https://bardqlpxdjinaflwmroi.supabase.co',
@@ -731,22 +930,46 @@
   let currentSession = safeParseJson(SESSION_KEY, null);
   let cariCards = safeParseJson(CARI_CARDS_KEY, []);
   let cariMovs = safeParseJson(CARI_MOVS_KEY, []);
+  let rolePerms = safeParseJson(ROLE_DEFS_KEY, DEFAULT_ROLE_PERMS);
+  let gorevRolMap = safeParseJson(GOREV_ROL_MAP_KEY, DEFAULT_GOREV_ROL_MAP);
   let supabaseClient = null;
   let draftProducts = [];
   let currentKapiPhotos = [];
   let currentProductPhotos = [];
+
+  // Düzenleme modalı state
+  let editKapiPhotos = [];
+  let editProductsDraft = [];
+  let editingProductIndex = -1;
+  let editProdPhotosDraft = [];
 
   if (!staffList.length) {
     staffList = [{ id: 'P-1', adSoyad: 'SİSTEM YÖNETİCİSİ', kullaniciAdi: 'ADMIN', sifre: '1234', telefon: '', gorev: 'YÖNETİM', rol: 'ADMİN', durum: 'AKTİF' }];
     safeSetStorage(STAFF_KEY, JSON.stringify(staffList));
   }
 
-  const toTrUpper = s => String(s || '').replace(/i/g, 'İ').replace(/ı/g, 'I').toLocaleUpperCase('tr-TR');
+  const toTrUpper = s => String(s || '')
+    .replace(/i/g, 'İ')
+    .replace(/ı/g, 'I')
+    .replace(/ğ/g, 'Ğ')
+    .replace(/ü/g, 'Ü')
+    .replace(/ş/g, 'Ş')
+    .replace(/ö/g, 'Ö')
+    .replace(/ç/g, 'Ç')
+    .toLocaleUpperCase('tr-TR');
   const normalizePlate = s => toTrUpper(s).replace(/\s+/g, '');
   const escapeHtml = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
   const getRecordPhotos = r => Array.isArray(r?.kapiFotolar) && r.kapiFotolar.length ? r.kapiFotolar.filter(Boolean) : (r?.kapiFoto ? [r.kapiFoto] : []);
   const getProductPhotos = u => Array.isArray(u?.fotolar) && u.fotolar.length ? u.fotolar.filter(Boolean) : (u?.irsaliyeFoto ? [u.irsaliyeFoto] : []);
-  const isAdminRole = () => ['ADMİN', 'ADMIN'].includes(toTrUpper(currentSession?.rol || ''));
+  const getRoleName = () => toTrUpper(currentSession?.rol || '');
+  const hasPermission = permKey => {
+    const r = getRoleName();
+    if (r === 'ADMİN' || r === 'ADMIN') return true;
+    const list = rolePerms[r] || [];
+    return list.includes(permKey);
+  };
+  const isAdminRole = () => ['ADMİN', 'ADMIN'].includes(getRoleName()) || hasPermission('cari_yonet');
+  const canEditRecords = () => hasPermission('kayit_duzenle');
   const formatUsdTryPair = (u, t) => !isAdminRole() ? 'YETKİ YOK' : `$${Number(u || 0).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} / ₺${Number(t || 0).toLocaleString('tr-TR', { maximumFractionDigits: 2 })}`;
 
   function showToast(msg) {
@@ -827,6 +1050,27 @@
     renderPhotoGallery(document.getElementById('urunFotoPreview'), currentProductPhotos, 'Ürün', i => { currentProductPhotos.splice(i, 1); document.getElementById('urunFotoInput').dispatchEvent(new Event('change')); });
   };
 
+  // Düzenleme modalı fotoğraf seçicileri
+  document.getElementById('btnEditKapiFile').onclick = () => triggerPhotoPicker(document.getElementById('editKapiFoto'), false);
+  document.getElementById('btnEditKapiCam').onclick = () => triggerPhotoPicker(document.getElementById('editKapiFoto'), true);
+  document.getElementById('editKapiFoto').onchange = async e => {
+    editKapiPhotos.push(...await readFilesAsDataUrls(e.target.files));
+    renderEditKapiPhotos();
+  };
+  function renderEditKapiPhotos() {
+    renderPhotoGallery(document.getElementById('editKapiFotoPreview'), editKapiPhotos, 'Kapı', i => { editKapiPhotos.splice(i, 1); renderEditKapiPhotos(); });
+  }
+
+  document.getElementById('btnEditProdFile').onclick = () => triggerPhotoPicker(document.getElementById('editProdFotoInput'), false);
+  document.getElementById('btnEditProdCam').onclick = () => triggerPhotoPicker(document.getElementById('editProdFotoInput'), true);
+  document.getElementById('editProdFotoInput').onchange = async e => {
+    editProdPhotosDraft.push(...await readFilesAsDataUrls(e.target.files));
+    renderEditProdPhotos();
+  };
+  function renderEditProdPhotos() {
+    renderPhotoGallery(document.getElementById('editProdFotoPreview'), editProdPhotosDraft, 'Ürün', i => { editProdPhotosDraft.splice(i, 1); renderEditProdPhotos(); });
+  }
+
   document.querySelectorAll('nav.tabs button').forEach(btn => {
     btn.onclick = () => {
       document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
@@ -877,7 +1121,15 @@
     const map = { Konteyner: 'konteynerNo', Mermer: 'mermerNo', Tank: 'tankNo', 'Diğer': 'digerAciklama' };
     const detayNo = toTrUpper((document.getElementById(map[nevi])?.value || '').trim());
     if (!detayNo) return showToast('Ürün No / Açıklama zorunludur!');
-    draftProducts.push({ nevi, altTip: altTipSelect.value || 'DİĞER', detayNo, fotolar: [...currentProductPhotos] });
+    draftProducts.push({
+      nevi,
+      altTip: altTipSelect.value || 'DİĞER',
+      detayNo,
+      muhurNo: toTrUpper((document.getElementById('muhurNo')?.value || '').trim()),
+      aciklama: toTrUpper((document.getElementById('mermerAciklama')?.value || document.getElementById('digerAciklama')?.value || '').trim()),
+      kantarAgirlik: parseFloat(document.getElementById('kantarAgirlik')?.value || '0') || 0,
+      fotolar: [...currentProductPhotos]
+    });
     currentProductPhotos = []; document.getElementById('urunFotoPreview').innerHTML = '';
     neviSelect.value = ''; neviSelect.dispatchEvent(new Event('change'));
     renderDraftProducts();
@@ -920,7 +1172,104 @@
     renderAll(); showToast('✅ Kayıt eklendi.');
   };
 
+  function renderEditProductsList() {
+    const list = document.getElementById('editProductsList');
+    if (!list) return;
+    if (!editProductsDraft.length) {
+      list.innerHTML = '<div style="color:var(--muted);font-size:0.84rem;">Bu kayıtta ürün yok. "➕ Ürün Ekle" ile ekleyebilirsiniz.</div>';
+      return;
+    }
+    list.innerHTML = editProductsDraft.map((u, idx) => {
+      const pCount = getProductPhotos(u).length;
+      return `
+        <div class="added-item">
+          <div>
+            <strong>${idx + 1}. ${escapeHtml(toTrUpper(u.nevi || 'DİĞER'))}</strong> — ${escapeHtml(u.detayNo || '-')}
+            ${u.muhurNo ? `<small> • Mühür: ${escapeHtml(u.muhurNo)}</small>` : ''}
+            ${u.kantarAgirlik ? `<small> • ${escapeHtml(String(u.kantarAgirlik))} kg</small>` : ''}
+            <small> • ${pCount} foto</small>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-secondary btn-sm" data-edit-prod="${idx}">Düzenle</button>
+            <button type="button" class="btn btn-danger btn-sm" data-del-prod="${idx}">Sil</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+    list.querySelectorAll('[data-edit-prod]').forEach(btn => {
+      btn.onclick = () => openEditProductEditor(parseInt(btn.dataset.editProd, 10));
+    });
+    list.querySelectorAll('[data-del-prod]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = parseInt(btn.dataset.delProd, 10);
+        editProductsDraft.splice(idx, 1);
+        if (editingProductIndex === idx) closeEditProductEditor();
+        renderEditProductsList();
+      };
+    });
+  }
+
+  function openEditProductEditor(idx) {
+    if (!canEditRecords()) return showToast('❌ Ürün düzenleme için ADMİN veya OPERATÖR yetkisi gerekir!');
+    const box = document.getElementById('editProductEditorBox');
+    if (idx === -1) {
+      editingProductIndex = -1;
+      document.getElementById('editProdEditorTitle').textContent = 'Yeni Ürün Ekle';
+      document.getElementById('editProdNevi').value = 'Konteyner';
+      document.getElementById('editProdAltTip').value = 'DİĞER';
+      document.getElementById('editProdDetayNo').value = '';
+      document.getElementById('editProdMuhurNo').value = '';
+      document.getElementById('editProdAciklama').value = '';
+      document.getElementById('editProdKantar').value = '';
+      editProdPhotosDraft = [];
+    } else {
+      const u = editProductsDraft[idx];
+      if (!u) return;
+      editingProductIndex = idx;
+      document.getElementById('editProdEditorTitle').textContent = `Ürün #${idx + 1} Düzenle`;
+      document.getElementById('editProdNevi').value = u.nevi || 'Konteyner';
+      document.getElementById('editProdAltTip').value = u.altTip || 'DİĞER';
+      document.getElementById('editProdDetayNo').value = u.detayNo || '';
+      document.getElementById('editProdMuhurNo').value = u.muhurNo || '';
+      document.getElementById('editProdAciklama').value = u.aciklama || '';
+      document.getElementById('editProdKantar').value = u.kantarAgirlik ?? '';
+      editProdPhotosDraft = [...getProductPhotos(u)];
+    }
+    renderEditProdPhotos();
+    box.style.display = 'block';
+  }
+  function closeEditProductEditor() {
+    editingProductIndex = -1;
+    editProdPhotosDraft = [];
+    document.getElementById('editProductEditorBox').style.display = 'none';
+  }
+  document.getElementById('btnEditAddProductRow').onclick = () => openEditProductEditor(-1);
+  document.getElementById('btnCancelEditProd').onclick = closeEditProductEditor;
+  document.getElementById('btnApplyEditProd').onclick = () => {
+    const detayNo = toTrUpper(document.getElementById('editProdDetayNo').value.trim());
+    if (!detayNo) return showToast('Ürün / Konteyner / Mermer / Tank No zorunludur!');
+    const item = {
+      ...(editingProductIndex >= 0 ? editProductsDraft[editingProductIndex] : {}),
+      nevi: document.getElementById('editProdNevi').value,
+      altTip: document.getElementById('editProdAltTip').value,
+      detayNo,
+      muhurNo: toTrUpper(document.getElementById('editProdMuhurNo').value.trim()),
+      aciklama: toTrUpper(document.getElementById('editProdAciklama').value.trim()),
+      kantarAgirlik: parseFloat(document.getElementById('editProdKantar').value || '0') || 0,
+      fotolar: [...editProdPhotosDraft]
+    };
+    if (editingProductIndex >= 0) editProductsDraft[editingProductIndex] = item;
+    else editProductsDraft.push(item);
+    closeEditProductEditor();
+    renderEditProductsList();
+    showToast('✅ Ürün satırı güncellendi.');
+  };
+
   function openEditRecordModal(recId) {
+    if (!canEditRecords()) {
+      addLog('YETKİSİZ DÜZENLEME DENEMESİ', `Kayıt ID: ${recId}`);
+      return showToast('❌ Kayıt düzenleme için ADMİN veya OPERATÖR yetkisi gerekir!');
+    }
     const rec = records.find(r => String(r.id) === String(recId));
     if (!rec) return showToast('Kayıt bulunamadı.');
     document.getElementById('editRecId').value = rec.id;
@@ -932,14 +1281,20 @@
     document.getElementById('editSurucu').value = rec.surucu || '';
     document.getElementById('editDurum').value = rec.durum || 'GİRİŞ YAPILDI';
     document.getElementById('editNotlar').value = rec.notlar || '';
+    editKapiPhotos = [...getRecordPhotos(rec)];
+    editProductsDraft = JSON.parse(JSON.stringify(Array.isArray(rec.urunler) ? rec.urunler : []));
+    closeEditProductEditor();
+    renderEditKapiPhotos();
+    renderEditProductsList();
     document.getElementById('editRecordModal').classList.add('open');
   }
-  function closeEditRecordModal() { document.getElementById('editRecordModal').classList.remove('open'); }
+  function closeEditRecordModal() { closeEditProductEditor(); document.getElementById('editRecordModal').classList.remove('open'); }
   document.getElementById('btnCloseEditModal').onclick = closeEditRecordModal;
   document.getElementById('btnCancelEditModal').onclick = closeEditRecordModal;
 
   document.getElementById('editRecordForm').onsubmit = async e => {
     e.preventDefault();
+    if (!canEditRecords()) return showToast('❌ Kayıt düzenleme için ADMİN veya OPERATÖR yetkisi gerekir!');
     const id = document.getElementById('editRecId').value;
     const idx = records.findIndex(r => String(r.id) === String(id));
     if (idx === -1) return;
@@ -953,15 +1308,17 @@
       surucu: toTrUpper(document.getElementById('editSurucu').value.trim()),
       durum: document.getElementById('editDurum').value,
       notlar: toTrUpper(document.getElementById('editNotlar').value.trim()),
+      kapiFotolar: [...editKapiPhotos],
+      urunler: JSON.parse(JSON.stringify(editProductsDraft)),
       updated_at: new Date().toISOString()
     };
     records[idx] = updated;
     safeSetStorage(STORAGE_KEY, JSON.stringify(records));
     await syncSingleRecordToSupabase(updated);
-    addLog('KAYIT DÜZENLENDİ', `${updated.aracPlaka} (${updated.id})`);
+    addLog('KAYIT DÜZENLENDİ', `${updated.aracPlaka} (${updated.urunler.length} ürün)`);
     closeEditRecordModal();
     renderAll();
-    showToast('✅ Kayıt güncellendi.');
+    showToast('✅ Kayıt ve ürünler güncellendi.');
   };
 
   function showDetailModal(title, sub, sections, editRecId = null) {
@@ -976,7 +1333,7 @@
     });
     const btnEdit = document.getElementById('btnDetailEdit');
     if (btnEdit) {
-      if (editRecId) {
+      if (editRecId && canEditRecords()) {
         btnEdit.style.display = 'inline-flex';
         btnEdit.onclick = () => {
           document.getElementById('detailModal').classList.remove('open');
@@ -998,6 +1355,7 @@
     const yonQ = document.getElementById('filterYon')?.value || '';
     const neviQ = document.getElementById('filterNevi')?.value || '';
     const groupMode = document.getElementById('filterGroupMode')?.value || 'RECORD';
+    const canEdit = canEditRecords();
 
     const list = (records || []).filter(r => {
       if (yonQ && r.yon !== yonQ) return false;
@@ -1038,7 +1396,7 @@
           <td>${urunOzeti}</td>
           <td>${fotoHtml}</td>
           <td class="action-cell">
-            <button type="button" class="btn btn-primary btn-sm" onclick="openEditRecordModal('${escapeHtml(r.id)}')">✏️ Düzenle</button>
+            ${canEdit ? `<button type="button" class="btn btn-primary btn-sm" onclick="openEditRecordModal('${escapeHtml(r.id)}')">✏️ Düzenle</button>` : ''}
             <button type="button" class="btn btn-secondary btn-sm" onclick='showDetailModal("Hareket Kaydı","${escapeHtml(r.firma || "")} / ${escapeHtml(r.aracPlaka || "")}",${detailSections},"${escapeHtml(r.id)}")'>Detay</button>
           </td>
         </tr>
@@ -1053,6 +1411,7 @@
     const firmaQ = toTrUpper((document.getElementById('ieFirma')?.value || '').trim());
     const yonQ = document.getElementById('ieYon')?.value || '';
     const durumQ = document.getElementById('ieDurum')?.value || '';
+    const canEdit = canEditRecords();
 
     const filtered = (records || []).filter(r => {
       if (yonQ && r.yon !== yonQ) return false;
@@ -1074,7 +1433,7 @@
         <td>${escapeHtml((r.urunler || []).map(u => u.detayNo || u.nevi).join(', ') || '-')}</td>
         <td>${escapeHtml(r.durum || 'GİRİŞ YAPILDI')}</td>
         <td class="action-cell">
-          <button type="button" class="btn btn-primary btn-sm" onclick="openEditRecordModal('${escapeHtml(r.id)}')">✏️ Düzenle</button>
+          ${canEdit ? `<button type="button" class="btn btn-primary btn-sm" onclick="openEditRecordModal('${escapeHtml(r.id)}')">✏️ Düzenle</button>` : ''}
           <button type="button" class="btn btn-secondary btn-sm" onclick="showDetailModal('İş Emri','${escapeHtml(r.firma || '')}',[{label:'Plaka',text:'${escapeHtml(r.aracPlaka || '')}'}],'${escapeHtml(r.id)}')">Detay</button>
         </td>
       </tr>
@@ -1285,13 +1644,241 @@
     document.getElementById('statUrunToplam').textContent = records.reduce((s, r) => s + (r.urunler?.length || 0), 0);
   }
   function renderPersonel() {
+    const canManage = hasPermission('personel_yonet');
     document.getElementById('perCountText').textContent = `${staffList.length} PERSONEL`;
-    document.getElementById('personelTbody').innerHTML = staffList.map(p => `<tr><td>${escapeHtml(p.adSoyad)}</td><td>${escapeHtml(p.kullaniciAdi)}</td><td>${escapeHtml(p.telefon || '-')}</td><td>${escapeHtml(p.gorev || '-')}</td><td>${escapeHtml(p.rol)}</td></tr>`).join('');
+    document.getElementById('personelTbody').innerHTML = staffList.map(p => `
+      <tr>
+        <td><strong>${escapeHtml(p.adSoyad)}</strong></td>
+        <td>${escapeHtml(p.kullaniciAdi)}</td>
+        <td>${escapeHtml(p.telefon || '-')}</td>
+        <td>${escapeHtml(p.gorev || '-')}</td>
+        <td>${escapeHtml(p.rol)}</td>
+        <td>${escapeHtml(p.durum || 'AKTİF')}</td>
+        <td>${canManage ? `<button type="button" class="btn btn-secondary btn-sm" onclick="editPersonelRow('${escapeHtml(p.id)}')">Düzenle</button>` : '-'}</td>
+      </tr>
+    `).join('');
   }
   function renderLogs() {
     document.getElementById('logsTbody').innerHTML = logs.map(l => `<tr><td>${escapeHtml(l.time)}</td><td>${escapeHtml(l.user)}</td><td>${escapeHtml(l.role)}</td><td>${escapeHtml(l.action)}</td><td>${escapeHtml(l.detail)}</td></tr>`).join('');
   }
-  function renderAll() { populateDatalists(); renderStats(); renderRecords(); renderIsEmirleri(); renderPersonel(); renderLogs(); renderReports(); renderCariKartlar(); }
+  const PLATE_INPUT_IDS = ['aracPlaka', 'dorsePlaka', 'editAracPlaka', 'editDorsePlaka', 'filterSearch', 'ieSearch', 'itemSearchNo'];
+  document.addEventListener('input', e => {
+    const el = e.target;
+    if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return;
+    if (el.type === 'password' || el.classList.contains('no-upper') || el.type === 'email' || el.type === 'url' || el.type === 'date' || el.type === 'datetime-local' || el.type === 'number') return;
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    let nextVal = toTrUpper(el.value);
+    if (PLATE_INPUT_IDS.includes(el.id)) {
+      nextVal = nextVal.replace(/\s+/g, '');
+    }
+    if (nextVal !== el.value) {
+      el.value = nextVal;
+      if (typeof start === 'number' && typeof end === 'number') {
+        const diff = nextVal.length - el.value.length;
+        try { el.setSelectionRange(Math.max(0, start + diff), Math.max(0, end + diff)); } catch (_) {}
+      }
+    }
+  }, true);
+
+  function renderRoleSelects() {
+    const roles = Object.keys(rolePerms || {});
+    if (!roles.includes('ADMİN')) roles.unshift('ADMİN');
+    const perRolSel = document.getElementById('perRol');
+    const mapDefSel = document.getElementById('mapDefaultRolSelect');
+    const permRolSel = document.getElementById('permRolSelect');
+    const optsHtml = roles.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
+    if (perRolSel) {
+      const prev = perRolSel.value;
+      perRolSel.innerHTML = optsHtml;
+      if (prev && roles.includes(prev)) perRolSel.value = prev;
+    }
+    if (mapDefSel) {
+      const prev = mapDefSel.value;
+      mapDefSel.innerHTML = optsHtml;
+      if (prev && roles.includes(prev)) mapDefSel.value = prev;
+    }
+    if (permRolSel) {
+      const prev = permRolSel.value;
+      permRolSel.innerHTML = optsHtml;
+      if (prev && roles.includes(prev)) permRolSel.value = prev;
+    }
+  }
+
+  function renderGorevRolMap() {
+    const gorev = document.getElementById('mapGorevSelect')?.value || 'YÖNETİM';
+    const cfg = gorevRolMap[gorev] || { defaultRole: 'OPERATÖR', allowedRoles: ['OPERATÖR'] };
+    const roles = Object.keys(rolePerms || {});
+    const defSel = document.getElementById('mapDefaultRolSelect');
+    if (defSel && roles.includes(cfg.defaultRole)) defSel.value = cfg.defaultRole;
+
+    const checksWrap = document.getElementById('mapAllowedRolesChecks');
+    if (checksWrap) {
+      checksWrap.innerHTML = roles.map(r => {
+        const checked = (cfg.allowedRoles || []).includes(r) ? 'checked' : '';
+        return `<label style="display:inline-flex;align-items:center;gap:6px;font-size:0.86rem;cursor:pointer;"><input type="checkbox" class="chk-allowed-role" value="${escapeHtml(r)}" ${checked} /> ${escapeHtml(r)}</label>`;
+      }).join('');
+    }
+
+    const tbody = document.getElementById('gorevRolMapTbody');
+    if (tbody) {
+      tbody.innerHTML = Object.keys(gorevRolMap).map(g => {
+        const item = gorevRolMap[g];
+        return `<tr><td><strong>${escapeHtml(g)}</strong></td><td>${escapeHtml(item.defaultRole || '-')}</td><td>${escapeHtml((item.allowedRoles || []).join(', ') || '-')}</td></tr>`;
+      }).join('');
+    }
+  }
+
+  function renderRolePermissionsMatrix() {
+    const rol = document.getElementById('permRolSelect')?.value || 'ADMİN';
+    const granted = new Set(rolePerms[rol] || []);
+    const tbody = document.getElementById('rolePermissionsTbody');
+    if (!tbody) return;
+    tbody.innerHTML = PERMISSION_CATALOG.map(p => `
+      <tr>
+        <td><strong>${escapeHtml(p.label)}</strong></td>
+        <td style="color:var(--muted);">${escapeHtml(p.desc)}</td>
+        <td><input type="checkbox" class="chk-role-perm" data-perm="${escapeHtml(p.key)}" ${granted.has(p.key) ? 'checked' : ''} /></td>
+      </tr>
+    `).join('');
+  }
+
+  function syncRoleOptionsForGorev() {
+    const gorev = document.getElementById('perGorev')?.value || 'OPERASYON';
+    const cfg = gorevRolMap[gorev];
+    const perRolSel = document.getElementById('perRol');
+    if (!perRolSel) return;
+    const allRoles = Object.keys(rolePerms || {});
+    const allowed = cfg?.allowedRoles?.length ? cfg.allowedRoles : allRoles;
+    perRolSel.innerHTML = allowed.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
+    if (cfg?.defaultRole && allowed.includes(cfg.defaultRole)) {
+      perRolSel.value = cfg.defaultRole;
+    }
+  }
+
+  document.getElementById('perGorev')?.addEventListener('change', syncRoleOptionsForGorev);
+  document.getElementById('mapGorevSelect')?.addEventListener('change', renderGorevRolMap);
+  document.getElementById('permRolSelect')?.addEventListener('change', renderRolePermissionsMatrix);
+
+  document.getElementById('btnSaveGorevRolMap')?.addEventListener('click', () => {
+    if (!hasPermission('personel_yonet')) return showToast('❌ Görev-Rol eşleştirme için yetkiniz yok!');
+    const gorev = document.getElementById('mapGorevSelect').value;
+    const defaultRole = document.getElementById('mapDefaultRolSelect').value;
+    const allowedRoles = Array.from(document.querySelectorAll('.chk-allowed-role:checked')).map(c => c.value);
+    if (!allowedRoles.includes(defaultRole)) allowedRoles.unshift(defaultRole);
+    gorevRolMap[gorev] = { defaultRole, allowedRoles };
+    safeSetStorage(GOREV_ROL_MAP_KEY, JSON.stringify(gorevRolMap));
+    addLog('GÖREV ROL EŞLEŞTİRME', `${gorev} -> ${defaultRole}`);
+    renderGorevRolMap();
+    syncRoleOptionsForGorev();
+    showToast('✅ Görev-Rol eşleştirmesi kaydedildi.');
+  });
+
+  document.getElementById('btnAddRole')?.addEventListener('click', () => {
+    if (!hasPermission('personel_yonet')) return showToast('❌ Rol ekleme için yetkiniz yok!');
+    const name = toTrUpper(document.getElementById('newRoleNameInput').value.trim()).replace(/\s+/g, '_');
+    if (!name) return showToast('Rol adı giriniz!');
+    if (!rolePerms[name]) rolePerms[name] = ['kapi_giris'];
+    safeSetStorage(ROLE_DEFS_KEY, JSON.stringify(rolePerms));
+    document.getElementById('newRoleNameInput').value = '';
+    renderRoleSelects();
+    document.getElementById('permRolSelect').value = name;
+    renderRolePermissionsMatrix();
+    renderGorevRolMap();
+    addLog('YENİ ROL EKLENDİ', name);
+    showToast('✅ Yeni rol eklendi.');
+  });
+
+  document.getElementById('btnSaveRolePermissions')?.addEventListener('click', () => {
+    if (!hasPermission('personel_yonet')) return showToast('❌ Rol yetkisi kaydetme için yetkiniz yok!');
+    const rol = document.getElementById('permRolSelect').value;
+    const selected = Array.from(document.querySelectorAll('.chk-role-perm:checked')).map(c => c.dataset.perm);
+    rolePerms[rol] = selected;
+    safeSetStorage(ROLE_DEFS_KEY, JSON.stringify(rolePerms));
+    addLog('ROL YETKİSİ GÜNCELLENDİ', `${rol} (${selected.length} yetki)`);
+    renderAll();
+    showToast('✅ Rol yetkileri kaydedildi.');
+  });
+
+  document.getElementById('btnResetDefaultRoles')?.addEventListener('click', () => {
+    if (!hasPermission('personel_yonet')) return showToast('❌ Yetkiniz yok!');
+    rolePerms = JSON.parse(JSON.stringify(DEFAULT_ROLE_PERMS));
+    gorevRolMap = JSON.parse(JSON.stringify(DEFAULT_GOREV_ROL_MAP));
+    safeSetStorage(ROLE_DEFS_KEY, JSON.stringify(rolePerms));
+    safeSetStorage(GOREV_ROL_MAP_KEY, JSON.stringify(gorevRolMap));
+    renderRoleSelects();
+    renderGorevRolMap();
+    renderRolePermissionsMatrix();
+    syncRoleOptionsForGorev();
+    showToast('✅ Varsayılan rol tanımları geri yüklendi.');
+  });
+
+  document.getElementById('personelForm')?.addEventListener('submit', e => {
+    e.preventDefault();
+    if (!hasPermission('personel_yonet')) return showToast('❌ Personel yönetimi için yetkiniz yok!');
+    const editId = document.getElementById('perEditId').value;
+    const adSoyad = toTrUpper(document.getElementById('perAdSoyad').value.trim());
+    const kullaniciAdi = toTrUpper(document.getElementById('perKod').value.trim()).replace(/\s+/g, '');
+    const telefon = document.getElementById('perTelefon').value.trim();
+    const gorev = document.getElementById('perGorev').value;
+    const rol = document.getElementById('perRol').value;
+    const sifre = document.getElementById('perSifre').value;
+    const durum = document.getElementById('perDurum').value;
+    if (!adSoyad || !kullaniciAdi || sifre.length < 4) return showToast('Ad soyad, kod ve en az 4 karakter şifre zorunludur!');
+
+    if (editId) {
+      const idx = staffList.findIndex(p => String(p.id) === String(editId));
+      if (idx !== -1) {
+        staffList[idx] = { ...staffList[idx], adSoyad, kullaniciAdi, telefon, gorev, rol, sifre, durum };
+        addLog('PERSONEL GÜNCELLENDİ', `${kullaniciAdi} (${rol})`);
+      }
+    } else {
+      if (staffList.some(p => toTrUpper(p.kullaniciAdi) === kullaniciAdi)) return showToast('Bu kullanıcı kodu zaten kayıtlı!');
+      staffList.unshift({ id: 'P-' + Date.now(), adSoyad, kullaniciAdi, telefon, gorev, rol, sifre, durum });
+      addLog('PERSONEL EKLENDİ', `${kullaniciAdi} (${rol})`);
+    }
+    safeSetStorage(STAFF_KEY, JSON.stringify(staffList));
+    document.getElementById('personelForm').reset();
+    document.getElementById('perEditId').value = '';
+    syncRoleOptionsForGorev();
+    renderPersonel();
+    showToast('✅ Personel kaydedildi.');
+  });
+
+  document.getElementById('btnResetPersonel')?.addEventListener('click', () => {
+    document.getElementById('personelForm').reset();
+    document.getElementById('perEditId').value = '';
+    syncRoleOptionsForGorev();
+  });
+
+  window.editPersonelRow = id => {
+    if (!hasPermission('personel_yonet')) return showToast('❌ Yetkiniz yok!');
+    const p = staffList.find(x => String(x.id) === String(id));
+    if (!p) return;
+    document.getElementById('perEditId').value = p.id;
+    document.getElementById('perAdSoyad').value = p.adSoyad || '';
+    document.getElementById('perKod').value = p.kullaniciAdi || '';
+    document.getElementById('perTelefon').value = p.telefon || '';
+    document.getElementById('perGorev').value = p.gorev || 'OPERASYON';
+    syncRoleOptionsForGorev();
+    document.getElementById('perRol').value = p.rol || 'OPERATÖR';
+    document.getElementById('perSifre').value = p.sifre || '';
+    document.getElementById('perDurum').value = p.durum || 'AKTİF';
+  };
+
+  function renderAll() {
+    populateDatalists();
+    renderRoleSelects();
+    renderStats();
+    renderRecords();
+    renderIsEmirleri();
+    renderPersonel();
+    renderGorevRolMap();
+    renderRolePermissionsMatrix();
+    renderLogs();
+    renderReports();
+    renderCariKartlar();
+  }
 
   ['filterSearch', 'filterYon', 'filterNevi', 'filterGroupMode'].forEach(id => {
     document.getElementById(id)?.addEventListener('input', renderRecords);
@@ -1311,7 +1898,7 @@
     e.preventDefault();
     const u = toTrUpper(document.getElementById('loginUser').value.trim());
     const p = document.getElementById('loginPass').value;
-    const found = staffList.find(x => x.kullaniciAdi === u && x.sifre === p);
+    const found = staffList.find(x => toTrUpper(x.kullaniciAdi) === u && x.sifre === p && (x.durum || 'AKTİF') === 'AKTİF');
     if (!found) return showToast('❌ Hatalı giriş!');
     currentSession = { id: found.id, adSoyad: found.adSoyad || found.kullaniciAdi, kullaniciAdi: found.kullaniciAdi, rol: found.rol || 'GÜVENLİK' };
     safeSetStorage(SESSION_KEY, JSON.stringify(currentSession));
@@ -1370,6 +1957,8 @@
   const DEFAULT_LOGO = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxMjAgMTIwJz48Y2lyY2xlIGN4PSc2MCcgY3k9JzYwJyByPSc1OCcgZmlsbD0nIzBmMTcyYScvPjx0ZXh0IHg9JzYwJyB5PSc2OCcgdGV4dC1hbmNob3I9J21pZGRsZScgZm9udC1mYW1pbHk9J0FyaWFsLHNhbnMtc2VyaWYnIGZvbnQtd2VpZ2h0PSc4MDAnIGZvbnQtc2l6ZT0nMjYnIGZpbGw9JyNmNTllMGInPkxPQ0E8L3RleHQ+PC9zdmc+";
   document.querySelectorAll('.app-logo-img').forEach(img => { img.src = localStorage.getItem(LOGO_KEY) || DEFAULT_LOGO; });
 
+  renderRoleSelects();
+  syncRoleOptionsForGorev();
   initDateTimeDefaults(false);
   initSupabase();
   updateAuthUI();
