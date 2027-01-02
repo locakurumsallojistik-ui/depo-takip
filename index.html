@@ -362,6 +362,66 @@
       .detail-rec-card { flex-direction: column; gap: 8px; padding: 10px; }
       .detail-rec-actions { width: 100%; }
       .detail-rec-actions .btn { flex: 1 1 auto; text-align: center; }
+      /* Tablolarda mobil kart görünümü */
+      .table-responsive { overflow-x: visible; }
+      table.mobile-card-ready,
+      table.mobile-card-ready thead,
+      table.mobile-card-ready tbody,
+      table.mobile-card-ready th,
+      table.mobile-card-ready td,
+      table.mobile-card-ready tr { display: block; width: 100%; }
+      table.mobile-card-ready thead { display: none; }
+      table.mobile-card-ready tr {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-bottom: 10px;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      }
+      table.mobile-card-ready td {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 6px 0;
+        border-bottom: 1px solid #f1f5f9;
+        text-align: right;
+        word-break: break-word;
+      }
+      table.mobile-card-ready td:last-child { border-bottom: none; padding-bottom: 0; }
+      table.mobile-card-ready td::before {
+        content: attr(data-label);
+        font-weight: 700;
+        font-size: 0.76rem;
+        color: var(--muted);
+        text-align: left;
+        flex: 0 0 112px;
+      }
+      table.mobile-card-ready td[colspan] {
+        display: block;
+        text-align: center;
+        border-bottom: none;
+      }
+      table.mobile-card-ready td[colspan]::before { content: none; }
+      table.mobile-card-ready td .row-thumbs { justify-content: flex-end; }
+      table.mobile-card-ready td .action-cell { width: 100%; min-width: 0; }
+      /* İlk satırı kart başlığı gibi öne çıkar */
+      table.mobile-card-ready tr:not(:has(td[colspan])) td:first-child {
+        background: #f8fafc;
+        margin: -10px -12px 6px -12px;
+        padding: 9px 12px;
+        width: calc(100% + 24px);
+        border-radius: 9px 9px 0 0;
+        border-bottom: 1px solid #e2e8f0;
+        font-weight: 800;
+        color: var(--primary);
+        align-items: center;
+      }
+      table.mobile-card-ready tr:not(:has(td[colspan])) td:first-child::before {
+        color: var(--accent);
+        font-size: 0.74rem;
+      }
     }
 
     @media print {
@@ -427,7 +487,7 @@
   <div class="brand">
     <img class="brand-logo app-logo-img" alt="LOCA KURUMSAL Logo" title="Logoyu büyüt" />
     <span>LOCA KURUMSAL</span>
-    <span class="badge">v3.88 • Realtime Abonelik Kontrolü & Otomatik Toparlanma</span>
+    <span class="badge">v3.88 • Mobil Kart Başlık Vurgulu</span>
   </div>
   <div class="header-controls">
     <div class="status-dot">
@@ -3586,6 +3646,41 @@
     if (navigator.onLine) {
       flushDeleteQueue().then(() => flushRetryQueue()).then(() => pullRecordsFromSupabase());
     }
+  });
+
+  function stampMobileTableLabels() {
+    document.querySelectorAll('table').forEach(tbl => {
+      const headers = Array.from(tbl.querySelectorAll('thead th')).map(th => th.textContent.trim());
+      if (!headers.length) return;
+      tbl.classList.add('mobile-card-ready');
+      tbl.querySelectorAll('tbody tr').forEach(tr => {
+        const cells = Array.from(tr.children).filter(el => el.tagName === 'TD');
+        if (cells.length === 1 && cells[0].hasAttribute('colspan')) return;
+        cells.forEach((td, idx) => {
+          if (headers[idx] && td.getAttribute('data-label') !== headers[idx]) {
+            td.setAttribute('data-label', headers[idx]);
+          }
+        });
+      });
+    });
+  }
+  window.stampMobileTableLabels = stampMobileTableLabels;
+
+  const origRenderAll = typeof renderAll === 'function' ? renderAll : null;
+  if (origRenderAll) {
+    renderAll = function() {
+      origRenderAll();
+      stampMobileTableLabels();
+    };
+  }
+
+  let mobileStampTimer = null;
+  const tbodyObserver = new MutationObserver(() => {
+    clearTimeout(mobileStampTimer);
+    mobileStampTimer = setTimeout(stampMobileTableLabels, 30);
+  });
+  document.querySelectorAll('table tbody').forEach(tb => {
+    tbodyObserver.observe(tb, { childList: true, subtree: false });
   });
 
   records = (records || []).map(ensureProductIds);
