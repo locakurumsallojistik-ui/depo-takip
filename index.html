@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Depo &amp; Lojistik Yönetim Sistemi (v3.98.v17)</title>
+  <title>Depo &amp; Lojistik Yönetim Sistemi (v3.98.v18)</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   
@@ -271,7 +271,7 @@
         <img class="app-logo-img" alt="Logo" style="width:52px;height:52px;border-radius:50%;object-fit:cover;background:#0f172a;" />
         <div>
           <h2 style="margin:0;font-size:1.15rem;color:#0f172a;">Depo &amp; Lojistik Giriş</h2>
-          <div style="font-size:0.8rem;color:#64748b;">v3.98.v17 • Supabase Realtime</div>
+          <div style="font-size:0.8rem;color:#64748b;">v3.98.v18 • Supabase Realtime</div>
         </div>
       </div>
       <form id="loginForm" autocomplete="off">
@@ -1037,7 +1037,7 @@
   <div class="op-modal-card" role="dialog" aria-modal="true" aria-labelledby="queueModalTitle" style="max-width:720px;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid #e2e8f0;">
       <div>
-        <h3 id="queueModalTitle" style="color:var(--primary);">Senkronizasyon Kuyruğu (v3.98.v17)</h3>
+        <h3 id="queueModalTitle" style="color:var(--primary);">Senkronizasyon Kuyruğu (v3.98.v18)</h3>
         <div id="queueModalSummary" style="font-size:0.82rem;color:var(--muted);">Kontrol ediliyor...</div>
       </div>
       <button type="button" class="btn btn-secondary btn-sm" id="btnCloseQueueModal">Kapat</button>
@@ -1241,6 +1241,9 @@
   const CARI_DELETE_QUEUE_KEY = 'depo_cari_delete_queue_v398';
   let cariDeleteQueue = safeParseJson(CARI_DELETE_QUEUE_KEY, []);
   if (!Array.isArray(cariDeleteQueue)) cariDeleteQueue = [];
+  const LOG_QUEUE_KEY = 'depo_log_queue_v39818';
+  let logQueue = safeParseJson(LOG_QUEUE_KEY, []);
+  if (!Array.isArray(logQueue)) logQueue = [];
   let isSyncingSecondaryTables = false;
   let supabaseClient = null;
   let draftProducts = [];
@@ -2221,7 +2224,7 @@ function stampMobileTableLabels() {
 
     try {
       supabaseClient = window.supabase.createClient(url, anonKey, {
-        auth: { persistSession: false, autoRefreshToken: false }
+        auth: { persistSession: true, autoRefreshToken: true }
       });
       await pullSupabaseRecords(false);
       await pullSecondarySupabaseData(false);
@@ -2385,7 +2388,25 @@ function stampMobileTableLabels() {
       cariDeleteQueue = remainingCariDel;
       safeSetStorage(CARI_DELETE_QUEUE_KEY, JSON.stringify(cariDeleteQueue));
     }
-    setSyncStatus(true, `Supabase Bağlı (${retryQueue.length + deleteQueue.length + cariDeleteQueue.length} kuyruk)`);
+    if (logQueue.length) {
+      const remainingLogs = [];
+      for (const item of logQueue) {
+        const { error } = await supabaseClient.from(LOGS_TABLE).upsert({
+          id: String(item.id),
+          iso_time: item.isoTime || new Date().toISOString(),
+          month_key: item.monthKey || new Date().toISOString().slice(0, 7),
+          user_name: item.user || 'SİSTEM',
+          role_name: normalizeRoleFilter(item.role),
+          action: item.action || '',
+          detail: item.detail || '',
+          payload: item
+        }, { onConflict: 'id' });
+        if (error) remainingLogs.push(item);
+      }
+      logQueue = remainingLogs;
+      safeSetStorage(LOG_QUEUE_KEY, JSON.stringify(logQueue));
+    }
+    setSyncStatus(true, `Supabase Bağlı (${retryQueue.length + deleteQueue.length + cariDeleteQueue.length + logQueue.length} kuyruk)`);
   }
 
   async function compressImageFile(file, maxSide = 1280, quality = 0.78) {
@@ -2462,7 +2483,12 @@ function stampMobileTableLabels() {
   }
 
   async function syncLogEntryCloud(entry) {
-    if (!supabaseClient || !entry) return;
+    if (!entry) return;
+    if (!supabaseClient) {
+      logQueue.push(entry);
+      safeSetStorage(LOG_QUEUE_KEY, JSON.stringify(logQueue.slice(-100)));
+      return;
+    }
     const row = {
       id: String(entry.id),
       iso_time: entry.isoTime || new Date().toISOString(),
@@ -2473,7 +2499,11 @@ function stampMobileTableLabels() {
       detail: entry.detail || '',
       payload: entry
     };
-    await supabaseClient.from(LOGS_TABLE).upsert(row, { onConflict: 'id' });
+    const { error } = await supabaseClient.from(LOGS_TABLE).upsert(row, { onConflict: 'id' });
+    if (error) {
+      logQueue.push(entry);
+      safeSetStorage(LOG_QUEUE_KEY, JSON.stringify(logQueue.slice(-100)));
+    }
   }
 
   function mapRowToCariCard(row) {
@@ -2655,22 +2685,64 @@ function stampMobileTableLabels() {
     document.getElementById('forgotBox').style.display = 'none';
     document.getElementById('loginBox').style.display = 'block';
   });
-  document.getElementById('loginForm')?.addEventListener('submit', e => {
+  document.getElementById('loginForm')?.addEventListener('submit', async e => {
     e.preventDefault();
     const code = toTrUpper((document.getElementById('loginUser')?.value || '').trim());
     const pass = (document.getElementById('loginPass')?.value || '').trim();
-    const user = staffList.find(p => toTrUpper(p.kullaniciAdi) === code && String(p.sifre) === pass && (p.durum || 'AKTİF') === 'AKTİF');
-    if (!user) {
-      addLog('BAŞARISIZ GİRİŞ', code || '-');
-      return showToast('Kullanıcı kodu veya şifre hatalı.');
+    const btn = e.target.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
+
+    try {
+      // 1) Öncelik: Supabase Auth (kurum içi e-posta eşlemesiyle)
+      if (supabaseClient) {
+        const email = code.includes('@') ? code.toLowerCase() : `${code.toLowerCase()}@depo.local`;
+        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
+        if (!error && data?.user) {
+          const { data: prof } = await supabaseClient
+            .from('user_profiles')
+            .select('role, is_active')
+            .eq('user_id', data.user.id)
+            .single();
+
+          if (!prof || !prof.is_active) {
+            await supabaseClient.auth.signOut();
+            return showToast('Hesabınız pasif veya profil tanımı eksik.');
+          }
+
+          currentSession = {
+            id: data.user.id,
+            adSoyad: data.user.user_metadata?.full_name || code,
+            kullaniciAdi: code,
+            rol: toTrUpper(prof.role || 'OPERATÖR')
+          };
+          safeSetStorage(SESSION_KEY, JSON.stringify(currentSession));
+          safeSetStorage('depo_aktif_oturum_v3', JSON.stringify(currentSession));
+          addLog('GİRİŞ YAPILDI (AUTH)', `${code} (${currentSession.rol})`);
+          renderAuthState();
+          await pullSupabaseRecords(false);
+          await pullSecondarySupabaseData(false);
+          await flushQueues();
+          renderAll();
+          return showToast(`Hoş geldiniz, ${currentSession.adSoyad}.`);
+        }
+      }
+
+      // 2) Yerel geçiş modu (Auth hesabı henüz açılmamışsa)
+      const user = staffList.find(p => toTrUpper(p.kullaniciAdi) === code && String(p.sifre) === pass && (p.durum || 'AKTİF') === 'AKTİF');
+      if (!user) {
+        addLog('BAŞARISIZ GİRİŞ', code || '-');
+        return showToast('Kullanıcı kodu veya şifre hatalı.');
+      }
+      currentSession = { id: user.id, adSoyad: user.adSoyad, kullaniciAdi: user.kullaniciAdi, rol: toTrUpper(user.rol || 'OPERATÖR') };
+      safeSetStorage(SESSION_KEY, JSON.stringify(currentSession));
+      safeSetStorage('depo_aktif_oturum_v3', JSON.stringify(currentSession));
+      addLog('GİRİŞ YAPILDI', `${user.kullaniciAdi} (${currentSession.rol})`);
+      renderAuthState();
+      renderAll();
+      showToast(`Hoş geldiniz, ${user.adSoyad}.`);
+    } finally {
+      if (btn) btn.disabled = false;
     }
-    currentSession = { id: user.id, adSoyad: user.adSoyad, kullaniciAdi: user.kullaniciAdi, rol: toTrUpper(user.rol || 'OPERATÖR') };
-    safeSetStorage(SESSION_KEY, JSON.stringify(currentSession));
-    safeSetStorage('depo_aktif_oturum_v3', JSON.stringify(currentSession));
-    addLog('GİRİŞ YAPILDI', `${user.kullaniciAdi} (${currentSession.rol})`);
-    renderAuthState();
-    renderAll();
-    showToast(`Hoş geldiniz, ${user.adSoyad}.`);
   });
   document.getElementById('forgotForm')?.addEventListener('submit', e => {
     e.preventDefault();
@@ -2742,7 +2814,8 @@ function renderDraftThumbs(list, containerId, targetArr) {
     delBtn.dataset.delIdx = String(i);
     delBtn.innerHTML = '&times;';
     delBtn.onclick = () => {
-      targetArr.splice(i, 1);
+      const idx = targetArr.indexOf(p);
+      if (idx >= 0) targetArr.splice(idx, 1);
       renderDraftThumbs(targetArr, containerId, targetArr);
     };
 
@@ -3299,12 +3372,21 @@ function renderDraftThumbs(list, containerId, targetArr) {
     setModalOpen('queueModal', false);
   });
   document.getElementById('clearQueueBtn')?.addEventListener('click', () => {
+    if (!isStrictAdmin()) {
+      return showToast('❌ Kuyruğu sadece ADMİN temizleyebilir.');
+    }
+    if (!confirm('Bekleyen tüm senkronizasyon kuyruğu silinecek. Emin misiniz?')) return;
     retryQueue = [];
     deleteQueue = [];
+    cariDeleteQueue = [];
+    logQueue = [];
     localStorage.removeItem(QUEUE_KEY);
     localStorage.removeItem(DELETE_QUEUE_KEY);
+    localStorage.removeItem(CARI_DELETE_QUEUE_KEY);
+    localStorage.removeItem(LOG_QUEUE_KEY);
     setSyncStatus(!!supabaseClient, supabaseClient ? 'Supabase Bağlı (0 kuyruk)' : 'Yerel Mod (localStorage)');
     setModalOpen('queueModal', false);
+    addLog('KUYRUK TEMİZLENDİ', currentSession?.kullaniciAdi || '-');
     showToast('Kuyruk temizlendi.');
   });
 
@@ -3349,27 +3431,43 @@ function renderDraftThumbs(list, containerId, targetArr) {
     upsertCariCardCloud(card).catch(() => {});
     showToast('Cari kart kaydedildi.');
   });
-  document.getElementById('btnAddCariMov')?.addEventListener('click', () => {
+  let isAddingCariMov = false;
+  document.getElementById('btnAddCariMov')?.addEventListener('click', async () => {
+    if (isAddingCariMov) return;
     const firma = toTrUpper((document.getElementById('cariMovFirma')?.value || '').trim());
     const tutar = Number(document.getElementById('cariMovTutar')?.value || 0);
     if (!firma || tutar <= 0) return showToast('Firma ve geçerli tutar girin.');
-    const newMov = {
-      id: `CM-${Date.now()}`,
-      firma,
-      tarih: (function() {
-        const raw = (document.getElementById('cariMovTarih')?.value || '').trim();
-        const p = typeof parseFlexibleDateInput === 'function' ? parseFlexibleDateInput(raw) : null;
-        if (p) return p.date;
-        if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
-        return new Date().toISOString().slice(0, 10);
-      })(),
-      tip: document.getElementById('cariMovTip')?.value || 'BORÇ',
-      curr: document.getElementById('cariMovCurr')?.value || 'USD',
-      tutar,
-      aciklama: toTrUpper(document.getElementById('cariMovAciklama')?.value || '')
-    };
-    upsertCariMovCloud(newMov).catch(() => {});
-    showToast('Cari hareket eklendi.');
+
+    const btn = document.getElementById('btnAddCariMov');
+    isAddingCariMov = true;
+    if (btn) btn.disabled = true;
+
+    try {
+      const newMov = {
+        id: `CM-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        firma,
+        tarih: (function() {
+          const raw = (document.getElementById('cariMovTarih')?.value || '').trim();
+          const p = typeof parseFlexibleDateInput === 'function' ? parseFlexibleDateInput(raw) : null;
+          if (p) return p.date;
+          if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+          return new Date().toISOString().slice(0, 10);
+        })(),
+        tip: document.getElementById('cariMovTip')?.value || 'BORÇ',
+        curr: document.getElementById('cariMovCurr')?.value || 'USD',
+        tutar,
+        aciklama: toTrUpper(document.getElementById('cariMovAciklama')?.value || '')
+      };
+      await upsertCariMovCloud(newMov);
+      const tutarEl = document.getElementById('cariMovTutar');
+      const acikEl = document.getElementById('cariMovAciklama');
+      if (tutarEl) tutarEl.value = '';
+      if (acikEl) acikEl.value = '';
+      showToast('Cari hareket eklendi.');
+    } finally {
+      isAddingCariMov = false;
+      if (btn) btn.disabled = false;
+    }
   });
   document.addEventListener('click', e => {
     const sel = e.target.closest('.js-select-cari');
