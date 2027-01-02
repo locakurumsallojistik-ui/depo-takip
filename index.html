@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Depo &amp; Lojistik Yönetim Sistemi (v3.98.v18)</title>
+  <title>Depo &amp; Lojistik Yönetim Sistemi (v3.98.v22)</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   
@@ -259,6 +259,37 @@
     font-size: 0.74rem;
     white-space: nowrap;
   }
+
+  /* v3.98.v21 Ana Sayfa KPI Sag Hizalama & Tiklanabilir Liste Modali */
+  .home-kpi-val {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    border-radius: 6px;
+    padding: 2px 4px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .home-kpi-val:hover, .home-kpi-val:focus-visible {
+    background: #eff6ff;
+    color: var(--accent);
+    outline: 2px solid rgba(37, 99, 235, 0.25);
+  }
+  .home-kpi.giden .home-kpi-val:hover, .home-kpi.giden .home-kpi-val:focus-visible {
+    background: #fef2f2;
+    color: var(--danger);
+    outline: 2px solid rgba(220, 38, 38, 0.25);
+  }
+  #homeDrilldownTbody tr {
+    cursor: pointer;
+  }
+  #homeDrilldownTbody tr:hover td {
+    background: #f1f5f9;
+  }
+  .drill-num-right {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
 </style>
 
 </head>
@@ -271,7 +302,7 @@
         <img class="app-logo-img" alt="Logo" style="width:52px;height:52px;border-radius:50%;object-fit:cover;background:#0f172a;" />
         <div>
           <h2 style="margin:0;font-size:1.15rem;color:#0f172a;">Depo &amp; Lojistik Giriş</h2>
-          <div style="font-size:0.8rem;color:#64748b;">v3.98.v18 • Supabase Realtime</div>
+          <div style="font-size:0.8rem;color:#64748b;">v3.98.v22 • Supabase Realtime</div>
         </div>
       </div>
       <form id="loginForm" autocomplete="off">
@@ -362,54 +393,54 @@
         <div class="home-time-card ay">
           <div class="home-time-title"><span>📅 BU AY</span><span class="home-time-sub" id="homeRangeAy">-</span></div>
           <div class="home-kpi-grid">
-            <div class="home-kpi"><div class="home-kpi-label">GELEN ARAÇ</div><div class="home-kpi-val" id="kpi_arac_ay_gelen">0</div></div>
-            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN ARAÇ</div><div class="home-kpi-val" id="kpi_arac_ay_giden">0</div></div>
-            <div class="home-kpi"><div class="home-kpi-label">GELEN KONTEYNER</div><div class="home-kpi-val" id="kpi_kont_ay_gelen">0</div></div>
-            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN KONTEYNER</div><div class="home-kpi-val" id="kpi_kont_ay_giden">0</div></div>
-            <div class="home-kpi"><div class="home-kpi-label">GELEN DOLU TANK</div><div class="home-kpi-val" id="kpi_tank_dolu_ay_gelen">0</div></div>
-            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN DOLU TANK</div><div class="home-kpi-val" id="kpi_tank_dolu_ay_giden">0</div></div>
-            <div class="home-kpi"><div class="home-kpi-label">GELEN BOŞ TANK</div><div class="home-kpi-val" id="kpi_tank_bos_ay_gelen">0</div></div>
-            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN BOŞ TANK</div><div class="home-kpi-val" id="kpi_tank_bos_ay_giden">0</div></div>
-            <div class="home-kpi"><div class="home-kpi-label">GELEN MERMER</div><div class="home-kpi-val" id="kpi_mermer_ay_gelen">0</div></div>
-            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN MERMER</div><div class="home-kpi-val" id="kpi_mermer_ay_giden">0</div></div>
-            <div class="home-kpi"><div class="home-kpi-label">GELEN DİĞER</div><div class="home-kpi-val" id="kpi_diger_ay_gelen">0</div></div>
-            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN DİĞER</div><div class="home-kpi-val" id="kpi_diger_ay_giden">0</div></div>
+            <div class="home-kpi"><div class="home-kpi-label">GELEN ARAÇ</div><div class="home-kpi-val" id="kpi_arac_ay_gelen" data-metric="arac" data-period="ay" data-yon="GELEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN ARAÇ</div><div class="home-kpi-val" id="kpi_arac_ay_giden" data-metric="arac" data-period="ay" data-yon="GİDEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi"><div class="home-kpi-label">GELEN KONTEYNER</div><div class="home-kpi-val" id="kpi_kont_ay_gelen" data-metric="kont" data-period="ay" data-yon="GELEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN KONTEYNER</div><div class="home-kpi-val" id="kpi_kont_ay_giden" data-metric="kont" data-period="ay" data-yon="GİDEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi"><div class="home-kpi-label">GELEN DOLU TANK</div><div class="home-kpi-val" id="kpi_tank_dolu_ay_gelen" data-metric="tank_dolu" data-period="ay" data-yon="GELEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN DOLU TANK</div><div class="home-kpi-val" id="kpi_tank_dolu_ay_giden" data-metric="tank_dolu" data-period="ay" data-yon="GİDEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi"><div class="home-kpi-label">GELEN BOŞ TANK</div><div class="home-kpi-val" id="kpi_tank_bos_ay_gelen" data-metric="tank_bos" data-period="ay" data-yon="GELEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN BOŞ TANK</div><div class="home-kpi-val" id="kpi_tank_bos_ay_giden" data-metric="tank_bos" data-period="ay" data-yon="GİDEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi"><div class="home-kpi-label">GELEN MERMER</div><div class="home-kpi-val" id="kpi_mermer_ay_gelen" data-metric="mermer" data-period="ay" data-yon="GELEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN MERMER</div><div class="home-kpi-val" id="kpi_mermer_ay_giden" data-metric="mermer" data-period="ay" data-yon="GİDEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi"><div class="home-kpi-label">GELEN DİĞER</div><div class="home-kpi-val" id="kpi_diger_ay_gelen" data-metric="diger" data-period="ay" data-yon="GELEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN DİĞER</div><div class="home-kpi-val" id="kpi_diger_ay_giden" data-metric="diger" data-period="ay" data-yon="GİDEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
           </div>
         </div>
 
         <div class="home-time-card hafta">
           <div class="home-time-title"><span>🗓️ BU HAFTA</span><span class="home-time-sub" id="homeRangeHafta">-</span></div>
           <div class="home-kpi-grid">
-            <div class="home-kpi"><div class="home-kpi-label">GELEN ARAÇ</div><div class="home-kpi-val" id="kpi_arac_hafta_gelen">0</div></div>
-            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN ARAÇ</div><div class="home-kpi-val" id="kpi_arac_hafta_giden">0</div></div>
-            <div class="home-kpi"><div class="home-kpi-label">GELEN KONTEYNER</div><div class="home-kpi-val" id="kpi_kont_hafta_gelen">0</div></div>
-            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN KONTEYNER</div><div class="home-kpi-val" id="kpi_kont_hafta_giden">0</div></div>
-            <div class="home-kpi"><div class="home-kpi-label">GELEN DOLU TANK</div><div class="home-kpi-val" id="kpi_tank_dolu_hafta_gelen">0</div></div>
-            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN DOLU TANK</div><div class="home-kpi-val" id="kpi_tank_dolu_hafta_giden">0</div></div>
-            <div class="home-kpi"><div class="home-kpi-label">GELEN BOŞ TANK</div><div class="home-kpi-val" id="kpi_tank_bos_hafta_gelen">0</div></div>
-            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN BOŞ TANK</div><div class="home-kpi-val" id="kpi_tank_bos_hafta_giden">0</div></div>
-            <div class="home-kpi"><div class="home-kpi-label">GELEN MERMER</div><div class="home-kpi-val" id="kpi_mermer_hafta_gelen">0</div></div>
-            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN MERMER</div><div class="home-kpi-val" id="kpi_mermer_hafta_giden">0</div></div>
-            <div class="home-kpi"><div class="home-kpi-label">GELEN DİĞER</div><div class="home-kpi-val" id="kpi_diger_hafta_gelen">0</div></div>
-            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN DİĞER</div><div class="home-kpi-val" id="kpi_diger_hafta_giden">0</div></div>
+            <div class="home-kpi"><div class="home-kpi-label">GELEN ARAÇ</div><div class="home-kpi-val" id="kpi_arac_hafta_gelen" data-metric="arac" data-period="hafta" data-yon="GELEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN ARAÇ</div><div class="home-kpi-val" id="kpi_arac_hafta_giden" data-metric="arac" data-period="hafta" data-yon="GİDEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi"><div class="home-kpi-label">GELEN KONTEYNER</div><div class="home-kpi-val" id="kpi_kont_hafta_gelen" data-metric="kont" data-period="hafta" data-yon="GELEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN KONTEYNER</div><div class="home-kpi-val" id="kpi_kont_hafta_giden" data-metric="kont" data-period="hafta" data-yon="GİDEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi"><div class="home-kpi-label">GELEN DOLU TANK</div><div class="home-kpi-val" id="kpi_tank_dolu_hafta_gelen" data-metric="tank_dolu" data-period="hafta" data-yon="GELEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN DOLU TANK</div><div class="home-kpi-val" id="kpi_tank_dolu_hafta_giden" data-metric="tank_dolu" data-period="hafta" data-yon="GİDEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi"><div class="home-kpi-label">GELEN BOŞ TANK</div><div class="home-kpi-val" id="kpi_tank_bos_hafta_gelen" data-metric="tank_bos" data-period="hafta" data-yon="GELEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN BOŞ TANK</div><div class="home-kpi-val" id="kpi_tank_bos_hafta_giden" data-metric="tank_bos" data-period="hafta" data-yon="GİDEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi"><div class="home-kpi-label">GELEN MERMER</div><div class="home-kpi-val" id="kpi_mermer_hafta_gelen" data-metric="mermer" data-period="hafta" data-yon="GELEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN MERMER</div><div class="home-kpi-val" id="kpi_mermer_hafta_giden" data-metric="mermer" data-period="hafta" data-yon="GİDEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi"><div class="home-kpi-label">GELEN DİĞER</div><div class="home-kpi-val" id="kpi_diger_hafta_gelen" data-metric="diger" data-period="hafta" data-yon="GELEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN DİĞER</div><div class="home-kpi-val" id="kpi_diger_hafta_giden" data-metric="diger" data-period="hafta" data-yon="GİDEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
           </div>
         </div>
 
         <div class="home-time-card gun">
           <div class="home-time-title"><span>☀️ BU GÜN</span><span class="home-time-sub" id="homeRangeGun">-</span></div>
           <div class="home-kpi-grid">
-            <div class="home-kpi"><div class="home-kpi-label">GELEN ARAÇ</div><div class="home-kpi-val" id="kpi_arac_gun_gelen">0</div></div>
-            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN ARAÇ</div><div class="home-kpi-val" id="kpi_arac_gun_giden">0</div></div>
-            <div class="home-kpi"><div class="home-kpi-label">GELEN KONTEYNER</div><div class="home-kpi-val" id="kpi_kont_gun_gelen">0</div></div>
-            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN KONTEYNER</div><div class="home-kpi-val" id="kpi_kont_gun_giden">0</div></div>
-            <div class="home-kpi"><div class="home-kpi-label">GELEN DOLU TANK</div><div class="home-kpi-val" id="kpi_tank_dolu_gun_gelen">0</div></div>
-            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN DOLU TANK</div><div class="home-kpi-val" id="kpi_tank_dolu_gun_giden">0</div></div>
-            <div class="home-kpi"><div class="home-kpi-label">GELEN BOŞ TANK</div><div class="home-kpi-val" id="kpi_tank_bos_gun_gelen">0</div></div>
-            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN BOŞ TANK</div><div class="home-kpi-val" id="kpi_tank_bos_gun_giden">0</div></div>
-            <div class="home-kpi"><div class="home-kpi-label">GELEN MERMER</div><div class="home-kpi-val" id="kpi_mermer_gun_gelen">0</div></div>
-            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN MERMER</div><div class="home-kpi-val" id="kpi_mermer_gun_giden">0</div></div>
-            <div class="home-kpi"><div class="home-kpi-label">GELEN DİĞER</div><div class="home-kpi-val" id="kpi_diger_gun_gelen">0</div></div>
-            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN DİĞER</div><div class="home-kpi-val" id="kpi_diger_gun_giden">0</div></div>
+            <div class="home-kpi"><div class="home-kpi-label">GELEN ARAÇ</div><div class="home-kpi-val" id="kpi_arac_gun_gelen" data-metric="arac" data-period="gun" data-yon="GELEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN ARAÇ</div><div class="home-kpi-val" id="kpi_arac_gun_giden" data-metric="arac" data-period="gun" data-yon="GİDEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi"><div class="home-kpi-label">GELEN KONTEYNER</div><div class="home-kpi-val" id="kpi_kont_gun_gelen" data-metric="kont" data-period="gun" data-yon="GELEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN KONTEYNER</div><div class="home-kpi-val" id="kpi_kont_gun_giden" data-metric="kont" data-period="gun" data-yon="GİDEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi"><div class="home-kpi-label">GELEN DOLU TANK</div><div class="home-kpi-val" id="kpi_tank_dolu_gun_gelen" data-metric="tank_dolu" data-period="gun" data-yon="GELEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN DOLU TANK</div><div class="home-kpi-val" id="kpi_tank_dolu_gun_giden" data-metric="tank_dolu" data-period="gun" data-yon="GİDEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi"><div class="home-kpi-label">GELEN BOŞ TANK</div><div class="home-kpi-val" id="kpi_tank_bos_gun_gelen" data-metric="tank_bos" data-period="gun" data-yon="GELEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN BOŞ TANK</div><div class="home-kpi-val" id="kpi_tank_bos_gun_giden" data-metric="tank_bos" data-period="gun" data-yon="GİDEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi"><div class="home-kpi-label">GELEN MERMER</div><div class="home-kpi-val" id="kpi_mermer_gun_gelen" data-metric="mermer" data-period="gun" data-yon="GELEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN MERMER</div><div class="home-kpi-val" id="kpi_mermer_gun_giden" data-metric="mermer" data-period="gun" data-yon="GİDEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi"><div class="home-kpi-label">GELEN DİĞER</div><div class="home-kpi-val" id="kpi_diger_gun_gelen" data-metric="diger" data-period="gun" data-yon="GELEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
+            <div class="home-kpi giden"><div class="home-kpi-label">GİDEN DİĞER</div><div class="home-kpi-val" id="kpi_diger_gun_giden" data-metric="diger" data-period="gun" data-yon="GİDEN" role="button" tabindex="0" title="Listeyi görmek için tıklayın">0</div></div>
           </div>
         </div>
       </div>
@@ -1037,7 +1068,7 @@
   <div class="op-modal-card" role="dialog" aria-modal="true" aria-labelledby="queueModalTitle" style="max-width:720px;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid #e2e8f0;">
       <div>
-        <h3 id="queueModalTitle" style="color:var(--primary);">Senkronizasyon Kuyruğu (v3.98.v18)</h3>
+        <h3 id="queueModalTitle" style="color:var(--primary);">Senkronizasyon Kuyruğu (v3.98.v22)</h3>
         <div id="queueModalSummary" style="font-size:0.82rem;color:var(--muted);">Kontrol ediliyor...</div>
       </div>
       <button type="button" class="btn btn-secondary btn-sm" id="btnCloseQueueModal">Kapat</button>
@@ -1104,6 +1135,33 @@
         <button type="submit" class="btn btn-primary">💾 Ürünü Kaydet</button>
       </div>
     </form>
+  </div>
+</div>
+
+
+<div id="homeDrilldownModal" class="modal-backdrop" aria-hidden="true">
+  <div class="op-modal-card" style="max-width:960px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
+      <div>
+        <h3 id="homeDrilldownTitle" style="color:var(--primary);margin:0;">📋 Hareket Listesi</h3>
+        <div id="homeDrilldownSub" style="font-size:0.82rem;color:var(--muted);margin-top:2px;"></div>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnCloseHomeDrilldown">Kapat</button>
+    </div>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Tarih</th>
+            <th>Firma</th>
+            <th>Plaka</th>
+            <th>Ürün/Mühür</th>
+            <th>Durum</th>
+          </tr>
+        </thead>
+        <tbody id="homeDrilldownTbody"></tbody>
+      </table>
+    </div>
   </div>
 </div>
 
@@ -1217,9 +1275,69 @@
       return false;
     }
   }
+  const MODAL_PERMISSION_MAP = {
+    editRecordModal: 'kayit_duzenle',
+    editSingleItemModal: 'kayit_duzenle',
+    opWorkflowModal: 'is_emri_yonet',
+    partialExitModal: 'is_emri_yonet',
+    nextStepChoiceModal: 'is_emri_yonet',
+    containerFillModal: 'is_emri_yonet',
+    queueModal: 'ayar_yonet',
+    conflictModal: 'ayar_yonet',
+    detailModal: 'anasayfa_gor',
+    homeDrilldownModal: 'anasayfa_gor'
+  };
+
+  function getSessionRoleUpper() {
+    const sess = currentSession || safeParseJson(SESSION_KEY, null) || safeParseJson('depo_aktif_oturum_v3', null);
+    const raw = String(sess?.rol || '').trim();
+    return raw
+      .replace(/i/g, 'İ').replace(/ı/g, 'I').replace(/ğ/g, 'Ğ')
+      .replace(/ü/g, 'Ü').replace(/ş/g, 'Ş').replace(/ö/g, 'Ö').replace(/ç/g, 'Ç')
+      .toLocaleUpperCase('tr-TR');
+  }
+
+  function isAdminRoleSession() {
+    const r = getSessionRoleUpper();
+    return r === 'ADMİN' || r === 'ADMIN' || r === 'YÖNETİCİ';
+  }
+
+  function canAccessModal(modalId) {
+    const sess = currentSession || safeParseJson(SESSION_KEY, null) || safeParseJson('depo_aktif_oturum_v3', null);
+    if (!sess || !sess.kullaniciAdi) return false;
+    if (isAdminRoleSession()) return true;
+    const requiredPerm = MODAL_PERMISSION_MAP[modalId];
+    if (!requiredPerm) return true;
+    if (typeof hasPermission === 'function') return hasPermission(requiredPerm);
+    const role = getSessionRoleUpper();
+    const defs = (typeof rolePerms !== 'undefined' && rolePerms) ? rolePerms : DEFAULT_ROLE_PERMS;
+    const granted = Array.isArray(defs[role]) ? defs[role] : [];
+    return granted.includes(requiredPerm);
+  }
+
+  function closeUnauthorizedModals() {
+    Object.keys(MODAL_PERMISSION_MAP).forEach(id => {
+      if (!canAccessModal(id)) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('open');
+        el.setAttribute('aria-hidden', 'true');
+        el.style.display = 'none';
+      }
+    });
+  }
+
   function setModalOpen(id, open) {
     const el = document.getElementById(id);
     if (!el) return;
+    if (open && !canAccessModal(id)) {
+      el.classList.remove('open');
+      el.setAttribute('aria-hidden', 'true');
+      el.style.display = 'none';
+      if (typeof showToast === 'function') showToast('Bu ekranı görüntüleme yetkiniz yok.');
+      return;
+    }
+    el.style.display = open ? 'flex' : 'none';
     el.classList.toggle('open', !!open);
     el.setAttribute('aria-hidden', open ? 'false' : 'true');
   }
@@ -2268,6 +2386,65 @@ function stampMobileTableLabels() {
     };
   }
 
+  function toMs(val) {
+    const n = Date.parse(val || '');
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function mergeRecordsWithConflictGuard(cloudRows, localRecords, queueItems, delQueueItems) {
+    const pendingDeletes = new Set((delQueueItems || []).map(x => String(x.id)));
+    const localById = new Map((localRecords || []).map(r => [String(r.id), r]));
+    const queueById = new Map((queueItems || []).map(q => [String(q.id), q]));
+    const seenIds = new Set();
+    const conflicts = [];
+    const merged = [];
+
+    for (const row of (cloudRows || [])) {
+      const id = String(row.id);
+      if (pendingDeletes.has(id)) continue;
+      seenIds.add(id);
+
+      const cloudRec = mapRowToRecord(row);
+      const qItem = queueById.get(id);
+      const localRec = localById.get(id);
+
+      if (qItem && qItem.rec) {
+        const cloudMs = toMs(cloudRec.updated_at);
+        const baseMs = toMs(qItem.baseUpdatedAt || qItem.rec.baseUpdatedAt || qItem.rec.updated_at);
+        const isDifferentPayload = JSON.stringify(cloudRec) !== JSON.stringify(qItem.rec);
+
+        if (cloudMs > baseMs && isDifferentPayload) {
+          conflicts.push({
+            id,
+            cloudRec,
+            localRec: { ...qItem.rec, baseUpdatedAt: qItem.baseUpdatedAt || qItem.rec.baseUpdatedAt || '' }
+          });
+          merged.push(cloudRec);
+          continue;
+        }
+        merged.push(qItem.rec);
+        continue;
+      }
+
+      if (localRec && localRec._dirty && toMs(localRec.updated_at) > toMs(cloudRec.updated_at)) {
+        merged.push(localRec);
+      } else {
+        merged.push(cloudRec);
+      }
+    }
+
+    for (const q of (queueItems || [])) {
+      const id = String(q.id);
+      if (!pendingDeletes.has(id) && !seenIds.has(id) && q.rec) {
+        merged.unshift(q.rec);
+      }
+    }
+
+    return { merged, conflicts };
+  }
+
+  let lastNotifiedConflictSig = '';
+
   async function pullSupabaseRecords(notify = false) {
     if (!supabaseClient) return;
     const { data, error } = await supabaseClient
@@ -2276,12 +2453,36 @@ function stampMobileTableLabels() {
       .order('updated_at', { ascending: false })
       .limit(500);
     if (error) throw error;
-    const pendingDeletes = new Set(deleteQueue.map(x => String(x.id)));
-    records = (data || [])
-      .filter(row => !pendingDeletes.has(String(row.id)))
-      .map(mapRowToRecord);
+
+    const { merged, conflicts } = mergeRecordsWithConflictGuard(
+      data || [],
+      records,
+      retryQueue,
+      deleteQueue
+    );
+
+    records = merged;
     safeSetStorage(STORAGE_KEY, JSON.stringify(records));
     renderAll();
+
+    if (conflicts.length && typeof window.enqueueRecordConflict === 'function') {
+      const sig = conflicts
+        .map(c => `${c.id}:${toMs(c.cloudRec?.updated_at)}:${toMs(c.localRec?.updated_at)}`)
+        .sort()
+        .join('|');
+
+      for (const c of conflicts) {
+        window.enqueueRecordConflict(c);
+      }
+
+      if (sig !== lastNotifiedConflictSig) {
+        lastNotifiedConflictSig = sig;
+        showToast(`⚠️ ${conflicts.length} kayıtta çakışma algılandı; seçim modalı açıldı.`);
+      }
+    } else {
+      lastNotifiedConflictSig = '';
+    }
+
     if (notify) showToast('Kayıtlar Supabase ile güncellendi.');
   }
 
@@ -2315,13 +2516,17 @@ function stampMobileTableLabels() {
 
   async function upsertRecordCloud(rec) {
     ensureProductIds(rec);
-    const idx = records.findIndex(r => String(r.id) === String(rec.id));
-    if (idx >= 0) records[idx] = rec;
-    else records.unshift(rec);
+    const baseUpdatedAt = rec.baseUpdatedAt || rec.updated_at || '';
+    const recToSave = { ...rec, baseUpdatedAt };
+
+    const idx = records.findIndex(r => String(r.id) === String(recToSave.id));
+    if (idx >= 0) records[idx] = recToSave;
+    else records.unshift(recToSave);
     saveRecordsLocal();
 
     if (!supabaseClient) {
-      retryQueue.push({ id: rec.id, rec, at: new Date().toISOString() });
+      retryQueue = retryQueue.filter(q => String(q.id) !== String(recToSave.id));
+      retryQueue.push({ id: recToSave.id, rec: recToSave, baseUpdatedAt, at: new Date().toISOString() });
       safeSetStorage(QUEUE_KEY, JSON.stringify(retryQueue));
       setSyncStatus(false, `Kuyrukta (${retryQueue.length + deleteQueue.length})`);
       return;
@@ -2329,12 +2534,16 @@ function stampMobileTableLabels() {
 
     const { error } = await supabaseClient
       .from('depo_kayitlari')
-      .upsert(mapRecordToRow(rec), { onConflict: 'id' });
+      .upsert(mapRecordToRow(recToSave), { onConflict: 'id' });
     if (error) {
-      retryQueue.push({ id: rec.id, rec, at: new Date().toISOString(), err: error.message });
+      retryQueue = retryQueue.filter(q => String(q.id) !== String(recToSave.id));
+      retryQueue.push({ id: recToSave.id, rec: recToSave, baseUpdatedAt, at: new Date().toISOString(), err: error.message });
       safeSetStorage(QUEUE_KEY, JSON.stringify(retryQueue));
       setSyncStatus(false, `Kuyrukta (${retryQueue.length + deleteQueue.length})`);
       showToast('Bulut kaydı kuyruğa alındı.');
+    } else {
+      retryQueue = retryQueue.filter(q => String(q.id) !== String(recToSave.id));
+      safeSetStorage(QUEUE_KEY, JSON.stringify(retryQueue));
     }
   }
 
@@ -2674,6 +2883,7 @@ function stampMobileTableLabels() {
       }
       if (badge) badge.textContent = 'Kullanıcı: -';
     }
+    closeUnauthorizedModals();
   }
 
   // Giriş & Şifre Sıfırlama
@@ -4026,6 +4236,7 @@ function renderDraftThumbs(list, containerId, targetArr) {
 
   // === Konteyner Dolum Modalı Bağlantıları ===
   let cfDraftItems = [];
+  window.cfDraftItems = cfDraftItems;
   let cfContainerPhotos = [];
   let cfLoadPhotos = [];
   function renderCfDraft() {
@@ -4220,5 +4431,649 @@ function renderDraftThumbs(list, containerId, targetArr) {
     } catch (err) { console.warn('v3.98 patch:', err); }
   })();
 </script>
+<script>
+  // === v3.98.v19 Kismi Cikis & Konteyner Dolum Kullanici/Gecmis Duzeltmesi ===
+  (function patchExitAndFillHistoryV39819() {
+    function getActorLabel() {
+      const name = String(currentSession?.adSoyad || '').trim();
+      const code = String(currentSession?.kullaniciAdi || '').trim();
+      return toTrUpper(name || code || 'SİSTEM');
+    }
+
+    function normalizeExitDateIso(rawVal) {
+      const parsed = typeof parseFlexibleDateInput === 'function' ? parseFlexibleDateInput(rawVal) : null;
+      if (parsed?.dt) {
+        const ms = Date.parse(parsed.dt);
+        if (Number.isFinite(ms)) return new Date(ms).toISOString();
+      }
+      const ms = Date.parse(rawVal || '');
+      return Number.isFinite(ms) ? new Date(ms).toISOString() : new Date().toISOString();
+    }
+
+    function appendHistory(rec, label, atIso, actor) {
+      rec.islemGecmisi = Array.isArray(rec.islemGecmisi) ? rec.islemGecmisi : [];
+      rec.islemGecmisi.push({ label: toTrUpper(label), at: atIso, user: actor });
+    }
+
+    const _origGetItemHist = typeof getItemMovementHistory === 'function' ? getItemMovementHistory : null;
+    if (_origGetItemHist) {
+      window.getItemMovementHistory = function(rec, u) {
+        const list = _origGetItemHist(rec, u);
+        if (u && (u.islemTarih || u.islemiYapan)) {
+          const raw = u.islemTarih || rec?.tarih || '';
+          const ms = Date.parse(raw);
+          const actor = toTrUpper(u.islemiYapan || currentSession?.adSoyad || 'SİSTEM');
+          const label = toTrUpper(u.altTip ? `${u.altTip} (${u.durum || 'GÜNCEL'})` : (u.durum || 'GÜNCEL'));
+          const exists = list.some(x => x.raw === raw && x.label === label && x.user === actor);
+          if (!exists) {
+            list.unshift({
+              idx: -1,
+              raw,
+              ms: Number.isFinite(ms) ? ms : Date.now(),
+              label,
+              user: actor
+            });
+            list.sort((a, b) => (b.ms || 0) - (a.ms || 0));
+          }
+        }
+        return list;
+      };
+    }
+
+    const peForm = document.getElementById('partialExitForm');
+    if (peForm && !peForm.dataset.boundV39819) {
+      peForm.dataset.boundV39819 = '1';
+      peForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        const checked = Array.from(document.querySelectorAll('.pe-chk:checked'));
+        if (!checked.length) return showToast('En az bir ürün seçin.');
+
+        const plate = normalizePlate(document.getElementById('pePlate')?.value || '');
+        const trailer = normalizePlate(document.getElementById('peTrailer')?.value || '');
+        const driver = toTrUpper(document.getElementById('peDriver')?.value || '');
+        const dateVal = document.getElementById('peDate')?.value || toLocalDateTimeValue();
+        const firma = toTrUpper(document.getElementById('peSourceFirma')?.value || '');
+        const actionIso = normalizeExitDateIso(dateVal);
+        const actor = getActorLabel();
+
+        const exitedItems = [];
+        const byRec = new Map();
+        checked.forEach(c => {
+          if (!byRec.has(c.dataset.rec)) byRec.set(c.dataset.rec, new Set());
+          byRec.get(c.dataset.rec).add(c.dataset.uid);
+        });
+
+        for (const [rId, uidSet] of byRec.entries()) {
+          const rec = records.find(r => String(r.id) === String(rId));
+          if (!rec) continue;
+          ensureProductIds(rec);
+          let movedCount = 0;
+          (rec.urunler || []).forEach(u => {
+            if (uidSet.has(String(u.id))) {
+              u.durum = 'ÇIKIŞ YAPILDI';
+              u.islemTarih = actionIso;
+              u.islemiYapan = actor;
+              movedCount += 1;
+              const clonedPhotos = Array.isArray(u.fotolar)
+                ? u.fotolar.map(p => (typeof p === 'string' ? p : { ...p }))
+                : [];
+              exitedItems.push({
+                ...u,
+                fotolar: clonedPhotos,
+                durum: 'ÇIKIŞ YAPILDI',
+                islemTarih: actionIso,
+                islemiYapan: actor
+              });
+            }
+          });
+          rec.sonIslemiYapan = actor;
+          rec.durum = computeRecordSummaryStatus(rec);
+          appendHistory(rec, `KISMİ ÇIKIŞ (${plate || '-'}, ${movedCount} ÜRÜN)`, actionIso, actor);
+          await upsertRecordCloud(rec);
+        }
+
+        const sourcePhotos = Array.from(byRec.keys()).flatMap(rId => {
+          const srcRec = records.find(r => String(r.id) === String(rId));
+          return Array.isArray(srcRec?.kapiFotolar)
+            ? srcRec.kapiFotolar.slice(0, 4).map(p => (typeof p === 'string' ? p : { ...p }))
+            : [];
+        }).slice(0, 8);
+
+        const exitRec = ensureProductIds({
+          id: `EXIT-${Date.now()}`,
+          yon: 'GİDEN',
+          tarih: dateVal,
+          firma,
+          aracPlaka: plate,
+          dorsePlaka: trailer,
+          surucu: driver,
+          islemiYapan: actor,
+          sonIslemiYapan: actor,
+          urunler: exitedItems,
+          kapiFotolar: sourcePhotos,
+          durum: 'ÇIKIŞ YAPILDI',
+          islemGecmisi: [{ label: `ÇIKIŞ YAPILDI (${plate || '-'})`, at: actionIso, user: actor }]
+        });
+
+        await upsertRecordCloud(exitRec);
+        addLog('SEÇİMLİ ÇIKIŞ', `${firma} / ${plate} (${exitedItems.length} ürün) - ${actor}`);
+        setModalOpen('partialExitModal', false);
+        showToast(`Çıkış kaydı oluşturuldu (${actor}).`);
+      }, true);
+    }
+
+    const btnSaveCf = document.getElementById('btnSaveAllContainerFills');
+    if (btnSaveCf && !btnSaveCf.dataset.boundV39819) {
+      btnSaveCf.dataset.boundV39819 = '1';
+      btnSaveCf.addEventListener('click', async e => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        const recId = document.getElementById('opRecId')?.value;
+        const rec = records.find(r => String(r.id) === String(recId));
+        if (!rec) return showToast('Bağlı iş emri kaydı bulunamadı. Önce kayıt üzerinden Sıradaki İşlem açın.');
+
+        const draftList = Array.isArray(window.cfDraftItems) ? window.cfDraftItems : [];
+        const hintText = document.getElementById('cfHint')?.textContent || '';
+        const chips = Array.from(document.querySelectorAll('#cfAddedList .fill-item-chip'));
+        if (!chips.length && !draftList.length) return showToast('Kaydedilecek konteyner dolumu yok.');
+
+        ensureProductIds(rec);
+        const nowIso = new Date().toISOString();
+        const actor = getActorLabel();
+        rec.wf.dolumList = Array.isArray(rec.wf.dolumList) ? rec.wf.dolumList : [];
+
+        const existingKeys = new Set(
+          (rec.urunler || []).map(u => `${toTrUpper(u.nevi)}:${toTrUpper(u.detayNo)}:${toTrUpper(u.muhurNo)}`)
+        );
+
+        let addedCount = 0;
+        const itemsToSave = draftList.length
+          ? draftList
+          : chips.map(ch => {
+              const txt = ch.textContent || '';
+              const noMatch = txt.match(/^([^\s•]+)/);
+              const sealMatch = txt.match(/Mühür:\s*([^•]+)/i);
+              const qtyMatch = txt.match(/Adet:\s*(\d+)/i);
+              return {
+                konteynerNo: toTrUpper(noMatch?.[1] || ''),
+                muhurNo: toTrUpper(sealMatch?.[1] || ''),
+                adet: Number(qtyMatch?.[1] || 1),
+                aciklama: '',
+                fotolar: []
+              };
+            });
+
+        itemsToSave.forEach((it, i) => {
+          const kNo = toTrUpper(it.konteynerNo || '');
+          const mNo = toTrUpper(it.muhurNo || '');
+          if (!kNo) return;
+          const key = `KONTEYNER:${kNo}:${mNo}`;
+          rec.wf.dolumList.push({ ...it, konteynerNo: kNo, muhurNo: mNo, islemTarih: nowIso, islemiYapan: actor });
+          if (!existingKeys.has(key)) {
+            existingKeys.add(key);
+            rec.urunler.push({
+              id: `CF-${Date.now()}-${i + 1}`,
+              nevi: 'Konteyner',
+              detayNo: kNo,
+              muhurNo: mNo,
+              aciklama: toTrUpper(it.aciklama || `DOLUM (${it.adet || 1} ADET)`),
+              altTip: 'DOLUM',
+              bucket: 'DOLUM',
+              durum: 'İŞLEMDE',
+              islemTarih: nowIso,
+              islemiYapan: actor,
+              fotolar: Array.isArray(it.fotolar) ? it.fotolar : []
+            });
+            addedCount += 1;
+          }
+        });
+
+        rec.wf.dolumCompleted = true;
+        rec.durum = 'İŞLEMDE';
+        rec.sonIslemiYapan = actor;
+        appendHistory(rec, `KONTEYNER DOLUMU (${itemsToSave.length} KONTEYNER, +${addedCount} YENİ)`, nowIso, actor);
+
+        await upsertRecordCloud(rec);
+        addLog('KONTEYNER DOLUMU', `${rec.firma} / ${itemsToSave.length} konteyner - ${actor}`);
+        if (typeof cfDraftItems !== 'undefined' && Array.isArray(cfDraftItems)) cfDraftItems.length = 0;
+        if (Array.isArray(window.cfDraftItems)) window.cfDraftItems.length = 0;
+        if (typeof cfContainerPhotos !== 'undefined' && Array.isArray(cfContainerPhotos)) cfContainerPhotos.length = 0;
+        if (typeof cfLoadPhotos !== 'undefined' && Array.isArray(cfLoadPhotos)) cfLoadPhotos.length = 0;
+        if (typeof renderDraftThumbs === 'function') {
+          renderDraftThumbs([], 'cfContainerPhotoPreview', []);
+          renderDraftThumbs([], 'cfLoadPhotoPreview', []);
+        }
+        if (typeof renderCfDraft === 'function') {
+          renderCfDraft();
+        } else {
+          const addedList = document.getElementById('cfAddedList');
+          if (addedList) addedList.innerHTML = '';
+          if (hintText) document.getElementById('cfHint').textContent = 'Henüz konteyner dolumu eklenmedi. Birden fazla konteyner ekleyebilirsiniz.';
+        }
+        setModalOpen('containerFillModal', false);
+        showToast(`Konteyner dolumları kaydedildi (${actor}).`);
+      }, true);
+    }
+  })();
+</script>
+
+<script>
+  // === v3.98.v21 Ana Sayfa KPI Tiklama Listesi & 1 Dakika Otomatik Yenileme ===
+  (function initHomeDrilldownAndAutoRefresh() {
+    const PERIOD_LABELS = { ay: 'BU AY', hafta: 'BU HAFTA', gun: 'BU GÜN' };
+    const METRIC_LABELS = {
+      arac: 'ARAÇ',
+      kont: 'KONTEYNER',
+      tank_dolu: 'DOLU TANK',
+      tank_bos: 'BOŞ TANK',
+      mermer: 'MERMER',
+      diger: 'DİĞER'
+    };
+
+    function getPeriodBoundsForKey(periodKey, now = new Date()) {
+      const b = getPeriodBounds(now);
+      if (periodKey === 'gun') return { start: b.dayStart, end: b.dayEnd, label: b.labels.gun };
+      if (periodKey === 'hafta') return { start: b.weekStart, end: b.weekEnd, label: b.labels.hafta };
+      return { start: b.monthStart, end: b.monthEnd, label: b.labels.ay };
+    }
+
+    function matchesMetricProduct(metric, u) {
+      const nevi = toTrUpper(u?.nevi || 'DİĞER');
+      if (metric === 'kont') return nevi === 'KONTEYNER';
+      if (metric === 'mermer') return nevi === 'MERMER';
+      if (metric === 'tank_dolu') return nevi === 'TANK' && classifyTankState(u) === 'DOLU';
+      if (metric === 'tank_bos') return nevi === 'TANK' && classifyTankState(u) === 'BOS';
+      if (metric === 'diger') return !['KONTEYNER', 'MERMER', 'TANK'].includes(nevi);
+      return true;
+    }
+
+    function buildDrilldownRows(metric, periodKey, yon) {
+      const targetYon = yon === 'GİDEN' ? 'GİDEN' : 'GELEN';
+      const bounds = getPeriodBoundsForKey(periodKey, new Date());
+      const rows = [];
+
+      (records || []).forEach(rec => {
+        const recYon = toTrUpper(rec?.yon) === 'GİDEN' ? 'GİDEN' : 'GELEN';
+        if (recYon !== targetYon) return;
+        const recMs = parseRecordTimeMs(rec);
+        if (!recMs || recMs < bounds.start || recMs > bounds.end) return;
+
+        const plate = [rec.aracPlaka, rec.dorsePlaka].filter(Boolean).join(' / ') || '-';
+        const recStatus = computeRecordSummaryStatus(rec);
+        const urunler = Array.isArray(rec.urunler) ? rec.urunler : [];
+
+        if (metric === 'arac') {
+          const summaryItems = urunler.map(u => {
+            const det = u.detayNo || u.konteynerNo || u.nevi || '-';
+            return u.muhurNo ? `${det} / ${u.muhurNo}` : det;
+          }).filter(Boolean);
+          rows.push({
+            recId: rec.id,
+            uid: urunler[0]?.id || '',
+            sortMs: recMs,
+            tarih: formatDateTimeDDMMYYYY(rec.tarih || ''),
+            firma: rec.firma || '-',
+            plaka: plate,
+            urunMuhur: summaryItems.length ? summaryItems.join(', ') : '-',
+            durum: recStatus
+          });
+          return;
+        }
+
+        urunler.forEach(u => {
+          if (!matchesMetricProduct(metric, u)) return;
+          const uRawDate = u?.islemTarih || u?.tarih || rec.tarih || '';
+          const uMs = Date.parse(uRawDate);
+          const effectiveMs = Number.isFinite(uMs) ? uMs : recMs;
+          const det = u.detayNo || u.konteynerNo || u.nevi || '-';
+          const urunMuhur = u.muhurNo ? `${det} / ${u.muhurNo}` : det;
+          rows.push({
+            recId: rec.id,
+            uid: u.id || '',
+            sortMs: effectiveMs,
+            tarih: formatDateTimeDDMMYYYY(uRawDate || rec.tarih || ''),
+            firma: rec.firma || '-',
+            plaka: plate,
+            urunMuhur,
+            durum: u?.durum || recStatus
+          });
+        });
+      });
+
+      rows.sort((a, b) => (b.sortMs || 0) - (a.sortMs || 0));
+      return { rows, rangeLabel: bounds.label };
+    }
+
+    function openHomeDrilldown(metric, periodKey, yon) {
+      const { rows, rangeLabel } = buildDrilldownRows(metric, periodKey, yon);
+      const titleEl = document.getElementById('homeDrilldownTitle');
+      const subEl = document.getElementById('homeDrilldownSub');
+      const tbody = document.getElementById('homeDrilldownTbody');
+      if (!titleEl || !subEl || !tbody) return;
+
+      titleEl.textContent = `${PERIOD_LABELS[periodKey] || 'DÖNEM'} • ${yon} ${METRIC_LABELS[metric] || 'HAREKET'}`;
+      subEl.textContent = `Tarih Aralığı: ${rangeLabel} • Toplam ${rows.length} kayıt (Satıra tıklayarak detayı açabilirsiniz)`;
+
+      tbody.innerHTML = rows.length
+        ? rows.map(r => `
+            <tr data-rec-id="${escapeHtml(r.recId)}" data-uid="${escapeHtml(r.uid)}">
+              <td style="white-space:nowrap;">${escapeHtml(r.tarih)}</td>
+              <td><strong>${escapeHtml(r.firma)}</strong></td>
+              <td style="white-space:nowrap;">${escapeHtml(r.plaka)}</td>
+              <td>${escapeHtml(r.urunMuhur)}</td>
+              <td><span class="badge-type ${yon === 'GİDEN' ? 'badge-giden' : 'badge-gelen'}">${escapeHtml(r.durum)}</span></td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="5" style="color:var(--muted);">Seçili kriterlere uygun kayıt bulunamadı.</td></tr>';
+
+      setModalOpen('homeDrilldownModal', true);
+    }
+
+    function handleKpiTrigger(target) {
+      const el = target?.closest?.('.home-kpi-val[data-metric]');
+      if (!el) return;
+      openHomeDrilldown(el.dataset.metric, el.dataset.period, el.dataset.yon);
+    }
+
+    document.getElementById('tab-anasayfa')?.addEventListener('click', e => handleKpiTrigger(e.target));
+    document.getElementById('tab-anasayfa')?.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        const el = e.target?.closest?.('.home-kpi-val[data-metric]');
+        if (el) {
+          e.preventDefault();
+          openHomeDrilldown(el.dataset.metric, el.dataset.period, el.dataset.yon);
+        }
+      }
+    });
+
+    document.getElementById('btnCloseHomeDrilldown')?.addEventListener('click', () => setModalOpen('homeDrilldownModal', false));
+    document.getElementById('homeDrilldownModal')?.addEventListener('click', e => {
+      if (e.target.id === 'homeDrilldownModal') setModalOpen('homeDrilldownModal', false);
+    });
+
+    document.getElementById('homeDrilldownTbody')?.addEventListener('click', e => {
+      const tr = e.target.closest('tr[data-rec-id]');
+      if (!tr) return;
+      const recId = tr.dataset.recId;
+      const uid = tr.dataset.uid || '';
+      setModalOpen('homeDrilldownModal', false);
+      if (typeof openDetailModal === 'function') openDetailModal(recId, uid);
+    });
+
+    // 1 dakikalik otomatik yenileme (sadece gorunur, ana sayfa aktif ve modal acik degilken)
+    const homeAutoRefreshTimer = window.setInterval(async () => {
+      if (document.visibilityState !== 'visible') return;
+      const homeActive = document.getElementById('tab-anasayfa')?.classList.contains('active');
+      if (!homeActive) return;
+      const anyModalOpen = document.querySelector('.modal-backdrop.open');
+      if (anyModalOpen) return;
+
+      try {
+        if (typeof supabaseClient !== 'undefined' && supabaseClient && typeof pullSupabaseRecords === 'function') {
+          await pullSupabaseRecords(false);
+        } else if (typeof renderHomeDashboard === 'function') {
+          renderHomeDashboard();
+        }
+      } catch (_) {
+        if (typeof renderHomeDashboard === 'function') renderHomeDashboard();
+      }
+    }, 60000);
+
+    window.addEventListener('beforeunload', () => {
+      window.clearInterval(homeAutoRefreshTimer);
+    });
+  })();
+</script>
+
+
+<script>
+  // === v3.98.v23 Yetkisiz Menulerin Gizlenmesi ===
+  (function enforceMenuPermissionsV39823() {
+    const GROUP_PERM_MAP = {
+      muhasebe: ['rapor_gor', 'cari_gor'],
+      ayarlar: ['personel_yonet', 'log_gor', 'ayar_yonet']
+    };
+
+    function hasAnyPermission(keys) {
+      if (typeof isStrictAdmin === 'function' && isStrictAdmin()) return true;
+      return (keys || []).some(k => typeof hasPermission === 'function' && hasPermission(k));
+    }
+
+    function applyMenuPermissions() {
+      const sess = currentSession || safeParseJson(SESSION_KEY, null) || safeParseJson('depo_aktif_oturum_v3', null);
+      const isLoggedIn = !!(sess && sess.kullaniciAdi);
+
+      // Ust sekme butonlari
+      document.querySelectorAll('nav.tabs button[data-tab]').forEach(btn => {
+        const tab = btn.dataset.tab;
+        const perm = typeof TAB_PERM_MAP !== 'undefined' ? TAB_PERM_MAP[tab] : null;
+        const allowed = isLoggedIn && (!perm || (typeof hasPermission === 'function' && hasPermission(perm)));
+        btn.style.display = allowed ? '' : 'none';
+      });
+
+      // Grup butonlari (Muhasebe / Ayarlar)
+      const muhBtn = document.getElementById('navGroupMuhasebe');
+      if (muhBtn) {
+        muhBtn.style.display = (isLoggedIn && hasAnyPermission(GROUP_PERM_MAP.muhasebe)) ? '' : 'none';
+      }
+      const ayrBtn = document.getElementById('navGroupAyarlar');
+      if (ayrBtn) {
+        ayrBtn.style.display = (isLoggedIn && hasAnyPermission(GROUP_PERM_MAP.ayarlar)) ? '' : 'none';
+      }
+
+      // Alt menu butonlari
+      document.querySelectorAll('#subNavBar button[data-subtab]').forEach(btn => {
+        const subtab = btn.dataset.subtab;
+        const perm = typeof TAB_PERM_MAP !== 'undefined' ? TAB_PERM_MAP[subtab] : null;
+        const allowed = isLoggedIn && (!perm || (typeof hasPermission === 'function' && hasPermission(perm)));
+        btn.style.display = allowed ? '' : 'none';
+      });
+
+      // Aktif panel yetkisizse Ana Sayfa'ya dondur
+      const activePanel = document.querySelector('.tab-panel.active');
+      if (activePanel && isLoggedIn) {
+        const activeKey = activePanel.id.replace(/^tab-/, '');
+        const perm = typeof TAB_PERM_MAP !== 'undefined' ? TAB_PERM_MAP[activeKey] : null;
+        if (perm && typeof hasPermission === 'function' && !hasPermission(perm)) {
+          if (typeof activateTabPanel === 'function') activateTabPanel('anasayfa');
+        }
+      }
+
+      // Alt menude gorunur buton kalmadiysa cubugu kapat
+      const subBar = document.getElementById('subNavBar');
+      if (subBar && subBar.style.display !== 'none') {
+        const visibleSub = Array.from(subBar.querySelectorAll('button[data-subtab]'))
+          .some(b => b.style.display !== 'none' && b.parentElement && b.parentElement.style.display !== 'none');
+        if (!visibleSub) {
+          subBar.style.display = 'none';
+        }
+      }
+    }
+
+    const origRenderAuthState = typeof renderAuthState === 'function' ? renderAuthState : null;
+    if (origRenderAuthState) {
+      window.renderAuthState = function() {
+        origRenderAuthState();
+        applyMenuPermissions();
+      };
+    }
+
+    const origRenderAll = typeof renderAll === 'function' ? renderAll : null;
+    if (origRenderAll) {
+      window.renderAll = function() {
+        origRenderAll();
+        applyMenuPermissions();
+      };
+    }
+
+    const origActivateTabPanel = typeof activateTabPanel === 'function' ? activateTabPanel : null;
+    if (origActivateTabPanel) {
+      window.activateTabPanel = function(tabKey) {
+        origActivateTabPanel(tabKey);
+        applyMenuPermissions();
+      };
+    }
+
+    applyMenuPermissions();
+    window.addEventListener('DOMContentLoaded', applyMenuPermissions);
+    window.addEventListener('load', applyMenuPermissions);
+  })();
+</script>
+<div id="conflictModal" class="modal-backdrop" aria-hidden="true">
+  <div class="op-modal-card" style="max-width:760px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
+      <div>
+        <h3 style="color:var(--primary);margin:0;">⚠️ Kayıt Çakışması Algılandı</h3>
+        <div id="conflictModalSub" style="font-size:0.82rem;color:var(--muted);margin-top:2px;"></div>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnCloseConflictModal">Kapat</button>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-bottom:14px;">
+      <div style="background:#f8fafc;border:1px solid var(--border);border-radius:9px;padding:10px;">
+        <div style="font-weight:700;margin-bottom:6px;">☁️ Sunucu Sürümü</div>
+        <pre id="conflictCloudPre" style="margin:0;font-size:0.75rem;max-height:240px;overflow:auto;white-space:pre-wrap;"></pre>
+      </div>
+      <div style="background:#f8fafc;border:1px solid var(--border);border-radius:9px;padding:10px;">
+        <div style="font-weight:700;margin-bottom:6px;">📱 Yerel / Kuyruk Sürümü</div>
+        <pre id="conflictLocalPre" style="margin:0;font-size:0.75rem;max-height:240px;overflow:auto;white-space:pre-wrap;"></pre>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;">
+      <button type="button" class="btn btn-secondary btn-sm" id="btnConflictDownloadBackup">💾 İkisini Yedek İndir</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary btn-sm" id="btnConflictKeepCloud">☁️ Sunucu Sürümünü Kullan</button>
+        <button type="button" class="btn btn-success btn-sm" id="btnConflictKeepLocal">📱 Yerel Sürümü Zorla Yaz</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function initConflictResolutionModalV398232() {
+    const CONFLICT_QUEUE_KEY = 'depo_conflict_queue_v398';
+    let conflictQueue = safeParseJson(CONFLICT_QUEUE_KEY, []);
+    if (!Array.isArray(conflictQueue)) conflictQueue = [];
+    let activeConflictIdx = 0;
+
+    function saveConflictQueue() {
+      safeSetStorage(CONFLICT_QUEUE_KEY, JSON.stringify(conflictQueue.slice(0, 50)));
+    }
+
+    function summarizeRec(rec) {
+      if (!rec) return {};
+      return {
+        id: rec.id,
+        yon: rec.yon,
+        tarih: rec.tarih,
+        firma: rec.firma,
+        aracPlaka: rec.aracPlaka,
+        durum: rec.durum,
+        notlar: rec.notlar,
+        urunSayisi: Array.isArray(rec.urunler) ? rec.urunler.length : 0,
+        updated_at: rec.updated_at || '',
+        baseUpdatedAt: rec.baseUpdatedAt || ''
+      };
+    }
+
+    function openConflictModal(idx = 0) {
+      if (!conflictQueue.length) return;
+      activeConflictIdx = Math.max(0, Math.min(idx, conflictQueue.length - 1));
+      const item = conflictQueue[activeConflictIdx];
+
+      const subEl = document.getElementById('conflictModalSub');
+      const cloudPre = document.getElementById('conflictCloudPre');
+      const localPre = document.getElementById('conflictLocalPre');
+      if (subEl) subEl.textContent = `Kayıt ID: ${item.id} • Bekleyen Çakışma: ${conflictQueue.length}`;
+      if (cloudPre) cloudPre.textContent = JSON.stringify(summarizeRec(item.cloudRec), null, 2);
+      if (localPre) localPre.textContent = JSON.stringify(summarizeRec(item.localRec), null, 2);
+
+      setModalOpen('conflictModal', true);
+    }
+
+    function removeCurrentConflict() {
+      conflictQueue.splice(activeConflictIdx, 1);
+      saveConflictQueue();
+      if (typeof lastNotifiedConflictSig !== 'undefined') lastNotifiedConflictSig = '';
+      if (conflictQueue.length) openConflictModal(0);
+      else setModalOpen('conflictModal', false);
+    }
+
+    window.enqueueRecordConflict = function(conflictItem) {
+      if (!conflictItem || !conflictItem.id) return;
+      const idStr = String(conflictItem.id);
+      const existingIdx = conflictQueue.findIndex(c => String(c.id) === idStr);
+      const entry = {
+        id: idStr,
+        cloudRec: conflictItem.cloudRec,
+        localRec: conflictItem.localRec,
+        detectedAt: new Date().toISOString()
+      };
+      if (existingIdx >= 0) conflictQueue[existingIdx] = entry;
+      else conflictQueue.unshift(entry);
+      saveConflictQueue();
+      openConflictModal(0);
+    };
+
+    document.getElementById('btnConflictDownloadBackup')?.addEventListener('click', () => {
+      const item = conflictQueue[activeConflictIdx];
+      if (!item) return;
+      const blob = new Blob([JSON.stringify(item, null, 2)], { type: 'application/json;charset=utf-8' });
+      triggerFileDownload(blob, `cakisma-${item.id}.json`);
+      showToast('Çakışma yedeği indirildi.');
+    });
+
+    document.getElementById('btnConflictKeepCloud')?.addEventListener('click', () => {
+      const item = conflictQueue[activeConflictIdx];
+      if (!item) return;
+      const idStr = String(item.id);
+      retryQueue = retryQueue.filter(q => String(q.id) !== idStr);
+      safeSetStorage(QUEUE_KEY, JSON.stringify(retryQueue));
+
+      const idx = records.findIndex(r => String(r.id) === idStr);
+      if (item.cloudRec) {
+        if (idx >= 0) records[idx] = item.cloudRec;
+        else records.unshift(item.cloudRec);
+        saveRecordsLocal();
+      }
+      addLog('ÇAKIŞMA ÇÖZÜLDÜ', `${idStr} -> SUNUCU SÜRÜMÜ`);
+      removeCurrentConflict();
+      showToast('Sunucu sürümü korundu.');
+    });
+
+    document.getElementById('btnConflictKeepLocal')?.addEventListener('click', async () => {
+      const item = conflictQueue[activeConflictIdx];
+      if (!item || !item.localRec) return;
+      const idStr = String(item.id);
+      const forced = { ...item.localRec, updated_at: new Date().toISOString() };
+      delete forced.baseUpdatedAt;
+
+      retryQueue = retryQueue.filter(q => String(q.id) !== idStr);
+      safeSetStorage(QUEUE_KEY, JSON.stringify(retryQueue));
+      await upsertRecordCloud(forced);
+      addLog('ÇAKIŞMA ÇÖZÜLDÜ', `${idStr} -> YEREL SÜRÜM`);
+      removeCurrentConflict();
+      showToast('Yerel sürüm sunucuya yazıldı.');
+    });
+
+    document.getElementById('btnCloseConflictModal')?.addEventListener('click', () => {
+      setModalOpen('conflictModal', false);
+    });
+
+    const btnEdit = document.getElementById('btnDetailEdit');
+    if (btnEdit && !btnEdit.dataset.conflictStampBound) {
+      btnEdit.dataset.conflictStampBound = '1';
+      btnEdit.addEventListener('click', () => {
+        const rec = records.find(r => String(r.id) === String(activeDetailRecId));
+        if (rec && !rec.baseUpdatedAt) rec.baseUpdatedAt = rec.updated_at || '';
+      }, true);
+    }
+  })();
+</script>
+
 </body>
 </html>
