@@ -238,8 +238,11 @@
     .table-responsive { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
     th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
-    .action-cell { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 150px; }
-    .action-cell .btn { white-space: normal; text-align: center; }
+    .action-cell { display: flex; flex-direction: column; gap: 5px; align-items: stretch; min-width: 186px; }
+    .action-row { display: grid; gap: 5px; }
+    .action-row-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .action-row-bottom { grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); }
+    .action-cell .btn { white-space: nowrap; text-align: center; padding: 5px 8px; font-size: 0.75rem; }
     th { background: #f8fafc; font-weight: 700; color: var(--primary); white-space: nowrap; }
 
     .badge-type { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
@@ -320,6 +323,11 @@
     .mix-unload { background:#e0f2fe; color:#0369a1; }
     .mix-load { background:#fef3c7; color:#92400e; }
     .mix-both { background:#fae8ff; color:#86198f; }
+    .grp-meta { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+    .grp-pill { display:inline-block; padding:1px 7px; border-radius:999px; font-size:0.7rem; font-weight:700; background:#e2e8f0; color:#0f172a; }
+    .grp-pill.pending { background:#dbeafe; color:#1e40af; }
+    .grp-pill.exited { background:#dcfce7; color:#166534; }
+    .grp-summary { font-size:0.76rem; font-weight:600; color:#334155; margin-bottom:3px; }
 
     .choice-btn-stack { display:flex; flex-direction:column; gap:10px; margin-top:8px; }
     .choice-btn { width:100%; padding:14px 16px; border:none; border-radius:10px; font-size:0.96rem; font-weight:800; color:#fff; cursor:pointer; text-align:center; }
@@ -330,6 +338,31 @@
     .fill-item-chip { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:#fff; margin-top:6px; font-size:0.86rem; }
 
     .partial-item-row { display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:#fff; }
+
+    /* Mobil görünüm ve Detay modal sadeleştirme */
+    .detail-rec-card { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; border:1px solid var(--border); border-radius:9px; padding:12px; background:#fff; }
+    .detail-rec-main { flex:1; min-width:0; }
+    .detail-rec-title { font-weight:800; color:var(--primary); font-size:0.9rem; }
+    .detail-rec-meta { font-size:0.8rem; color:var(--muted); margin:4px 0; }
+    .detail-rec-actions { display:flex; flex-direction:row; flex-wrap:wrap; gap:6px; flex-shrink:0; align-items:center; }
+    @media (max-width: 768px) {
+      header { padding: 10px 12px; gap: 8px; }
+      nav.tabs { padding: 8px 12px; top: 56px; overflow-x: auto; flex-wrap: nowrap; }
+      nav.tabs button { flex: 0 0 auto; white-space: nowrap; padding: 7px 11px; font-size: 0.8rem; }
+      #subNavBar { padding: 6px 12px; top: 104px; }
+      main { margin: 12px auto; padding: 0 10px 32px; }
+      .card { padding: 12px; }
+      .home-time-grid { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .filter-bar { gap: 8px; }
+      .filter-bar input, .filter-bar select { flex: 1 1 100%; min-width: 0; }
+      .modal-backdrop { padding: 8px; }
+      .edit-modal-card, .op-modal-card { padding: 14px; max-height: 94vh; }
+      .action-cell { min-width: 148px; }
+      .detail-rec-card { flex-direction: column; gap: 8px; padding: 10px; }
+      .detail-rec-actions { width: 100%; }
+      .detail-rec-actions .btn { flex: 1 1 auto; text-align: center; }
+    }
 
     @media print {
       header, nav.tabs, #subNavBar, #authScreen, #toast, #lightbox, .modal-backdrop, .no-print { display: none !important; }
@@ -558,7 +591,7 @@
 
             <div id="sec-Konteyner" class="nevi-section">
               <div class="form-grid">
-                <div class="form-group"><label for="konteynerTipi">Konteyner Tipi</label><input type="text" id="konteynerTipi" list="dlKonteynerTipleri" value="40HC" placeholder="40HC / 40DC / 20DC / 45HC veya yazın" /><datalist id="dlKonteynerTipleri"><option value="40HC"></option><option value="40DC"></option><option value="20DC"></option><option value="45HC"></option><option value="REEFER"></option><option value="OPEN TOP"></option></datalist></div>
+                <div class="form-group"><label for="konteynerTipi">Konteyner Tipi</label><select id="konteynerTipi"><option value="40HC">40HC</option><option value="40DC">40DC</option><option value="20DC">20DC</option><option value="45HC">45HC</option></select></div>
                 <div class="form-group"><label for="konteynerNo">Konteyner No <span class="req">*</span></label><input type="text" id="konteynerNo" list="dlUrunDetay" /></div>
                 <div class="form-group"><label for="muhurNo">Mühür No</label><input type="text" id="muhurNo" list="dlMuhur" /></div>
               </div>
@@ -802,7 +835,7 @@
           <div class="form-group"><label for="perAdSoyad">Ad Soyad <span class="req">*</span></label><input type="text" id="perAdSoyad" required /></div>
           <div class="form-group"><label for="perKod">Kullanıcı Kodu <span class="req">*</span></label><input type="text" id="perKod" required /></div>
           <div class="form-group"><label for="perTelefon">Telefon</label><input type="text" id="perTelefon" list="dlTelefon" /></div>
-          <div class="form-group"><label for="perGorev">Görev <span class="req">*</span></label><input type="text" id="perGorev" list="dlGorevler" value="OPERASYON" required /><datalist id="dlGorevler"><option value="YÖNETİM"></option><option value="OPERASYON"></option><option value="KAPI GÜVENLİK"></option><option value="MUHASEBE"></option><option value="KANTAR"></option></datalist></div>
+          <div class="form-group"><label for="perGorev">Görev <span class="req">*</span></label><select id="perGorev"><option value="YÖNETİM">YÖNETİM</option><option value="OPERASYON">OPERASYON</option><option value="KAPI GÜVENLİK">KAPI GÜVENLİK</option><option value="MUHASEBE">MUHASEBE</option><option value="KANTAR">KANTAR</option></select></div>
           <div class="form-group"><label for="perRol">Rol <span class="req">*</span></label><select id="perRol"></select></div>
           <div class="form-group"><label for="perSifre">Şifre <span class="req">*</span></label><input type="text" id="perSifre" class="no-upper" required /></div>
           <div class="form-group"><label for="perDurum">Durum</label><select id="perDurum"><option value="AKTİF">AKTİF</option><option value="PASİF">PASİF</option></select></div>
@@ -923,7 +956,7 @@
         <div class="form-group"><label for="editAracPlaka">Araç Plaka</label><input type="text" id="editAracPlaka" list="dlPlakalar" required /></div>
         <div class="form-group"><label for="editDorsePlaka">Dorse Plaka</label><input type="text" id="editDorsePlaka" list="dlDorseler" /></div>
         <div class="form-group"><label for="editSurucu">Sürücü</label><input type="text" id="editSurucu" list="dlSuruculer" /></div>
-        <div class="form-group"><label for="editDurum">Durum</label><input type="text" id="editDurum" list="dlDurumlar" /><datalist id="dlDurumlar"><option value="GİRİŞ YAPILDI"></option><option value="İŞLEMDE"></option><option value="TAMAMLANDI"></option><option value="ÇIKIŞ YAPILDI"></option></datalist></div>
+        <div class="form-group"><label for="editDurum">Durum</label><select id="editDurum"><option value="GİRİŞ YAPILDI">GİRİŞ YAPILDI</option><option value="İŞLEMDE">İŞLEMDE</option><option value="TAMAMLANDI">TAMAMLANDI</option><option value="ÇIKIŞ YAPILDI">ÇIKIŞ YAPILDI</option></select></div>
         <div class="form-group full"><label for="editNotlar">Notlar</label><textarea id="editNotlar" rows="2"></textarea></div>
       </div>
       <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">
@@ -1778,22 +1811,32 @@
   function buildActionButtonsHtml(r, photos, companyName = '') {
     const idEsc = escapeHtml(r.id);
     const firmaEsc = escapeHtml(companyName || r.firma || '');
-    const galleryBtn = photos.length
-      ? `<button type="button" class="btn btn-secondary btn-sm js-lightbox-rec" data-id="${idEsc}" data-idx="0">🖼️ Galeri (${photos.length})</button>`
-      : '';
-    const nextBtn = `<button type="button" class="btn btn-primary btn-sm js-next-op" data-id="${idEsc}" data-firma="${firmaEsc}">⏭️ Sıradaki İşlem</button>`;
-    const exitBtn = `<button type="button" class="btn btn-success btn-sm js-exit-new" data-id="${idEsc}" data-firma="${firmaEsc}">🚚 Yeni Araçla Çıkış</button>`;
+    const exited = isExitedStatus(r?.durum) || computeRecordSummaryStatus(r) === 'ÇIKIŞ YAPILDI';
+    const nextBtn = exited
+      ? ''
+      : `<button type="button" class="btn btn-primary btn-sm js-next-op" data-id="${idEsc}" data-firma="${firmaEsc}">⏭️ Sıradaki</button>`;
     const detailBtn = `<button type="button" class="btn btn-secondary btn-sm js-detail-rec" data-id="${idEsc}">📋 Detay</button>`;
+    const exitBtn = exited
+      ? ''
+      : `<button type="button" class="btn btn-success btn-sm js-exit-new" data-id="${idEsc}" data-firma="${firmaEsc}">🚚 Çıkış</button>`;
+    const galleryBtn = photos.length
+      ? `<button type="button" class="btn btn-secondary btn-sm js-lightbox-rec" data-id="${idEsc}" data-idx="0">🖼️ (${photos.length})</button>`
+      : '';
     const delBtn = canDeleteRecord()
       ? `<button type="button" class="btn btn-danger btn-sm js-del-rec" data-id="${idEsc}">🗑️ Sil</button>`
       : '';
-    return `<div class="action-cell">${nextBtn}${exitBtn}${detailBtn}${galleryBtn}${delBtn}</div>`;
+    const topBtns = `${nextBtn}${detailBtn}${exitBtn}`;
+    const topRow = topBtns ? `<div class="action-row action-row-top">${topBtns}</div>` : '';
+    const bottomBtns = `${galleryBtn}${delBtn}`;
+    const bottomRow = bottomBtns ? `<div class="action-row action-row-bottom">${bottomBtns}</div>` : '';
+    return `<div class="action-cell">${topRow}${bottomRow}</div>`;
   }
 
   function groupRecordsByCompanyPending(list, includeExited = false) {
     const groups = new Map();
     (list || []).forEach(r => {
-      const exited = isExitedStatus(r.durum);
+      const recSummary = computeRecordSummaryStatus(r);
+      const exited = isExitedStatus(r.durum) || recSummary === 'ÇIKIŞ YAPILDI';
       if (!includeExited && exited && toTrUpper(r.yon) === 'GİDEN') return;
       const firma = toTrUpper(r.firma || 'BELİRSİZ FİRMA');
       if (!groups.has(firma)) {
@@ -1803,19 +1846,47 @@
           recs: [],
           photos: [],
           urunLines: [],
-          plates: new Set()
+          plates: new Set(),
+          neviCounts: {},
+          pendingCount: 0,
+          exitedCount: 0,
+          unloadCount: 0,
+          loadCount: 0
         });
       }
       const g = groups.get(firma);
       g.recs.push(r);
       if (r.aracPlaka) g.plates.add(r.aracPlaka);
       getRecordPhotos(r).forEach(p => g.photos.push(p));
-      (Array.isArray(r.urunler) ? r.urunler : []).forEach(u => {
-        if (!includeExited && isExitedStatus(u?.durum || r.durum)) return;
+      const urunler = Array.isArray(r.urunler) ? r.urunler : [];
+      if (!urunler.length) {
+        if (exited) g.exitedCount += 1;
+        else g.pendingCount += 1;
+      }
+      urunler.forEach(u => {
+        const uExited = isExitedStatus(u?.durum || r.durum);
+        if (uExited) {
+          g.exitedCount += 1;
+          if (!includeExited) return;
+        } else {
+          g.pendingCount += 1;
+          const b = toTrUpper(u?.bucket || '');
+          if (b === 'BOSALTMA') g.unloadCount += 1;
+          if (b === 'DOLUM') g.loadCount += 1;
+        }
+        const neviLabel = toTrUpper(u?.nevi || 'DİĞER');
+        g.neviCounts[neviLabel] = (g.neviCounts[neviLabel] || 0) + 1;
         g.urunLines.push(`${escapeHtml(u.nevi || '-')}: ${escapeHtml(u.detayNo || '-')}`);
       });
     });
-    return Array.from(groups.values());
+    return Array.from(groups.values()).map(g => {
+      const neviSummary = Object.entries(g.neviCounts).map(([k, v]) => `${k}: ${v}`).join(' • ');
+      let groupStatus = 'GİRİŞ YAPILDI';
+      if (g.pendingCount === 0 && g.exitedCount > 0) groupStatus = 'ÇIKIŞ YAPILDI';
+      else if (g.exitedCount > 0 && g.pendingCount > 0) groupStatus = 'KISMİ ÇIKIŞ / İŞLEMDE';
+      else groupStatus = computeRecordSummaryStatus(g.lead);
+      return { ...g, neviSummary, groupStatus };
+    });
   }
 
   function renderRecords() {
@@ -1838,12 +1909,21 @@
       const grouped = groupRecordsByCompanyPending(filtered, mode === 'COMPANY_EXITED');
       tbody.innerHTML = grouped.length ? grouped.map(g => {
         const r = g.lead;
+        const pills = [
+          `<span class="grp-pill">${g.recs.length} Kayıt</span>`,
+          g.pendingCount ? `<span class="grp-pill pending">${g.pendingCount} Bekleyen</span>` : '',
+          g.exitedCount ? `<span class="grp-pill exited">${g.exitedCount} Çıkış</span>` : '',
+          (g.unloadCount && g.loadCount)
+            ? `<span class="mix-pill mix-both">${g.unloadCount} Boşaltma • ${g.loadCount} Dolum</span>`
+            : (g.unloadCount ? `<span class="mix-pill mix-unload">${g.unloadCount} Boşaltma</span>` : (g.loadCount ? `<span class="mix-pill mix-load">${g.loadCount} Dolum</span>` : ''))
+        ].filter(Boolean).join('');
+        const summaryLine = g.neviSummary ? `<div class="grp-summary">${escapeHtml(g.neviSummary)}</div>` : '';
         return `<tr>
           <td>${escapeHtml(formatDateTimeDDMMYYYY(r.tarih || ''))}</td>
           <td><span class="badge-type ${r.yon === 'GİDEN' ? 'badge-giden' : 'badge-gelen'}">${escapeHtml(r.yon || 'GELEN')}</span></td>
-          <td><strong>${escapeHtml(g.firma)}</strong><div style="font-size:0.75rem;color:var(--muted);">${g.recs.length} kayıt • ${g.urunLines.length} bekleyen ürün</div></td>
+          <td><strong>${escapeHtml(g.firma)}</strong><div class="grp-meta">${pills}</div></td>
           <td>${escapeHtml(Array.from(g.plates).join(', ') || '-')}</td>
-          <td>${g.urunLines.join('<br>') || '-'}</td>
+          <td>${summaryLine}${g.urunLines.join('<br>') || '-'}</td>
           <td>${renderPhotoThumbs(g.photos, r.id)}</td>
           <td>${buildActionButtonsHtml(r, g.photos, g.firma)}</td>
         </tr>`;
@@ -1889,14 +1969,23 @@
       const grouped = groupRecordsByCompanyPending(list, false);
       tbody.innerHTML = grouped.length ? grouped.map(g => {
         const r = g.lead;
+        const iePills = [
+          `<span class="grp-pill">${g.recs.length} Kayıt</span>`,
+          g.pendingCount ? `<span class="grp-pill pending">${g.pendingCount} Bekleyen</span>` : '',
+          g.exitedCount ? `<span class="grp-pill exited">${g.exitedCount} Çıkış</span>` : '',
+          (g.unloadCount && g.loadCount)
+            ? `<span class="mix-pill mix-both">${g.unloadCount} Boşaltma • ${g.loadCount} Dolum</span>`
+            : (g.unloadCount ? `<span class="mix-pill mix-unload">${g.unloadCount} Boşaltma</span>` : (g.loadCount ? `<span class="mix-pill mix-load">${g.loadCount} Dolum</span>` : ''))
+        ].filter(Boolean).join('');
+        const ieSummary = g.neviSummary ? `<div class="grp-summary">${escapeHtml(g.neviSummary)}</div>` : '';
         return `<tr>
           <td>${escapeHtml(formatDateTimeDDMMYYYY(r.tarih || ''))}</td>
           <td>${escapeHtml(r.yon || '-')}</td>
-          <td><strong>${escapeHtml(g.firma)}</strong><div style="font-size:0.75rem;color:var(--muted);">${g.urunLines.length} bekleyen ürün</div></td>
+          <td><strong>${escapeHtml(g.firma)}</strong><div class="grp-meta">${iePills}</div></td>
           <td>${escapeHtml(Array.from(g.plates).join(', ') || '-')}</td>
-          <td>${g.urunLines.join(', ') || '-'}</td>
+          <td>${ieSummary}${g.urunLines.join(', ') || '-'}</td>
           <td>${renderPhotoThumbs(g.photos, r.id)}</td>
-          <td><strong>${escapeHtml(getLastOperationLabel(r))}</strong></td>
+          <td><strong>${escapeHtml(g.groupStatus || getLastOperationLabel(r))}</strong></td>
           <td>${buildActionButtonsHtml(r, g.photos, g.firma)}</td>
         </tr>`;
       }).join('') : '<tr><td colspan="8" style="color:var(--muted);">İş emri bulunamadı.</td></tr>';
@@ -2328,13 +2417,13 @@
       listEl.innerHTML = sameCompanyRecs.map(r => {
         const rItems = (Array.isArray(r.urunler) ? r.urunler : []).map(u => `${escapeHtml(u.nevi || 'Ürün')}: ${escapeHtml(u.detayNo || '-')}`).join(' • ') || '-';
         const rPhotos = getRecordPhotos(r);
-        return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border:1px solid var(--border);border-radius:9px;padding:12px;background:#fff;">
-          <div style="flex:1;min-width:0;">
-            <div style="font-weight:800;color:var(--primary);">${escapeHtml(r.yon || 'GELEN')} • ${escapeHtml(formatDateTimeDDMMYYYY(r.tarih || ''))} • ${escapeHtml(r.aracPlaka || '-')}</div>
-            <div style="font-size:0.82rem;color:var(--muted);margin:4px 0;">Durum: ${escapeHtml(r.durum || '-')} | Ürünler: ${rItems} | Yapan: ${escapeHtml(r.surucu || firma)}</div>
+        return `<div class="detail-rec-card">
+          <div class="detail-rec-main">
+            <div class="detail-rec-title">${escapeHtml(r.yon || 'GELEN')} • ${escapeHtml(formatDateTimeDDMMYYYY(r.tarih || ''))} • ${escapeHtml(r.aracPlaka || '-')}</div>
+            <div class="detail-rec-meta">Durum: ${escapeHtml(r.durum || '-')} | Ürünler: ${rItems} | Yapan: ${escapeHtml(r.surucu || firma)}</div>
             <div class="row-thumbs" style="margin-top:6px;">${rPhotos.map((p, idx) => `<img class="row-thumb js-lightbox-rec" style="width:58px;height:58px;" src="${escapeHtml(p.url)}" data-id="${escapeHtml(r.id)}" data-idx="${idx}" />`).join('')}</div>
           </div>
-          <div style="display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;flex-shrink:0;align-items:center;">
+          <div class="detail-rec-actions">
             ${rPhotos.length ? `<button type="button" class="btn btn-secondary btn-sm js-lightbox-rec" data-id="${escapeHtml(r.id)}" data-idx="0">🖼️ Galeri (${rPhotos.length})</button>` : ''}${canEditRecord() ? `<button type="button" class="btn btn-primary btn-sm js-detail-edit-rec" data-id="${escapeHtml(r.id)}">✏️ Düzenle</button>` : ''}
             ${canDeleteRecord() ? `<button type="button" class="btn btn-danger btn-sm js-detail-del-rec" data-id="${escapeHtml(r.id)}">🗑️ Sil</button>` : ''}
           </div>
